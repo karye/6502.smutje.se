@@ -1,6 +1,6 @@
 <svg viewBox="0 0 700 180" xmlns="http://www.w3.org/2000/svg" class="w-full h-auto" role="img" aria-label="74HC393 pinout">
 <style>.p{font-family:ui-monospace,monospace;font-size:13px}.chip{font-family:ui-monospace,monospace;font-size:16px;font-weight:bold}.pn{font-family:ui-monospace,monospace;font-size:10px;fill:#6b7280}</style>
-<rect x="10" y="10" width="680" height="160" rx="12" fill="#1f2937"/>
+<rect x="10" y="10" width="680" height="160" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
 <rect x="300" y="25" width="120" height="130" rx="6" fill="#374151" stroke="#6b7280" stroke-width="2"/>
 <text class="chip" x="360.0" y="95.0" text-anchor="middle" fill="#ffffff">74HC393</text>
 <path d="M300,30.785714285714285 L293.5,30.785714285714285 Q290,30.785714285714285 290,34.285714285714285 L290,34.285714285714285 Q290,37.785714285714285 293.5,37.785714285714285 L300,37.785714285714285 Z" fill="#eab308"/>

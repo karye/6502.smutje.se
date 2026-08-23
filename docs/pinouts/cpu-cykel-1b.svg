@@ -1,0 +1,140 @@
+<svg viewBox="0 0 860 375" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" class="w-full h-auto" role="img" aria-label="Cykel 1, Fas B: Minnet svarar med opkoden på databussen">
+  <defs>
+    <marker id="arrB1b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrG1b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#16a34a"/>
+    </marker>
+    <marker id="arrP1b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#9333ea"/>
+    </marker>
+    <style>
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      .sans { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+      .pin-gold { fill: #eab308; stroke: #ca8a04; stroke-width: 0.5; }
+    </style>
+  </defs>
+
+  <!-- Yttre bottenplatta och ram -->
+  <rect x="5" y="5" width="850" height="365" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- ================= TOPP: HEADER ================= -->
+  <rect x="25" y="16" width="95" height="22" rx="4" fill="#f0fdf4" stroke="#22c55e"/>
+  <text class="sans" x="72" y="31" text-anchor="middle" fill="#15803d" font-size="11" font-weight="bold">CYKEL 1 · FAS B</text>
+  <text class="sans" x="130" y="32" fill="#0f172a" font-size="13" font-weight="bold">Datahämtning — ROM svarar med opkod (Klockan HÖG)</text>
+
+  <rect x="715" y="16" width="120" height="22" rx="4" fill="#faf5ff" stroke="#c084fc"/>
+  <text class="mono" x="775" y="31" text-anchor="middle" fill="#7e22ce" font-size="10" font-weight="bold">CLK (PHI2) = HÖG fas</text>
+
+  <!-- ================= VÄNSTER: CPU DIP-40 ================= -->
+  <!-- Chip-kropp -->
+  <rect x="30" y="52" width="150" height="245" rx="6" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+  <!-- Halvmåne-jack i toppen -->
+  <path d="M 95 52 A 10 10 0 0 0 115 52 Z" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+  <text class="mono" x="105" y="78" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="bold">W65C02S</text>
+  <text class="sans" x="105" y="92" text-anchor="middle" fill="#94a3b8" font-size="9">CPU (DIP-40)</text>
+
+  <!-- Interna register i CPU -->
+  <rect x="42" y="104" width="126" height="52" rx="4" fill="#1e293b" stroke="#334155"/>
+  <text class="mono" x="50" y="122" fill="#93c5fd" font-size="10">PC: </text>
+  <text class="mono" x="75" y="122" fill="#ffffff" font-weight="bold" font-size="11">$8000</text>
+  <text class="mono" x="50" y="142" fill="#94a3b8" font-size="10">A:  $00  | SYNC=1</text>
+
+  <rect x="42" y="164" width="126" height="30" rx="4" fill="#143e2e" stroke="#22c55e"/>
+  <text class="sans" x="105" y="183" text-anchor="middle" fill="#86efac" font-size="10" font-weight="bold">Tar emot opkod $A9</text>
+
+  <!-- Metallben (Pins) på CPU:ns högersida -->
+  <!-- Adressben (A0–A15) -->
+  <rect class="pin-gold" x="180" y="80" width="16" height="6"/>
+  <rect class="pin-gold" x="180" y="92" width="16" height="6"/>
+  <rect class="pin-gold" x="180" y="104" width="16" height="6"/>
+  <rect class="pin-gold" x="180" y="116" width="16" height="6"/>
+  <text class="mono" x="172" y="103" text-anchor="end" fill="#60a5fa" font-size="10" font-weight="bold">A0–A15</text>
+
+  <!-- R/W ben (pin 34) -->
+  <rect class="pin-gold" x="180" y="156" width="16" height="6"/>
+  <text class="mono" x="172" y="162" text-anchor="end" fill="#c084fc" font-size="9" font-weight="bold">R/W = 1</text>
+
+  <!-- Databen (D0–D7) — AKTIVA -->
+  <rect class="pin-gold" x="180" y="210" width="16" height="6"/>
+  <rect class="pin-gold" x="180" y="222" width="16" height="6"/>
+  <rect class="pin-gold" x="180" y="234" width="16" height="6"/>
+  <rect class="pin-gold" x="180" y="246" width="16" height="6"/>
+  <text class="mono" x="172" y="233" text-anchor="end" fill="#4ade80" font-size="10" font-weight="bold">D0–D7 (in)</text>
+
+  <!-- ================= HÖGER: MINNESKRETS DIP-28 ================= -->
+  <!-- Chip-kropp -->
+  <rect x="680" y="52" width="150" height="245" rx="6" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+  <!-- Halvmåne-jack i toppen -->
+  <path d="M 745 52 A 10 10 0 0 0 765 52 Z" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+  <text class="mono" x="755" y="78" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="bold">ROM / EEPROM</text>
+  <text class="sans" x="755" y="92" text-anchor="middle" fill="#94a3b8" font-size="9">AT28C256 (DIP-28)</text>
+
+  <!-- Minnesinnehåll på chip -->
+  <rect x="692" y="104" width="126" height="74" rx="4" fill="#1e293b" stroke="#334155"/>
+  <text class="sans" x="755" y="120" text-anchor="middle" fill="#94a3b8" font-size="9">Minnesinnehåll aktiverat:</text>
+
+  <rect x="698" y="128" width="114" height="20" rx="3" fill="#143e2e" stroke="#22c55e"/>
+  <text class="mono" x="704" y="142" fill="#86efac" font-size="10" font-weight="bold">$8000:</text>
+  <text class="mono" x="750" y="142" fill="#ffffff" font-weight="bold" font-size="11">$A9</text>
+  <text class="sans" x="778" y="142" fill="#86efac" font-size="9">(LDA)</text>
+
+  <rect x="698" y="152" width="114" height="20" rx="3" fill="#0f172a"/>
+  <text class="mono" x="704" y="166" fill="#64748b" font-size="10">$8001:</text>
+  <text class="mono" x="750" y="166" fill="#94a3b8" font-size="11">$42</text>
+  <text class="sans" x="778" y="166" fill="#64748b" font-size="9">(Data)</text>
+
+  <!-- Metallben (Pins) på Minnets vänstersida -->
+  <!-- Adressben -->
+  <rect class="pin-gold" x="664" y="80" width="16" height="6"/>
+  <rect class="pin-gold" x="664" y="92" width="16" height="6"/>
+  <rect class="pin-gold" x="664" y="104" width="16" height="6"/>
+  <rect class="pin-gold" x="664" y="116" width="16" height="6"/>
+  <text class="mono" x="688" y="103" fill="#60a5fa" font-size="10" font-weight="bold">A0–A14</text>
+
+  <!-- /OE ben -->
+  <rect class="pin-gold" x="664" y="156" width="16" height="6"/>
+  <text class="mono" x="688" y="162" fill="#c084fc" font-size="9" font-weight="bold">/OE</text>
+
+  <!-- Databen — DRIVER UT DATA -->
+  <rect class="pin-gold" x="664" y="210" width="16" height="6"/>
+  <rect class="pin-gold" x="664" y="222" width="16" height="6"/>
+  <rect class="pin-gold" x="664" y="234" width="16" height="6"/>
+  <rect class="pin-gold" x="664" y="246" width="16" height="6"/>
+  <text class="mono" x="688" y="233" fill="#4ade80" font-size="10" font-weight="bold">D0–D7 (ut)</text>
+
+  <!-- ================= MITTEN: FYSISKA LEDNINGSBUSSAR ================= -->
+  <!-- 1. ADRESSBUSS (Blå ledningar — STABIL) -->
+  <path d="M 196 83 L 664 83" stroke="#3b82f6" stroke-width="1.5" fill="none"/>
+  <path d="M 196 95 L 664 95" stroke="#3b82f6" stroke-width="1.5" fill="none"/>
+  <path d="M 196 107 L 664 107" stroke="#2563eb" stroke-width="2.5" fill="none"/>
+  <path d="M 196 119 L 664 119" stroke="#3b82f6" stroke-width="1.5" fill="none"/>
+
+  <!-- Skylt på adressbuss -->
+  <rect x="290" y="88" width="280" height="32" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <path d="M 545 104 L 560 104" stroke="#2563eb" stroke-width="2" marker-end="url(#arrB1b)"/>
+  <text class="mono" x="302" y="108" fill="#1e40af" font-size="11" font-weight="bold">Adressbuss: $8000</text>
+  <text class="sans" x="445" y="108" fill="#2563eb" font-size="10">→ stabil signal</text>
+
+  <!-- 2. R/W STYRSIGNAL (Lila ledning) -->
+  <path d="M 196 159 L 664 159" stroke="#9333ea" stroke-width="2" stroke-dasharray="6 3" fill="none"/>
+  <rect x="330" y="145" width="200" height="26" rx="5" fill="#faf5ff" stroke="#9333ea" stroke-width="1.2"/>
+  <text class="mono" x="430" y="162" text-anchor="middle" fill="#7e22ce" font-size="10" font-weight="bold">R/W = 1 (Läs / HÖG) →</text>
+
+  <!-- 3. DATABUSS (Gröna ledningar — DATA STRÖMMAR TILL CPU) -->
+  <path d="M 664 213 L 196 213" stroke="#16a34a" stroke-width="1.5" fill="none"/>
+  <path d="M 664 225 L 196 225" stroke="#16a34a" stroke-width="2.5" fill="none"/>
+  <path d="M 664 237 L 196 237" stroke="#16a34a" stroke-width="1.5" fill="none"/>
+  <path d="M 664 249 L 196 249" stroke="#16a34a" stroke-width="1.5" fill="none"/>
+
+  <!-- Skylt på databuss -->
+  <rect x="270" y="212" width="320" height="34" rx="6" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <path d="M 305 229 L 285 229" stroke="#16a34a" stroke-width="2" marker-end="url(#arrG1b)"/>
+  <text class="mono" x="315" y="233" fill="#15803d" font-size="11" font-weight="bold">← Databuss: $A9 (Opkod för LDA #)</text>
+
+  <!-- ================= BOTTEN: FÖRKLARING ================= -->
+  <rect x="25" y="310" width="810" height="50" rx="6" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text class="sans" x="40" y="330" fill="#1e293b" font-size="11"><tspan font-weight="bold" fill="#15803d">1. Klockan går HÖG:</tspan> ROM aktiverar sina datastift och driver ut byten <tspan class="mono" font-weight="bold" fill="#15803d">$A9</tspan> på databussen.</text>
+  <text class="sans" x="40" y="348" fill="#1e293b" font-size="11"><tspan font-weight="bold" fill="#1e40af">2. Inläsning:</tspan> Vid klockans fallande flank fångar CPU:n in <tspan class="mono" font-weight="bold" fill="#15803d">$A9</tspan> och avkodar ordern: *"Ladda A-registret med nästa byte"*.</text>
+</svg>

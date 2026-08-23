@@ -24,6 +24,10 @@ theme:
 extra_css:
   - assets/stylesheets/extra.css
 
+plugins:
+  - search
+  - glightbox
+
 markdown_extensions:
   - tables
   - mdx_truly_sane_lists

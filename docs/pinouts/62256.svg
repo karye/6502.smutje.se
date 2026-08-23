@@ -1,6 +1,6 @@
 <svg viewBox="0 0 700 300" xmlns="http://www.w3.org/2000/svg" class="w-full h-auto" role="img" aria-label="62256 SRAM pinout">
 <style>.p{font-family:ui-monospace,monospace;font-size:13px}.chip{font-family:ui-monospace,monospace;font-size:16px;font-weight:bold}.pn{font-family:ui-monospace,monospace;font-size:10px;fill:#6b7280}</style>
-<rect x="10" y="10" width="680" height="280" rx="12" fill="#1f2937"/>
+<rect x="10" y="10" width="680" height="280" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
 <rect x="300" y="25" width="120" height="250" rx="6" fill="#374151" stroke="#6b7280" stroke-width="2"/>
 <text class="chip" x="360.0" y="155.0" text-anchor="middle" fill="#ffffff">62256 SRAM</text>
 <path d="M300,30.42857142857143 L293.5,30.42857142857143 Q290,30.42857142857143 290,33.92857142857143 L290,33.92857142857143 Q290,37.42857142857143 293.5,37.42857142857143 L300,37.42857142857143 Z" fill="#eab308"/>
@@ -44,7 +44,7 @@
 <text class="p" x="272" y="252.2142857142857" text-anchor="end" fill="#86efac">D2</text>
 <path d="M300,262.57142857142856 L293.5,262.57142857142856 Q290,262.57142857142856 290,266.07142857142856 L290,266.07142857142856 Q290,269.57142857142856 293.5,269.57142857142856 L300,269.57142857142856 Z" fill="#eab308"/>
 <text class="pn" x="306" y="269.07142857142856">14</text>
-<text class="p" x="272" y="270.07142857142856" text-anchor="end" fill="#ffffff">GND</text>
+<text class="p" x="272" y="270.07142857142856" text-anchor="end" fill="#9ca3af">GND</text>
 <path d="M420,30.42857142857143 L426.5,30.42857142857143 Q430,30.42857142857143 430,33.92857142857143 L430,33.92857142857143 Q430,37.42857142857143 426.5,37.42857142857143 L420,37.42857142857143 Z" fill="#eab308"/>
 <text class="pn" x="414" y="36.92857142857143" text-anchor="end">28</text>
 <text class="p" x="438" y="37.92857142857143" fill="#fca5a5">+5V VDD</text>
@@ -65,7 +65,7 @@
 <text class="p" x="438" y="127.21428571428572" fill="#93c5fd">A11</text>
 <path d="M420,137.57142857142856 L426.5,137.57142857142856 Q430,137.57142857142856 430,141.07142857142856 L430,141.07142857142856 Q430,144.57142857142856 426.5,144.57142857142856 L420,144.57142857142856 Z" fill="#eab308"/>
 <text class="pn" x="414" y="144.07142857142856" text-anchor="end">22</text>
-<text class="p" x="438" y="145.07142857142856" fill="#ffffff">GND /OE</text>
+<text class="p" x="438" y="145.07142857142856" fill="#9ca3af">GND /OE</text>
 <path d="M420,155.42857142857142 L426.5,155.42857142857142 Q430,155.42857142857142 430,158.92857142857142 L430,158.92857142857142 Q430,162.42857142857142 426.5,162.42857142857142 L420,162.42857142857142 Z" fill="#eab308"/>
 <text class="pn" x="414" y="161.92857142857142" text-anchor="end">21</text>
 <text class="p" x="438" y="162.92857142857142" fill="#93c5fd">A10</text>

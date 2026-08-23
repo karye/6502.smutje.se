@@ -25,6 +25,56 @@ Processorn har två uppsättningar ledningar ut till världen. Den första är a
 
 Den andra uppsättningen är databussen — 8 ledningar. Här kommer svaret tillbaka. När processorn vill läsa från en adress lägger den ut adressen, sätter R/W-signalen till HÖG (Read), och väntar. Den krets som känner igen adressen — i början Arduino, senare SRAM, EEPROM eller VIA — lägger ut rätt byte på databussen. Processorn läser av den och går vidare till nästa instruktion.
 
+### Så jobbar processorn — cykel för cykel
+
+Allt som processorn gör sker i takt med en klocksignal (**PHI2**). I varje enskild klockcykel sker ett strikt samspel mellan processorn och minnet över bussarna. 
+
+Här är ett konkret exempel i tre cykler på hur processorn först hämtar instruktionen `LDA #$42` (ladda talet 42 i ackumulatorn) och därefter sparar det i minnet med `STA $0200`:
+
+#### Cykel 1 — Hämta instruktion (Opcode fetch)
+
+I den första cykeln hämtar processorn själva ordern (opkoden) från programminnet. Detta sker i två tydliga faser i takt med klocksignalens två halvor:
+
+**Fas 1A — Adressering (Klockan LÅG):**
+
+När klockan går LÅG lägger processorn ut adressen `$8000` på adressbussen och sätter **R/W** till HÖG (läs) samt **SYNC = 1**. Databussen är ännu tyst medan minnet söker fram adressen:
+
+![Cykel 1, Fas A: Adressering](pinouts/cpu-cykel-1a.svg)
+
+**Fas 1B — Svar från minnet (Klockan HÖG):**
+
+När klockan slår om till HÖG aktiverar minnet sina datastift och driver ut opkoden `$A9` på databussen. Vid klockcykelns slut klockas byten in i CPU:n, som nu förstår ordern: *"Ladda A-registret med nästa byte"*:
+
+![Cykel 1, Fas B: Datahämtning](pinouts/cpu-cykel-1b.svg)
+
+#### Cykel 2 — Hämta data (Operand fetch)
+
+I nästa cykel hämtar processorn det värde som instruktionen behöver (operanden). Även detta sker i två faser:
+
+**Fas 2A — Adressering (Klockan LÅG):**
+
+Processorn stegar fram programräknaren till `$8001` och lägger ut adressen på adressbussen. **R/W** är fortfarande HÖG (läs) och **SYNC** slår om till LÅG (eftersom detta är data, inte en ny instruktion). Databussen väntar:
+
+![Cykel 2, Fas A: Adressering](pinouts/cpu-cykel-2a.svg)
+
+**Fas 2B — Svar från minnet och lagring i A (Klockan HÖG):**
+
+Minnet lägger ut operanden `$42` på databussen. Vid cykelns slut läser processorn av databen D0–D7 och sparar värdet i sitt interna ackumulatorregister (**A = $42**). Instruktionen `LDA #$42` är nu helt klar:
+
+![Cykel 2, Fas B: Datahämtning](pinouts/cpu-cykel-2b.svg)
+
+#### Cykel 3 — Skriva till minne (Store)
+
+Nu körs nästa instruktion: `STA $0200` (spara ackumulatorns värde till minnesadress `$0200` i RAM). 
+
+Här finns en viktig skillnad mot läsning: vid skrivning behöver processorn inte vänta på något svar från minnet. Processorn kontrollerar hela bussen och skickar **adress**, **skrivsignal** och **data** samtidigt i ett enda sammanhängande flöde:
+
+![Cykel 3: Skrivning till minne](pinouts/cpu-cykel-3.svg)
+
+1. **Processorn** lägger ut måladressen `$0200` på adressbussen och sänker **R/W** till LÅG (skrivläge).
+2. **Processorn** kopplar om sina egna datastift till utgångar och driver själv ut värdet `$42` (från A-registret) på databussen.
+3. **RAM-minnet** känner av skrivsignalen på sitt skrivstift (`/WE`) och sparar byten `$42` direkt i minnescell `$0200`. Instruktionen `STA $0200` är klar!
+
 ### Arduino emulerar ram och rom
 
 En **6502**-dator från 1970-talet hade ROM och RAM som fysiska chips. Varje gång man vill testa ett nytt program får man bränna ett nytt EPROM under UV-ljus — en process som tar 20 minuter per försök. Arduino vänder på det här: jag laddar upp ett nytt program på två sekunder över USB. Arduino läser av processorns adressbuss, slår upp rätt byte i sin interna array, och lägger ut den på databussen — allt inom samma klockcykel. 
@@ -72,11 +122,11 @@ Fastnade du på ett ord? Se [Begrepp och förkortningar](begrepp.md).
 
 ## Arduino-kod
 
-Arduino-kod består av tre lager: `setup()`, `loop()` och `pulse()`. Här är en skiss på struktur och innehåll i Arduinokod:
+Arduino-koden fungerar som datorns "startmotor" och minnesemulator. Mjukvaran är uppbyggd kring tre grundläggande funktioner med tydliga roller:
 
-| Steg | Beskrivning |
-|---|---|
-| `setup()` | Initierar portregister, klocka, reset, seriemonitor |
-| `loop()` | Hanterar huvudloopen och klocksignalen |
-| `pulse()` | Hanterar klockpulser och signaler |
+![Översikt över funktionerna i Arduino-koden: setup, loop och pulse](pinouts/arduino-funktioner.svg)
+
+1. **`setup()` — Initiering (körs 1 gång vid start):** Ställer in I/O-portar, laddar programmet och reset-vektorn i minnet samt startar 6502-processorn.
+2. **`loop()` — Huvudloop (snurrar för evigt):** Håller klocktakten (500 Hz eller manuell knappstegning) och anropar `pulse()` om och om igen.
+3. **`pulse()` — Klockpuls & minnesemulering (en cykel):** Genererar klocksignalen (PHI2), läser CPU:ns adressbuss, svarar med rätt byte på databussen (PORTA) och loggar resultatet till seriemonitorn.
 

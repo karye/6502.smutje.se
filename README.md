@@ -34,7 +34,7 @@ cd /var/www/6502.smutje.se
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install mkdocs-material mdx-truly-sane-lists
+.venv/bin/pip install mkdocs-material mdx-truly-sane-lists mkdocs-glightbox
 ```
 
 ---
