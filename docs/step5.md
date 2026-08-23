@@ -1,6 +1,6 @@
 # LCD-display
 
-Datorn fungerar — men den pratar bara med en laptop. Det här är steget där bygget börjar kännas som en riktig maskin: tecken visas på en egen skärm.
+Dags att koppla in en LCD-display (16×2 tecken) som visar vad CPU:n gör direkt på kopplingsdäcket. 
 
 ## Mål
 
@@ -8,18 +8,6 @@ Datorn fungerar — men all feedback går via seriemonitorn på en laptopen. Nu 
 
 LCD:n kopplas i *4-bitars parallellt läge* till Arduino. Det innebär att jag skickar data 4 bitar i taget via pinnar `D7–D10`. Arduino-biblioteket `LiquidCrystal` sköter all kommunikation — jag behöver bara tala om vilka pinnar som används.
 
-Viktig detalj: datapinnarna är i omvänd ordning. Arduino `D10` går till LCD `DB4`, `D9` till `DB5`, `D8` till `DB6`, `D7` till `DB7`. Koden måste spegla detta:
-
-```text title="Terminal"
-LiquidCrystal lcd(
-  5,  // RS
-  6,  // E
-  10, // DB4
-  9,  // DB5
-  8,  // DB6
-  7   // DB7
-);
-```
 ## Nya komponenter
 
 En 16×2 LCD-display, en 10 kΩ-potentiometer för kontrast och ett 220Ω-motstånd för bakgrundsbelysningen. 
@@ -86,11 +74,22 @@ Här är varenda koppling i steg 5, pinne för pinne.
 
 ## Arduino-kod
 
-Hittills har all feedback från datorn gått via seriemonitor på en laptop. Det fungerar, men det känns inte som en riktig dator. Nu kopplar jag in en LCD-display direkt på kopplingsdäcket — och vips är datorn fristående. Ingen PC krävs för att se vad CPU:n gör.
-
 ### LCD i 4-bitarsläge — att prata med displayen
 
 LCD-displayer med **HD44780**-kontroller (standard för 16×2 och 20×4) kan köras i två lägen: 8-bitars (alla 8 datapinnar används) eller 4-bitars (endast `DB4–DB7`). Jag använder 4-bitarsläget för att spara pinnar på Arduino. Arduino-biblioteket `LiquidCrystal` hanterar all kommunikation — jag behöver bara tala om vilka pinnar som används, och som jag såg i Mål-avsnittet speglar konstruktorn den omvända pin-ordningen.
+
+Viktig detalj: datapinnarna är i omvänd ordning. Arduino `D10` går till LCD `DB4`, `D9` till `DB5`, `D8` till `DB6`, `D7` till `DB7`. Koden måste spegla detta:
+
+```text title="Terminal"
+LiquidCrystal lcd(
+  5,  // RS
+  6,  // E
+  10, // DB4
+  9,  // DB5
+  8,  // DB6
+  7   // DB7
+);
+```
 
 ### LCD-uppdatering inuti `pulse()`
 
@@ -146,15 +145,15 @@ När jag trycker på Knapp 1 (klocksteg) uppdateras båda vyerna samtidigt. Seri
     D:$EA
     ```
     
-Samma information på båda ställena — adress (`$8001`) och data (`$EA`, `NOP`). Skillnaden är att LCD:n visar *just nu* medan seriemonitor bygger en historik. Med Knapp 2 (instruktionssteg) ser jag flera rader i seriemonitor per tryck medan LCD:n uppdateras för varje klockcykel — ett snabbt flimmer av adresser tills `SYNC` går hög.
+Samma information på båda ställena — adress (`$8001`) och data (`$EA`, `NOP`). Skillnaden är att LCD:n visar *just nu* medan seriemonitor visar en historik. Med Knapp 2 (instruktionssteg) ser jag flera rader i seriemonitor per tryck medan LCD:n uppdateras för varje klockcykel — ett snabbt flimmer av adresser tills `SYNC` går hög.
 
 Datorn har blivit fristående. Jag kan koppla bort USB-kabeln (om Arduino drivs via DC-adaptern) och fortfarande stega genom programmet och se allt på LCD:n. Seriemonitor är praktisk för att logga och felsöka, men displayen på kopplingsdäcket gör datorn till en egen, komplett enhet. 
 
 ## Så här felsöker man
 
-Här är några saker jag kontrollerar:
+Här är några saker man kontrollerar:
 
-- Helt tom skärm? Då justerar jag kontrasten med potentiometern och testar båda ytterlägena.
-- Svarta rutor på första raden? Då är LCD:n i 8-bitarsläge men får ingen data. Jag kontrollerar att `lcd.begin(16,2)` körs.
-- Förvrängda tecken? Då är datapinnarna i fel ordning. Jag provar `LiquidCrystal lcd(5, 6, 7, 8, 9, 10)` om min display har rak ordning.
-- Ingen bakgrundsbelysning? Då kontrollerar jag 220Ω till A (pin 15) och `GND` till K (pin 16).
+- Helt tom skärm? Då justerar man kontrasten med potentiometern och testar båda ytterlägena.
+- Svarta rutor på första raden? Då är LCD:n i 8-bitarsläge men får ingen data. man kontrollerar att `lcd.begin(16,2)` körs.
+- Förvrängda tecken? Då är datapinnarna i fel ordning. man provar `LiquidCrystal lcd(5, 6, 7, 8, 9, 10)` om man display har rak ordning.
+- Ingen bakgrundsbelysning? Då kontrollerar man 220Ω till A (pin 15) och `GND` till K (pin 16).

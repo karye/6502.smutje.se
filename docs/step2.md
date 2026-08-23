@@ -108,6 +108,6 @@ Lägg märke till att `$FFFC` och `$FFFD` bara dyker upp en gång — efter rese
 
 Här är några saker att kontrollera om koden inte beter sig som förväntat:
 
-- Ser jag bara `0` eller `1`? Då är CPU:n fortfarande i reset eller `BE` är LÅG. Jag kontrollerar att `RESB` går HÖG efter reset-sekvensen, och att `BE` har +`5V`.
-- Ser jag `FFFC` men inte `FFFD`? Då är någon adresslinje felkopplad. Jag dubbelkollar `A0–A15` en och en.
-- Skräptecken i seriemonitor? Då måste baud rate vara 115200. Jag kontrollerar `platformio.ini` om jag använder PlatformIO. 
+- Ser jag bara `0` eller `1`? Då är CPU:n fortfarande i reset eller `BE` är LÅG. man kontrollerar att `RESB` går HÖG efter reset-sekvensen, och att `BE` har +`5V`.
+- Ser jag `FFFC` men inte `FFFD`? Då är någon adresslinje felkopplad. man dubbelkollar `A0–A15` en och en.
+- Skräptecken i seriemonitor? Då måste baud rate vara 115200. man kontrollerar `platformio.ini` om man använder PlatformIO. 

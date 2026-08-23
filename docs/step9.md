@@ -1,18 +1,18 @@
-# Riktigt RAM (62256 SRAM)
+# Riktigt RAM-minne
 
-Att koppla in det första riktiga minneschippet känns som att ge datorn ett eget rum. Från och med nu är det äkta kisel som svarar när processorn knackar på.
+En riktig dator har riktigt minne. I steg 9 kopplar jag in ett SRAM-chip på 32 KB.
 
 ## Mål
 
-Hittills har Arduino emulerat allt minne — varje gång CPU:n läser eller skriver en byte är det Arduino som svarar. Det fungerar utmärkt för inlärning och felsökning, men en riktig dator har riktigt minne. Nu tar jag steget och kopplar in ett 62256 SRAM-chip — 32 kilobyte statiskt RAM i en DIP-28-kapsel.
+Hittills har Arduinon emulerat allt minne — varje gång CPU:n läser eller skriver en byte är det Arduinon som svarar. Det fungerar utmärkt för inlärning och felsökning, men en riktig dator har riktigt minne. Nu tar jag steget och kopplar in ett 62256 SRAM-chip — 32 kilobyte statiskt RAM.
 
-SRAM-chippet tar över adresserna `$0000`–`$3FFF` (16 KB). Det täcker zero page, stacken och gott om utrymme för variabler. Arduino fortsätter att leverera programkoden från `$8000` och uppåt, samt vektorerna på `$FFFA`–`$FFFF`. VIA:n ligger kvar på `$4000`–`$400F`.
+SRAM-chippet tar över adresserna `$0000`–`$3FFF` (16 KB). Det täcker zero page, stacken och gott om utrymme för variabler. Arduinon fortsätter att leverera programkoden från `$8000` och uppåt, samt vektorerna på `$FFFA`–`$FFFF`. VIA:n ligger kvar på `$4000`–`$400F`.
 
-Den stora förändringen i koden: Arduino går *tri-state* (hög impedans) för alla adresser under `$4000`. När CPU:n läser från `$0200` är det SRAM-chippet som lägger ut data på bussen — inte Arduino. Jag har nu *tre enheter* som delar på databussen: SRAM, VIA och Arduino.
+Den stora förändringen i koden: Arduinon går *tri-state* (hög impedans) för alla adresser under `$4000`. När CPU:n läser från `$0200` är det SRAM-chippet som lägger ut data på bussen — inte Arduinon. Jag har nu *tre enheter* som delar på databussen: SRAM, VIA och Arduinon.
 
 ## Nya komponenter
 
-Ett 62256 SRAM-chip på 32 KB — datorns första riktiga arbetsminne — plus en avkopplingskondensator och kopplingstrådar. Zero page, stack och variabler lämnar nu Arduinons mjukvaruemulering och hamnar i äkta kisel.
+Ett 62256 SRAM-chip på 32 KB — datorns första riktiga arbetsminne — plus en avkopplingskondensator och kopplingstrådar.
 
 | Antal | Komponent |
 |---|---|
@@ -22,17 +22,17 @@ Ett 62256 SRAM-chip på 32 KB — datorns första riktiga arbetsminne — plus e
 
 ## 62256 SRAM — pinout
 
-DIP-28-kapsel. 15 adresslinjer, 8 datalinjer, 3 kontrollsignaler. Här ser jag exakt hur kretsen ska vändas och vad varje pinne gör.
+15 adresslinjer, 8 datalinjer, 3 kontrollsignaler.
 ![62256 SRAM pinout](pinouts/62256.svg)
 
 ## 74HC00 — pinout
 
-DIP-14-kapsel. Alla fyra grindar används nu: U4A+U4B för VIA (steg 7), U4C+U4D för SRAM (steg 9).
+Alla fyra grindar används nu: U4A+U4B för VIA (steg 7), U4C+U4D för SRAM (steg 9).
 ![74HC00 pinout](pinouts/74hc00-sram.svg)
 
 ## Kopplingsschema
 
-SRAM-chippet delar adress- och databuss med CPU, VIA och Arduino. Tre kontrollsignaler avgör vem som pratar.
+SRAM-chippet delar adress- och databuss med CPU, VIA och Arduinon. Tre kontrollsignaler avgör vem som pratar.
 ![Steg 9 — SRAM 62256](schematics/steg-9.png)
 
 ## Kopplingar
@@ -41,8 +41,7 @@ Tabellerna täcker nu fyra kretsar plus LCD:n, uppdelade efter funktion: ström 
 
 ### 62256 SRAM
 
-Här är alla kopplingar för SRAM-chippet. Avkopplingskondensatorn är markerad längst ner.
-
+Här är alla kopplingar för SRAM-chippet. 
 ??? note "📦 Kopplingar — SRAM"
 
     | Pin | Signal | Kopplas till | Varför |
@@ -171,11 +170,11 @@ Nu har vi tre enheter som svarar på olika adressområden. **SRAM** tar den läg
 
 ## Arduino-kod
 
-Det här är slutsteget — och den mest genomgripande förändringen av minnesemulatorn sedan steg 3. Jag kopplar in ett SRAM-chip (32 KB statiskt RAM) som tar över adresserna `$0000–$3FFF`. Arduino måste nu *tri-stata databussen* för alla SRAM- och VIA-adresser — tre enheter delar på samma 8 datalinjer, och bara en får prata i taget.
+Det här är slutsteget — och den mest genomgripande förändringen av minnesemulatorn sedan steg 3. Jag kopplar in ett SRAM-chippet som tar över adresserna `$0000–$3FFF`. 
 
 ### Tre enheter, en buss
 
-Databussen (`D0–D7`) är nu ansluten till fyra kretsar samtidigt: CPU, Arduino, SRAM och VIA. Adressavkodningen med 74HC00 avgör vem som svarar:
+Databussen (`D0–D7`) är nu ansluten till fyra kretsar samtidigt: CPU, Arduino, SRAM och VIA. Adressavkodningen med **74HC00** avgör vem som svarar:
 
 - `$0000`–`$3FFF` → `is_sram()` returnerar `true`. Arduino rör inte bussen. SRAM-chippet läser och skriver helt på egen hand.
 - `$4000`–`$400F` → `is_via()` returnerar `true`. Arduino rör inte bussen. VIA-kretsen hanterar I/O.
@@ -191,12 +190,8 @@ Det här är en *riktig datorarkitektur*: flera enheter på en delad buss, styrd
 
 Koden är uppdelad i två faser som demonstrerar att SRAM fungerar:
 
-1. Fas 1 — VIA/LCD-text: samma 4-radersprogram som tidigare. Visar att VIA och LCD fungerar med SRAM inkopplat. Programmet väntar sedan på ett knapptryck.
-1. Fas 2 — Fibonacci: ett 6502-program som beräknar Fibonacci-sekvensen (0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233) och visar varje tal på LCD:n. Programmet använder zero page (`$00–$02`) för att lagra variabler — minnesadresser som nu ligger i det fysiska SRAM-chippet, inte i Arduinons array.
-
-### Vad som är nytt jämfört med steg 7–8
-
-SRAM-chip, utökad med 74HC00-avkodning (U4C+U4D för SRAM). I koden: `is_sram()`, utökade villkor i `pulse()`/`read_mem()`/`write_mem()`, tvåfasigt programflöde i `setup()`, och Fibonacci-programmet byggt med ca65. `ram[1024]` från tidigare steg är borta — den har ersatts av äkta kisel.
+1. **Fas 1 — VIA/LCD-text**: samma 4-radersprogram som tidigare. Visar att VIA och LCD fungerar med SRAM inkopplat. Programmet väntar sedan på ett knapptryck.
+1. **Fas 2 — Fibonacci**: ett **6502**-program som beräknar Fibonacci-sekvensen (0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233) och visar varje tal på LCD:n. Programmet använder zero page (`$00–$02`) för att lagra variabler — minnesadresser som nu ligger i det fysiska SRAM-chippet, inte i Arduinons array.
 
 ??? note "📦 Arduino-kod"
 
@@ -206,7 +201,7 @@ SRAM-chip, utökad med 74HC00-avkodning (U4C+U4D för SRAM). I koden: `is_sram()
 
 ## 6502-programmet — Fibonacci i assembler
 
-Det här programmet är intressantare än hello-programmet från steg 8 — det *beräknar* något. Fibonacci-sekvensen är en av matematikens mest berömda talserier: varje tal är summan av de två föregående. 0, 1, 1, 2, 3, 5, 8, 13, 21… och så vidare. Programmet räknar ut nästa tal, visar det på LCD:ns andra rad, pausar en stund, och gör om. Eftersom 6502:an är en 8-bitars processor ryms bara tal upp till 255 — när Fibonacci passerar 233 och försöker beräkna 377 (som är för stort) fångar programmet upp overflödet och börjar om från noll. LCD:n visar "Fib:" på första raden och det aktuella talet — 0, 1, 1, 2, 3… — på andra raden.
+Det här programmet är intressantare än hello-programmet från steg 8 — det *beräknar* något. Fibonacci-sekvensen är en av matematikens mest berömda talserier: varje tal är summan av de två föregående. 0, 1, 1, 2, 3, 5, 8, 13, 21… och så vidare. Programmet räknar ut nästa tal, visar det på LCD:ns andra rad, pausar en stund, och gör om. Eftersom **6502**:an är en 8-bitars processor ryms bara tal upp till 255 — när Fibonacci passerar 233 och försöker beräkna 377 (som är för stort) fångar programmet upp overflödet och börjar om från noll. LCD:n visar "Fib:" på första raden och det aktuella talet — 0, 1, 1, 2, 3… — på andra raden.
 
 Strukturen känns igen från steg 8: 
 
@@ -215,11 +210,11 @@ Strukturen känns igen från steg 8:
 3. subrutiner
 4. strängdata och vektorsegment. 
 
-Det nya är att programmet använder *zero page* — adresserna `$00` till `$02` — för att lagra Fibonacci-variablerna. Zero page är 6502:ans snabbaste minnesområde eftersom adresseringsläget bara kräver en byte. Här ligger F(n-2) på `$00`, F(n-1) på `$01`, och det nyberäknade F(n) på `$02`. Det är dessa adresser som i steg 9 ligger i det fysiska SRAM-chippet — inte i Arduinons array. När programmet läser `$00` eller skriver till `$02` är det äkta kisel som svarar.
+Det nya är att programmet använder *zero page* — adresserna `$00` till `$02` — för att lagra Fibonacci-variablerna. Zero page är **6502**:ans snabbaste minnesområde eftersom adresseringsläget bara kräver en byte. Här ligger F(n-2) på `$00`, F(n-1) på `$01`, och det nyberäknade F(n) på `$02`. Det är dessa adresser som i steg 9 ligger i det fysiska SRAM-chippet — inte i Arduinons array. När programmet läser `$00` eller skriver till `$02` är det äkta kisel som svarar.
 
 Själva Fibonacci-beräkningen är förvånansvärt kort — bara en handfull instruktioner. Programmet rensar carry-flaggan med `CLC`, laddar F(n-2) med `LDA $00`, adderar F(n-1) med `ADC $01`, och kontrollerar om additionen spillde över med `BCC no_wrap`. Om carry är satt betyder det att talet blev större än 255 — då nollställs serien och loopen börjar om. Annars sparas resultatet, variablerna skiftas framåt (det gamla F(n-1) blir nya F(n-2), det nya F(n) blir F(n-1)), och talet visas på LCD:n. Varje varv i loopen avslutas med `JMP fib_loop` — tillbaka till början, nästa tal.
 
-Den mest imponerande subrutinen är `show_num`. Den omvandlar ett 8-bitars tal till 1–3 ASCII-siffror genom att räkna hur många hundratal, tiotal och ental som ryms — en algoritm som liknar den jag lärde mig i grundskolan. Först subtraheras 100 upprepade gånger för att få fram hundratalet, sedan 10 för tiotalet, och resten är entalet. Varje siffra konverteras till ASCII genom att addera `'0'` (tecknet noll har ASCII-värdet 48). Efter utskriften skrivs två mellanslag — ett smart knep för att sudda bort gamla siffror när "144" följs av "5". Utan dem skulle displayen visa "544" där fjorton blev fem.
+Subrutinen `show_num` omvandlar ett 8-bitars tal till 1–3 ASCII-siffror genom att räkna hur många hundratal, tiotal och ental som ryms. Först subtraheras 100 upprepade gånger för att få fram hundratalet, sedan 10 för tiotalet, och resten är entalet. Varje siffra konverteras till ASCII genom att addera `'0'` (tecknet noll har ASCII-värdet 48). Efter utskriften skrivs två mellanslag — ett smart knep för att sudda bort gamla siffror när "144" följs av "5". Utan dem skulle displayen visa "544" där fjorton blev fem.
 
 #### Så här visas tex 144
 
@@ -259,7 +254,7 @@ Komplett assembler-kod: `Mega_2560_6502/asm/program_fib.asm`. Byggs med `ca65 + 
 
 ## Exempel på körning
 
-När jag laddat upp koden körs två faser efter varandra. Först VIA/LCD-programmet, sedan — efter ett knapptryck — Fibonacci-programmet som använder det fysiska SRAM-chippet.
+När jag laddat upp koden körs de två faser efter varandra. Först VIA/LCD-programmet, sedan — efter ett knapptryck — Fibonacci-programmet som använder det fysiska SRAM-chippet.
 
 === "Terminal"
 
@@ -308,13 +303,11 @@ Jag trycker på valfri knapp för att gå vidare till Fibonacci:
 
 Varje nytt Fibonacci-tal dyker upp med en kort paus. När talet når 233 (det sista som ryms i en 8-bitars byte) wrappar det tillbaka till 0 och sekvensen börjar om. Under tiden använder 6502-programmet zero page-adresser (`$00`, `$01`, `$02`) för att lagra F(n-2), F(n-1) och F(n) — adresser som nu ligger i det fysiska SRAM-chippet, inte i Arduinons mjukvaruemulerade RAM. I seriemonitor syns dessa som `R $0000` och `W $0002` med `← SRAM`-markering.
 
-Jag har byggt en dator med tre kretsar som delar på samma buss, äkta SRAM för arbetsminne, en VIA för I/O, och en 6502-processor som kör mina egna assembler-program. Från en blinkande lysdiod till Fibonacci på LCD — hela resan på nio steg. Jag satt och tittade på 144 ett bra tag — det var mitt eget minne som räknat.
-
 ## Så här felsöker man
 
-Här är några saker jag kontrollerar:
+Här är några saker man kontrollerar:
 
 - Läser CPU:n `$0000` vid reset? Då är SRAM-chipets `/OE` inte `GND`. Utan `/OE`=LÅG driver SRAM inte ut data vid läsning.
-- Databuss-krockar? Då får Arduino INTE sätta `DDRA`=`0xFF` vid SRAM-adresser. Jag kontrollerar att `is_sram()` returnerar rätt.
-- Skriver SRAM inte? Då måste `/WE` gå till `R/W` (pin 34). Jag kontrollerar att `/CE` är avkodad korrekt via 74HC00.
-- Glitchar på bussen? 62256 är snabbare än Arduino. Jag ser till att `/CE` och `/WE` är stabila innan databussen läses.
+- Databuss-krockar? Då får Arduino INTE sätta `DDRA`=`0xFF` vid SRAM-adresser. Man kontrollerar att `is_sram()` returnerar rätt.
+- Skriver SRAM inte? Då måste `/WE` gå till `R/W` (pin 34). Man kontrollerar att `/CE` är avkodad korrekt via 74HC00.
+- Glitchar på bussen? 62256 är snabbare än Arduino. Man ser till att `/CE` och `/WE` är stabila innan databussen läses.

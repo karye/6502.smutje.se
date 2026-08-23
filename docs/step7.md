@@ -4,21 +4,21 @@ Det här är det stora steget: från att Arduino sköter allt till att processor
 
 ## Mål
 
-I steg 6 styrde Arduino LCD-displayen direkt. Nu tar jag nästa stora kliv: jag kopplar in en **W65C22** VIA (Versatile Interface Adapter) — en I/O-krets som ger 6502-processorn 20 egna pinnar att styra. VIAn sitter på CPU:ns adress- och databuss, precis som ett RAM-minne, men istället för att lagra data styr den fysiska pinnar.
+I steg 6 styrde Arduino LCD-displayen direkt. Nu tar jag nästa stora kliv: jag kopplar in en **W65C22** VIA (Versatile Interface Adapter) — en I/O-krets som ger **6502**-processorn 20 egna pinnar att styra. VIAn sitter på CPU:ns adress- och databuss, precis som ett RAM-minne, men istället för att lagra data styr den fysiska pinnar.
 
-En **74HC00** (två NAND-grindar) avkodar adressbussen så att VIA:n hamnar på adress `$4000–$400F`. U4A inverterar `A15`, U4B NAND:ar med `A14` — resultat: VIA aktiveras när `A14`=1 och `A15`=0.
+En **74HC00** (två NAND-grindar) avkodar adressbussen så att VIA:n hamnar på adress `$4000–$400F`. 
 
-6502-programmet på `$8000` gör följande:
+**6502**-programmet på `$8000` gör följande:
 
 1. Sätter VIA:ns portar som utgångar
 1. Initierar LCD:n i 8-bitarsläge (8-bitars databuss, 2 rader, 5×8 font, display on, entry mode)
 1. Skriver två rader text genom att lägga ASCII-värden på port B och pulsa enable-signalen på port A — sedan *clear display* och loopa om från början
 
-När allt fungerar har jag en dator där CPU:n själv styr I/O via minnesmappade adresser. Arduino är nu bara minnesemulator och klocka — all logik för LCD:n körs på 6502.
+När allt fungerar har jag en dator där CPU:n själv styr I/O via minnesmappade adresser. Arduino är nu bara minnesemulator och klocka — all logik för LCD:n körs på **6502**.
 
 ## Nya komponenter
 
-De här kretsarna är starten på en riktig datorarkitektur. En **W65C22** VIA ger CPU:n 20 egna I/O-pinnar, en **74HC00** avkodar adressbussen så att VIA:n hamnar på `$4000`, och en 100 nF-kondensator håller VIA:ns strömmatning ren.
+De här kretsarna är starten på en riktig datorarkitektur. 
 
 | Antal | Komponent | Not |
 |---|---|---|
@@ -27,21 +27,13 @@ De här kretsarna är starten på en riktig datorarkitektur. En **W65C22** VIA g
 | 1 | LCD 16×2 (parallell, t.ex. QC1602A) | Ansluts till VIA:ns PB0–PB7 + kontrollpinnar |
 | 1 | 100 nF keramisk kondensator | Avkoppling vid VIA:ns VCC/GND |
 
-## Vad är nytt i det här steget?
-
-- VIAn — en **W65C22** som ger processorn 20 egna I/O-pinnar, på samma buss som minnet.
-- Minnesmappad I/O — att skriva till en adress (`$4000`) är samma sak som att styra pinnar.
-- Adressavkodning — **74HC00**:ns grindar väljer ut VIAn:s fönster (`$4000`–`$7FFF`).
-- LCD direkt från 6502 — processorn styr displayen själv; Arduino är bara minne + klocka.
-- Ett mycket längre program — LCD-initieringen kräver en hel kommandosekvens, så programmet är tiotals gånger större än i steg 6.
-
 ## Så här fungerar en VIA
 
 En VIA är som ett litet arkiv av brevlådor för elektriska signaler. Processorn skriver och läser på 16 registeradresser (`$4000`–`$400F`), och kretsen översätter varje värde till verkliga spänningar på sina pinnar. Tre saker räcker för att förstå allt jag gör här:
 
-- Register = brevlådor. `$4000` (PORTB) och `$4001` (PORTA) är portarna — det värde processorn skriver dit läggs ut på pinnarna. `$4002`/`$4003` (DDRB/DDRA) bestämmer riktningen: 1 = utgång, 0 = ingång. Jag sätter `$FF` = alla 8 pinnar som utgångar.
-- Minnesmappad I/O. VIAn har inga egna adressbegrepp — den tittar bara på sina chip-select-pinnar (`CS1` = HÖG, `/CS2` = LÅG). När 74HC00:an gör `/CS2` låg vid `$4000`–`$7FFF` svarar VIAn på alla adresser i fönstret, som om den vore 16 bytes minne (registren speglas).
-- Skriv = styr, läs = avläs. När processorn skriver till PORTB läggs värdet ut på LCD:ns datapinnar. När den läser PORTB avläses pinnarnas spänningar.
+- **Register = brevlådor**: `$4000` (PORTB) och `$4001` (PORTA) är portarna — det värde processorn skriver dit läggs ut på pinnarna. `$4002`/`$4003` (DDRB/DDRA) bestämmer riktningen: 1 = utgång, 0 = ingång. Jag sätter `$FF` = alla 8 pinnar som utgångar.
+- **Minnesmappad I/O**: VIAn har inga egna adressbegrepp — den tittar bara på sina chip-select-pinnar (`CS1` = HÖG, `/CS2` = LÅG). När 74HC00:an gör `/CS2` låg vid `$4000`–`$7FFF` svarar VIAn på alla adresser i fönstret, som om den vore 16 bytes minne (registren speglas).
+- **Skriv = styr, läs = avläs**: När processorn skriver till PORTB läggs värdet ut på LCD:ns datapinnar. När den läser PORTB avläses pinnarnas spänningar.
 
 LCD:ns *fallande flank* är den sista pusselbiten: displayen läser databussen i ögonblicket då `E` (PA2) går från HÖG till LÅG. Därför skriver varje tecken- eller kommandosekvens alltid i tre steg: data till PORTB → `E`=1 → `E`=0.
 
@@ -53,17 +45,15 @@ Schemat visar hur fyra kretsar nu delar på adress- och databussen: CPU, Arduino
 
 ## W65C22 VIA — pinout
 
-DIP-40-kapsel. Två 8-bitars I/O-portar (PA, PB), 4 kontrollpinnar (`CA1–CB2`), bussanslutning. Samma kapsel som CPU:n — var noga med orienteringen.
+Två 8-bitars I/O-portar (PA, PB), 4 kontrollpinnar (`CA1–CB2`), bussanslutning. Samma kapsel som CPU:n — var noga med orienteringen.
 ![W65C22 VIA pinout](pinouts/w65c22.svg)
 
 ## 74HC00 — pinout
 
-DIP-14-kapsel. Fyra 2-ingångars NAND-grindar. U4A+U4B används för VIA-avkodning, U4C+U4D är lediga (används för SRAM i steg 9).
+Fyra 2-ingångars NAND-grindar. U4A+U4B används för VIA-avkodning, U4C+U4D är lediga.
 ![74HC00 pinout](pinouts/74hc00.svg)
 
 ## Kopplingar — krets för krets
-
-Kopplingarna är organiserade krets för krets, eftersom adress- och databussen nu delas av fyra enheter. För varje krets finns en egen tabell: vad varje pinne heter, vart den går, och varför. Börja med CPU:n, följ sedan VIA:n och 74HC00:ns avkodning, och avsluta med LCD:n.
 
 ### W65C02S CPU
 
@@ -215,12 +205,12 @@ Här är kopplingarna för LCD:n, som nu styrs av VIAn istället för Arduino. D
 
 ## 6502-program — två rader via VIA
 
-Programmet ligger på `$8000`:
+Programmet ligger på `$8000` och gör följande:
 
-1. sätter VIA-portar som utgångar,
-1. initierar LCD i 8-bitarsläge,
-1. skriver två rader text,
-1. clear display och loopa om och loopa om. För varje byte: lägg data på PORTB, pulsa E (`PA2`) på `PORTA`.
+1. Sätter VIA-portar som utgångar,
+1. Initierar LCD i 8-bitarsläge,
+1. Skriver två rader text,
+1. Rensar displayen och börjar om. För varje byte: lägg data på PORTB, pulsa E (`PA2`) på `PORTA`.
 
 ### VIAns register (adress `$4000`–`$4003`)
 
@@ -270,9 +260,9 @@ Tabellen nedan visar hur Arduino bygger 6502-programmet i minnet, byte för byte
 
 ### `is_via()` — Arduinons sätt att kliva ur vägen
 
-Den viktigaste nya funktionen är `is_via()`. Den returnerar `true` för adresser mellan `$4000` och `$400F` — de 16 bytes som W65C22 VIA-kretsen ockuperar. När CPU:n läser eller skriver till dessa adresser måste Arduino *tri-stata* databussen (`DDRA = 0x00`) så att den fysiska VIA-kretsen kan svara. Om Arduino skulle driva bussen samtidigt som VIA:n blir det en busskollision — dyrbar rök.
+Den viktigaste nya funktionen är `is_via()`. Den returnerar `true` för adresser mellan `$4000` och `$400F` — de 16 bytes som W65C22 VIA-kretsen ockuperar. När CPU:n läser eller skriver till dessa adresser måste Arduino *tri-state* databussen (`DDRA = 0x00`) så att den fysiska VIA-kretsen kan svara. Om Arduino skulle driva bussen samtidigt som VIA:n blir det en busskollision.
 
-Samma logik gäller i `write_mem()`: om adressen är en VIA-adress gör Arduino ingenting. VIAn tar emot skrivningen direkt från CPU:n via den delade databussen. Arduino är en passiv åskådare för just dessa 16 adresser.
+Samma logik gäller i `write_mem()`: om adressen är en VIA-adress gör Arduinon ingenting. VIAn tar emot skrivningen direkt från CPU:n via den delade databussen. Arduino är en passiv åskådare för just dessa 16 adresser.
 
 ### `read_mem()` och `write_mem()` — nu med full adressrymd
 
@@ -289,7 +279,7 @@ Programmet som CPU:n ska köra byggs byte för byte med `write_mem(next++, ...)`
 
 ### Arduino-koden
 
-Koden innehåller en `phase`-variabel och fasdetektion som känner igen var i programmet CPU:n befinner sig — reset-sekvens, VIA-init, LCD-init, textutskrift, loop. Det är ovärderligt för felsökning: jag ser direkt om CPU:n fastnar i fel fas eller hoppar till en oväntad adress.
+Koden innehåller en `phase`-variabel och fasdetektion som känner igen var i programmet CPU:n befinner sig — reset-sekvens, VIA-init, LCD-init, textutskrift, loop. 
 
 Komplett Arduino-kod för steg 7:
 
@@ -301,7 +291,7 @@ Komplett Arduino-kod för steg 7:
 
 ## Exempel på körning
 
-När jag laddat upp koden och öppnar seriemonitor ser jag programmet genomlöpa alla faser. Samtidigt vaknar LCD-displayen till liv — styrd helt av 6502-processorn via VIA-kretsen:
+När jag laddat upp koden och öppnar seriemonitor ser jag programmet genomlöpa alla faser. Samtidigt vaknar LCD-displayen till liv, styrd helt av 6502-processorn via VIA-kretsen:
 
 === "Terminal"
 
@@ -343,18 +333,13 @@ Varje `W $4000` eller `W $4001` är CPU:n som skriver till VIA:ns register — A
 
 När programmet når slutet hoppar det tillbaka till början och skriver om alltihop. Clear display, skriv text, clear display — i en oändlig loop. Datorn är nu självförsörjande: CPU:n styr I/O, Arduino levererar bara programkoden och klockan.
 
-### Så här provar jag
-
-- Jag ändrar rad-strängarna i `step7.inc` till mitt eget namn och laddar om — LCD:n visar min text.
-- Jag mäter `/CS2` (VIA pin 23) medan jag stegar — den ska vara låg vid `$4000`–`$7FFF`.
-
 ## Så här felsöker man
 
-Här är några saker jag kontrollerar:
+Här är några saker man kontrollerar:
 
-1. Startar CPU:n inte? Ser jag `W $0` eller `W $1`? Då kontrollerar jag `BE` (HÖG), `PHI2` (pulser), `RESB` (HÖG efter reset).
+1. Startar CPU:n inte? Ser man `W $0` eller `W $1`? Då kontrollerar man `BE` (HÖG), `PHI2` (pulser), `RESB` (HÖG efter reset).
 
-2. Ser jag inga $4xxx-adresser? Då dubbelkollar jag 74HC00-kopplingen och att VIA:ns bussanslutningar sitter rätt.
+2. Ser man inga $4xxx-adresser? Då dubbelkollar man 74HC00-kopplingen och att VIA:ns bussanslutningar sitter rätt.
 
 3. Mät med multimeter:
 
@@ -364,7 +349,7 @@ Här är några saker jag kontrollerar:
 - VIA `VDD` (pin 20): >4.8V
 - 74HC00 VCC (pin 14): >4.8V
 
-4. Arduino som logikanalysator: jag kopplar `D8` till en mätpunkt och lägger till i `pulse()`:
+4. Arduino som logikanalysator: man kopplar `D8` till en mätpunkt och lägger till i `pulse()`:
 
 ```
 Serial.print(" D8="); Serial.print(digitalRead(8));

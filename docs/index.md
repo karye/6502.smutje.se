@@ -2,11 +2,11 @@
 
 ## En hembyggd dator från grunden
 
- Ända sedan jag först läste om hur enkla 8-bitarsprocessorer fungerar har jag drömt om att bygga en egen dator. Inte en snabb, inte en modern — utan en dator där *varje komponent går att förstå*. En dator där jag kan följa varje etta och nolla från processorns instruktionsregister hela vägen ut till en lysdiod eller en LCD-display. 
+Jag har länge drömt om att bygga en riktig dator från grunden. Inte en emulator i mjukvara, inte en Raspberry Pi eller Arduino som kör Linux — utan en riktig 8-bitarsprocessor med minne och I/O på ett kopplingsdäck. För detta ändamål har jag valt **W65C02S** — en modern variant av den klassiska **MOS 6502**-processorn från 1975. Den är enkel, robust och lätt att förstå.
 
 ## En Arduino som startmotor
 
-En 6502-dator från 1970-talet behövde ROM och RAM som fysiska chips — och för att testa ett nytt program fick man bränna ett nytt EPROM under UV-ljus, en process som tog 20 minuter per försök. Här använder jag en **Arduino Mega 2560** som startmotor: den står för klocka, minne och diagnostik i början, så att jag kan fokusera på processorn och se varje signal på kopplingsdäcket. 
+En **6502**-dator från 1970-talet behövde ROM och RAM som fysiska chips — och för att testa ett nytt program fick man bränna ett nytt EPROM, en process som tog 20 minuter per försök. Här använder jag en **Arduino Mega 2560** som startmotor: den står för klocka, minne och diagnostik i början, så att jag kan fokusera på processorn och se varje signal på kopplingsdäcket. 
 
 Steg för steg ersätter jag Arduinons uppgifter med riktiga kretsar. **SRAM**-chippet tar över minnet, **EEPROM**:et tar över programkoden, **VIA**-kretsen tar över I/O till LCD-displayen. 
 
@@ -33,7 +33,7 @@ Detta är inte en emulator i mjukvara — processorn kör på riktigt, med rikti
 
 ### Arduino läser adressbussen
 
-Arduino Mega har 54 digitala I/O-pinnar — nästan tillräckligt för att täcka 16 adresslinjer + 8 datalinjer + kontrollsignaler. Men den har också något bättre: portregister. Istället för att läsa en pinne i taget med `digitalRead()` (långsamt!) läser jag hela 8-bitarsportar på en gång: 
+**Arduino Mega 2560** har 54 digitala I/O-pinnar — nästan tillräckligt för att täcka 16 adresslinjer + 8 datalinjer + kontrollsignaler. Men den har också något bättre: portregister. Istället för att läsa en pinne i taget med `digitalRead()` (långsamt!) läser jag hela 8-bitarsportar på en gång: 
 
 - PORTF — 8 bitar, läser CPU:ns A0–A7 i en enda maskininstruktion
 - PORTK — 8 bitar, läser CPU:ns A8–A15
@@ -58,8 +58,6 @@ Tre registerläsningar, en villkorssats, och jag vet exakt vad processorn vill g
 | 11 · Adressrymd | Chip select, spegling, minimal avkodning | Hög |
 | 12 · Fristående klocka | Oscillator, frekvensdelning, tidshantering (delay-loopar) | Medel |
 
-Fastnade du på ett ord? Se [Begrepp och förkortningar](begrepp.md).
-
 ## Verktyg och programvara
 | Verktyg | Används till | Från steg |
 |---|---|---|
@@ -69,3 +67,16 @@ Fastnade du på ett ord? Se [Begrepp och förkortningar](begrepp.md).
 | ca65 + ld65 | Assemblera 6502-program till binärer | 8 |
 | Python + pyserial | Skicka .bin-filer till EEPROM-programmeraren | 10 |
 | Arduino IDE | Ladda upp EEPROM-programmeraren (andra Arduinon) | 10 |
+
+Fastnade du på ett ord? Se [Begrepp och förkortningar](begrepp.md).
+
+## Arduino-kod
+
+Arduino-kod består av tre lager: `setup()`, `loop()` och `pulse()`. Här är en skiss på struktur och innehåll i Arduinokod:
+
+| Steg | Beskrivning |
+|---|---|
+| `setup()` | Initierar portregister, klocka, reset, seriemonitor |
+| `loop()` | Hanterar huvudloopen och klocksignalen |
+| `pulse()` | Hanterar klockpulser och signaler |
+

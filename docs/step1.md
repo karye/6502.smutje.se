@@ -106,8 +106,8 @@ Jag provar att ändra `CLOCK_HZ` från `1` till `10` och laddar upp igen. Dioden
 
 Här är några saker att kontrollera om koden inte beter sig som förväntat:
 
-- Dioden blinkar inte? Då kontrollerar jag att jag har rätt pinne (`D2`), att dioden är rättvänd (långa benet till `D2` via motstånd, korta till `GND`), och att motståndet är 220Ω.
-- Dioden lyser konstant? Då har jag förmodligen glömt `delay()` eller har en kortslutning.
-- Spänningen under 4.8V? Då använder jag en 12V DC-adapter i Arduinons barrel-jack. USB-portar ger ofta för låg spänning.
-- Jag glömmer inte avkopplingskondensatorn! 100nF keramisk mellan `VDD` och `VSS`, så nära CPU:n som möjligt. Utan den kan CPU:n bete sig oberäkneligt.
+- Dioden blinkar inte? Då kontrollerar man att man har rätt pinne (`D2`), att dioden är rättvänd (långa benet till `D2` via motstånd, korta till `GND`), och att motståndet är 220Ω.
+- Dioden lyser konstant? Då har man förmodligen glömt `delay()` eller har en kortslutning.
+- Spänningen under 4.8V? Då använder man en 12V DC-adapter i Arduinons barrel-jack. USB-portar ger ofta för låg spänning.
+- man glömmer inte avkopplingskondensatorn! 100nF keramisk mellan `VDD` och `VSS`, så nära CPU:n som möjligt. Utan den kan CPU:n bete sig oberäkneligt.
 

@@ -1,12 +1,12 @@
 # EEPROM som ROM
 
-Det här är steget där datorn slutar vara ett bygge och blir en maskin: slå av strömmen, slå på den — och den startar ändå. Programmet sitter i kisel nu.
+Med ROM-minne kan datorn starta direkt från ett chip — precis som en Commodore 64 eller Apple II. 
 
 ## Mål
 
-Hittills har Arduino levererat 6502-programmet — varje gång CPU:n läser från `$8000` och uppåt är det Arduinons minnesarray som svarar. Det fungerar utmärkt, men en riktig dator har sitt program i ROM — icke-flyktigt minne som överlever strömavbrott. Nu tar jag det sista stora klivet: jag bränner in programmet på en **AT28C256** EEPROM och låter den ersätta Arduino som ROM.
+Hittills har Arduinon levererat **6502**-programmet — varje gång CPU:n läser från `$8000` och uppåt är det Arduinons minnesarray som svarar. Det fungerar utmärkt, men en riktig dator har sitt program i ROM — icke-flyktigt minne som överlever strömavbrott. Nu tar jag det sista stora klivet: jag bränner in programmet på en **AT28C256** EEPROM och låter den ersätta Arduino som ROM.
 
-En *andra Arduino Mega* används som EEPROM-programmerare. Via USB tar den emot en `.bin`-fil från datorn, bränner den på **AT28C256**, och verifierar att varje byte sitter rätt. Sedan flyttar jag EEPROM-chippet till datorns kopplingsdäck — och datorn startar direkt från äkta ROM, precis som en Commodore 64 eller Apple II.
+En *andra Arduino Mega* används som EEPROM-programmerare. Via USB tar den emot en `.bin`-fil från datorn, bränner den på **AT28C256**, och verifierar att varje byte sitter rätt. Sedan flyttar jag EEPROM-chippet till datorns kopplingsdäck.
 
 Arduinon på kopplingsdäcket finns kvar som klocka och diagnostikverktyg.
 
@@ -24,7 +24,7 @@ En **AT28C256** EEPROM på 32 KB blir datorns ROM, en extra Arduino Mega agerar 
 
 ## AT28C256 — pinout
 
-DIP-28-kapsel. 15 adresslinjer, 8 datalinjer, 3 kontrollsignaler. Nästan identisk med 62256 SRAM men med `/WE` som styr bränning och RDY/BUSY som signalerar när bränningen är klar (jag använder en enkel timeout istället).
+15 adresslinjer, 8 datalinjer, 3 kontrollsignaler. Nästan identisk med 62256 SRAM men med `/WE` som styr bränning och RDY/BUSY som signalerar när bränningen är klar (jag använder en enkel timeout istället).
 ![AT28C256 pinout](pinouts/at28c256.svg)
 
 ## Kopplingsschema — programmeraren
@@ -40,8 +40,6 @@ EEPROM:et sitter nu på datorns adress- och databuss tillsammans med SRAM, VIA o
 ![Steg 10 — datorn med EEPROM](schematics/steg-10-2.png)
 
 ## Kopplingar
-
-Först programmeraren — en enkel 1:1-koppling. Sedan datorn — fyra enheter på samma buss.
 
 ### Programmeraren — Arduino till AT28C256
 
@@ -76,7 +74,7 @@ Här är kopplingarna när EEPROM:et sitter på datorns adress- och databuss til
 
 ### 74HC00 — EEPROM-avkodning (ny grind)
 
-En extra 74HC00 vid sidan av den från steg 7/9. En enda grind används som inverterare för `A15`.
+En extra **74HC00** vid sidan av den från steg 7/9. En enda grind används som inverterare för `A15`.
 
 ??? note "📦 Kopplingar — 74HC00 för EEPROM"
 
@@ -89,7 +87,7 @@ En extra 74HC00 vid sidan av den från steg 7/9. En enda grind används som inve
 
 ## Minneskarta
 
-**EEPROM**:et tar över `$8000–$FFFF` från **Arduino**. Programmet ligger nu i äkta **ROM**.
+EEPROM:et tar över `$8000–$FFFF` från **Arduinon**. Programmet ligger nu i äkta ROM.
 
 <div class="memmap">
 
@@ -127,7 +125,7 @@ En extra 74HC00 vid sidan av den från steg 7/9. En enda grind används som inve
 
 ## Arduino-kod — programmeraren
 
-Det här programmet laddas upp på den andra Arduino Mega — den som tillfälligt kopplas in som EEPROM-programmerare. Koden är enkel: ta emot 32 768 bytes över serieporten, bränn dem på AT28C256, och verifiera. Programmet körs en gång i `setup()` och rapporterar resultatet — `loop()` är tom.
+Det här programmet laddas upp på den andra Arduino Mega och tar emot en `.bin`-fil från datorn via USB. Den bränner filen på **AT28C256** och verifierar att varje byte sitter rätt.
 
 ### Hur EEPROM-bränning går till
 
@@ -143,7 +141,7 @@ Verifieringen läser tillbaka varje byte och jämför med originaldatan. Om någ
 
 ## Python-skript — skicka .bin-fil till programmeraren
 
-Ett enkelt Python 3-skript som läser `program.bin` och skickar det sida för sida över serieporten. Kräver `pyserial` (`pip install pyserial`).
+Ett enkelt Python-skript som läser `program.bin` och skickar det sida för sida över serieporten. Kräver `pyserial` (`pip install pyserial`).
 
 ??? note "📦 Python-skript"
 
@@ -218,14 +216,12 @@ Koppla bort programmerings-Arduinon. Flytta **AT28C256**-chippet till datorns ko
 
 Varje gång jag ser `← EEPROM` i loggen är det AT28C256 som svarar — inte Arduino. Reset-vektorn på `$FFFC`/`$FFFD` ligger i EEPROM:ets sista bytes, inskrivna av assembler-kedjan. CPU:n läser dem, hoppar till `$8000`, och kör programmet direkt från äkta ROM.
 
-Kopplar jag bort Arduinon helt (ersätter klockan med kristalloscillator) så har jag en helt fristående 6502-dator. Programmet överlever strömavbrott — slå på strömmen imorgon och det finns kvar, inbränt i kisel. Jag stängde av, satte på, stängde av, satte på — bara för att se den starta varje gång.
-
 ## Så här felsöker man
 
-Här är några saker jag kontrollerar:
+Här är några saker man kontrollerar:
 
-- Läser CPU:n `$FFFC`/`$FFFD` men hoppar till fel adress? Då är EEPROM:ets `/CE` förmodligen inte rätt avkodat. Jag kontrollerar att 74HC00-grinden får `A15` på båda ingångarna och att utgången går till EEPROM pin 20.
-- Körs programmet inte alls? Då kontrollerar jag att `/OE` är kopplat till `GND` och `/WE` till +`5V`. Utan `/OE` låg kör EEPROM:et inte ut data.
-- Misslyckas bränningen? Då mäter jag spänningen vid EEPROM:ets `VDD` — den måste vara minst 4.8V. Jag använder 12V DC-adapter till programmerings-Arduinon.
+- Läser CPU:n `$FFFC`/`$FFFD` men hoppar till fel adress? Då är EEPROM:ets `/CE` förmodligen inte rätt avkodat. Man kontrollerar att 74HC00-grinden får `A15` på båda ingångarna och att utgången går till EEPROM pin 20.
+- Körs programmet inte alls? Då kontrollerar man att `/OE` är kopplat till `GND` och `/WE` till +`5V`. Utan `/OE` låg kör EEPROM:et inte ut data.
+- Misslyckas bränningen? Då mäter man spänningen vid EEPROM:ets `VDD` — den måste vara minst 4.8V. Man använder 12V DC-adapter till programmerings-Arduinon.
 - Busskrockar? Då är 100Ω motstånd på databussen nu ännu viktigare — fyra enheter delar på samma 8 ledningar.
-- Jag glömmer inte avkopplingskondensatorn vid EEPROM:ets VDD/GND.
+- Man glömmer inte avkopplingskondensatorn vid EEPROM:ets VDD/GND.

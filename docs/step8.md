@@ -1,16 +1,16 @@
-# Assembler-bygge med ca65
+# Assembler-kodning med ca65
 
-Att skriva 6502-kod i hex-bytes fungerar, men det är supersegt. Nu skriver jag i assembler.
+Att skriva **6502**-kod i hex-bytes fungerar, men det är supersegt. Nu skriver jag i assembler.
 
 ## Mål
 
-Hittills har jag skrivit 6502-program som hårdkodade hex-bytes direkt i Arduinons `setup()`. Det fungerar — men det är inte hållbart i längden. Nu tar jag steget till *riktig assembler* med **ca65**, en professionell 6502-assembler från **cc65**-verktygslådan.
+Hittills har jag skrivit **6502**-program som hårdkodade hex-bytes direkt i Arduinons `setup()`. Det fungerar — men det är inte hållbart i längden. Nu tar jag steget till *riktig assembler* med **ca65**, en professionell **6502**-assembler från **cc65**-verktygslådan.
 
 Ingen ny hårdvara. Samma kopplingar som steg 7. Allt nytt finns i byggkedjan.
 
 Arbetsflödet blir:
 
-1. Skriv 6502-kod i `asm/program_hello.asm` — med labels, subrutiner och kommentarer
+1. Skriv **6502**-kod i `asm/program_hello.asm` — med variabler, kommandon, labels, subrutiner och kommentarer
 1. PlatformIO kör `ca65` + `ld65` före C++-kompileringen
 1. Resultatet (`program_hello.bin`) konverteras till en C-header (`program.h`)
 1. `setup()` läser `PROGRAM[]` och laddar in i minnesemulatorn
@@ -30,7 +30,7 @@ Så här går min assembler-kod från en textfil till körbar kod i processorn. 
 
 ## PlatformIO-byggskript
 
-`scripts/build_asm.py` är en *pre-build hook* som PlatformIO kör före C++-kompileringen. Den anropar ca65, ld65 och bin2h.py i sekvens, konfigurerad i `platformio.ini`:
+`scripts/build_asm.py` är en *pre-build hook* som PlatformIO kör före C++-kompileringen. Den anropar ca65, ld65 och `bin2h.py` i sekvens, konfigurerad i `platformio.ini`:
 
 ``` title="Terminal"
 extra_scripts = pre:scripts/build_asm.py
@@ -52,21 +52,13 @@ Konverterar `program_hello.bin` till `PROGRAM[]` (en `PROGMEM`-array) som `main.
     --8<-- "Mega_2560_6502/scripts/bin2h.py"
     ```
 
-## Så här använder jag det
+## Så här använder man det
 
-1. Redigera assembler-koden:
+1. Redigera assembler-koden `asm/program_hello.asm`
 
-``` title="Terminal"
-nano asm/program_hello.asm
-```
+2. Bygg och ladda upp i laptopen: `pio run -e step8 -t upload -t monitor`
 
-2. Bygg och ladda upp (Windows-maskinen):
-
-``` title="Terminal"
-pio run -e step8 -t upload -t monitor
-```
-
-Viktigt: `platformio.ini` måste ha `build_src_filter = +<*> -<program.asm>` för att förhindra att AVR-assemblern försöker kompilera 6502-koden.
+Viktigt: `platformio.ini` måste ha raden `build_src_filter = +<*> -<program.asm>` för att förhindra att AVR-assemblern försöker kompilera 6502-koden.
 
 Vid varje bygge körs `ca65` → `ld65` → `bin2h.py` automatiskt. Ändrar jag `program_hello.asm` byggs allt om.
 
@@ -78,33 +70,27 @@ Programmet är uppbyggt i lager. Överst definieras fyra konstanter — `VIA_ORB
 
 De två subrutinerna är programmets verkliga arbetshästar. `lcd_command` skickar ett kommando till LCD:n: den lägger kommandobyten på PORTB, sätter `RS`=0 och `E`=1, och drar sedan `E` till 0 — den fallande flanken får LCD:n att läsa. `lcd_data` gör exakt samma sak, men med `RS`=1 för att signalera att byten är ett tecken, inte ett kommando. Båda anropas med `JSR` (Jump to Subroutine) och återvänder med `RTS` — 6502:ans motsvarighet till funktionsanrop. Strängarna skrivs ut tecken för tecken i en loop: X-registret räknar genom strängen, `LDA line1,x` hämtar nästa tecken, och när en nolla dyker upp vet programmet att strängen är slut.
 
-Det fina med att ha programmet i en separat `.asm`-fil är att jag kan ändra och experimentera utan att röra Arduino-koden. Jag byter ut texten i `line1` mot mitt eget namn, kör `pio run -e step8 -t upload`, och inom sekunder visar LCD:n min nya text. Assemblerkoden är kommenterad på svenska så att varje instruktion förklarar sig själv — jag läser den som en receptbok, rad för rad, så förstår jag exakt vad processorn gör i varje ögonblick.
-
 ??? note "📦 6502-programmet — program_hello.asm"
 
     ```asm
     --8<-- "Mega_2560_6502/asm/program_hello.asm"
     ```
 
-Komplett assembler-kod: `Mega_2560_6502/asm/program_hello.asm`.
-
 ## Arduino-kod
-
-Steg 7:s största svaghet var att 6502-programmet byggdes som hundratals `write_mem()`-anrop i C++-koden. Det fungerar — men det är plågsamt att redigera, svårt att läsa, och omöjligt att felsöka. Steg 8 löser detta med en *professionell assembler-kedja*: jag skriver läsbar 6502-kod i en `.asm`-fil, och PlatformIO bygger om den automatiskt vid varje uppladdning.
 
 ### Från assembler till header — byggkedjan i detalj
 
 När jag kör `pio run` händer tre saker innan C++-koden kompileras:
 
-1. ca65 — assemblerar `program_hello.asm` till en objektfil (`.o`). Översätter mnemonics som `LDA #$FF` till maskinkod (`A9 FF`) och löser lokala labels.
-1. ld65 — länkaren placerar koden på rätt adresser enligt `program.cfg`. Koden läggs på `$8000`, vektorerna på `$FFFA`. Resultatet är en binärfil på exakt 2054 bytes (2048 kod + 6 vektorer).
-1. bin2h.py — konverterar binärfilen till en C-header med en `PROGMEM`-array. Arduinons flash-minne är begränsat — `PROGMEM` gör att programmet ligger kvar i flash och inte kopieras till RAM.
+1. **ca65** assemblerar `program_hello.asm` till en objektfil (`.o`). Översätter mnemonics som `LDA #$FF` till maskinkod (`A9 FF`) och löser lokala labels.
+1. **ld65** länkaren placerar koden på rätt adresser enligt `program.cfg`. Koden läggs på `$8000`, vektorerna på `$FFFA`. Resultatet är en binärfil på exakt 2054 bytes (2048 kod + 6 vektorer).
+1. **bin2h.py** konverterar binärfilen till en C-header med en `PROGMEM`-array. Arduinons flash-minne är begränsat — `PROGMEM` gör att programmet ligger kvar i flash och inte kopieras till RAM.
 
 Hela kedjan styrs av `scripts/build_asm.py`, en pre-build hook som PlatformIO anropar automatiskt. Ändrar jag `.asm`-filen byggs allt om.
 
 ### Arduino-koden — bara `setup()` ändras
 
-`pulse()`, `loop()` och hela minnesemulatorn är oförändrade från steg 7. Skillnaden sitter i `setup()`: istället för hundratals `write_mem()` loopar jag nu igenom `PROGRAM[]` och kopierar:
+`pulse()`, `loop()` och hela minnesemulatorn är oförändrade från steg 7. Skillnaden sitter i `setup()`: istället för hundratals `write_mem()` loopar jag nu igenom arrayen `PROGRAM[]` och kopierar:
 
 - Kod: `PROGRAM_SIZE - 6` bytes kopieras till `$8000` och uppåt. `pgm_read_byte()` läser från PROGMEM (flash).
 - Vektorer: de sista 6 byten kopieras till `$FFFA`–`$FFFF`. Där finns reset-vektorn som talar om att programmet börjar på `$8000`.
@@ -112,10 +98,6 @@ Hela kedjan styrs av `scripts/build_asm.py`, en pre-build hook som PlatformIO an
 ### 6502-programmet — läsbar assembler
 
 `program_hello.asm` är samma 2-radersprogram som steg 7, men nu med labels (`reset:`, `hello:`), subrutiner (`lcd_command:`, `lcd_data:`), och nollterminerade strängar (`.byte "...", 0`). `JSR` (Jump to Subroutine) och `RTS` (Return from Subroutine) använder stacken för att hålla reda på återhoppsadressen — precis som funktionsanrop i högnivåspråk.
-
-### Vad som är nytt jämfört med steg 7
-
-Ingen ny hårdvara. I koden: `#include "program_hello.h"`, `PROGRAM[]`, `PROGRAM_SIZE`, och `pgm_read_byte()`. I byggkedjan: `ca65`, `ld65`, `bin2h.py`, `build_asm.py`. Det här är samma verktyg som användes för att bygga spel till NES och program till Apple II — professionella verktyg för en hobbyprocessor.
 
 ??? note "📦 Arduino-kod"
 
@@ -231,23 +213,23 @@ Program + vektorer laddat.
     Hello from W65C02!
     ```
 
-Seriemonitor visar samma VIA- och LCD-aktivitet som i steg 7 — men med en avgörande skillnad: jag har inte skrivit en enda `write_mem()`. Programmet kommer från `program_hello.asm`, en ren assembler-fil med labels, subrutiner och kommentarer.
+Seriemonitorn visar samma VIA- och LCD-aktivitet som i steg 7 — men med en avgörande skillnad: jag har inte skrivit en enda `write_mem()`. Programmet kommer från `program_hello.asm`, en ren assembler-fil med labels, subrutiner och kommentarer.
 
-Jag gör ett test: jag ändrar texten i `line1:` från "=== 6502 VIA LCD ===" till "Hej varlden!" och kör `pio run -e step8 -t upload -t monitor` igen. Hela kedjan körs om — ca65, ld65, bin2h, kompilering, uppladdning — och LCD:n visar min nya text. Iterationstiden är sekunder, inte minuter. Första gången kedjan rullade ihop på egen hand kändes det som att få en assistent.
+Jag gör ett test: jag ändrar texten i `line1:` från "=== 6502 VIA LCD ===" till "Hej varlden!" och kör `pio run -e step8 -t upload -t monitor` igen. Hela kedjan körs om — ca65, ld65, bin2h, kompilering, uppladdning — och LCD:n visar min nya text. Iterationstiden är sekunder, inte minuter.
 
 ## Så här felsöker man
 
-Här är några saker jag kontrollerar:
+Här är några saker man kontrollerar:
 
 ``` title="Terminal"
 sudo apt install cc65
 ```
 
-- ca65: command not found? Då installerar jag cc65:
+- ca65: command not found? Då installerar man cc65:
 
 ``` title="Terminal"
 pio run -e step8
 ```
 
-- "No such file: program.h"? Då måste första bygget generera den. Jag kör två gånger om det krävs.
-- Gör CPU:n inget? Då kontrollerar jag att `write_mem()`-loopen faktiskt kopierar `PROGRAM[]` till `program[]`. Jag loggar med `Serial.print()`.
+- "No such file: program.h"? Då måste första bygget generera den. man kör två gånger om det krävs.
+- Gör CPU:n inget? Då kontrollerar man att `write_mem()`-loopen faktiskt kopierar `PROGRAM[]` till `program[]`. man loggar med `Serial.print()`.
