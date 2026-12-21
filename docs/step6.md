@@ -1,5 +1,7 @@
 # Eget 6502-program
 
+<p><a class="md-button" href="assets/simulator/simulator.html?steg=6" target="_blank" rel="noopener">Öppna Steg 6 i simulatorn (ny flik)</a></p>
+
 Nu kör datorn mitt första egna 6502-program. Det är bara 9 bytes stort.
 
 ## Mål

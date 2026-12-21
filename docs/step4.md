@@ -1,5 +1,7 @@
 # Manuell stegning
 
+<p><a class="md-button" href="assets/simulator/simulator.html?steg=4" target="_blank" rel="noopener">Öppna Steg 4 i simulatorn (ny flik)</a></p>
+
 Att se en processor arbeta i realtid är kul, men svårt att felsöka.
 
 ## Mål

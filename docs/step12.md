@@ -1,5 +1,7 @@
 # Fristående klocka
 
+<p><a class="md-button" href="assets/simulator/simulator.html?steg=12" target="_blank" rel="noopener">Öppna Steg 12 i simulatorn (ny flik)</a></p>
+
 Det sista som påminner om Arduinon är klockan. Nu byter jag ut den mot en riktig kristalloscillator.
 
 ## Mål

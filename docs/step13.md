@@ -1,5 +1,7 @@
 # Knappar och avbrott (/IRQ)
 
+<p><a class="md-button" href="assets/simulator/simulator.html?steg=13" target="_blank" rel="noopener">Öppna Steg 13 i simulatorn (ny flik)</a></p>
+
 Datorn är fristående och kör i 1 MHz — nu är det dags att låta den lyssna på mig också. I det här sista steget kopplar jag in tryckknappar direkt till VIA-kretsen och väcker processorns hårdvaruavbrott.
 
 ## Mål

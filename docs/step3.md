@@ -1,5 +1,7 @@
 # Databuss och minne
 
+<p><a class="md-button" href="assets/simulator/simulator.html?steg=3" target="_blank" rel="noopener">Öppna Steg 3 i simulatorn (ny flik)</a></p>
+
 Utan databuss är processorn blind — den pekar på saker den aldrig får se. Det här steget är datorns födelse: nu svarar någon på frågorna.
 
 ## Mål

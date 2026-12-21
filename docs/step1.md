@@ -1,5 +1,7 @@
 # Strömmatning och klocka
 
+<p><a class="md-button" href="assets/simulator/simulator.html?steg=1" target="_blank" rel="noopener">Öppna Steg 1 i simulatorn (ny flik)</a></p>
+
 Det är något speciellt i att hålla en processor i handen och veta att den snart ska vakna.
 
 ## Mål

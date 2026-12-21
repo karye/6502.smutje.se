@@ -1,0 +1,1885 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Realistiskt Kopplingsdäck (Steg 1–13) — W65C02S &amp; Arduino Mega 2560</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    /* Interaktiv hover-röntgen för elektriska nät på kopplingsdäcket */
+    svg .net-item {
+      transition: opacity 0.15s ease, filter 0.15s ease;
+      cursor: pointer;
+    }
+    svg.net-hover-active .net-item {
+      opacity: 0.20;
+    }
+    svg.net-hover-active .net-item.net-highlighted {
+      opacity: 1;
+      filter: drop-shadow(0 0 4px rgba(16, 185, 129, 0.75));
+    }
+    svg.only-new-step .net-item[data-new="false"] {
+      opacity: 0.20;
+    }
+    svg.only-new-step .net-item[data-new="true"] {
+      opacity: 1;
+    }
+
+    /* Röntgenbleck under plasten */
+    svg .xray-strip {
+      opacity: 0;
+      transition: opacity 0.18s ease;
+      pointer-events: none;
+    }
+    svg.show-xray .xray-strip {
+      opacity: 0.55;
+    }
+    svg .xray-strip.strip-active {
+      opacity: 0.92 !important;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+  <!-- Toppmeny -->
+  <header class="border-b border-slate-800 bg-slate-900/95 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-[1460px] mx-auto px-4 py-3 flex flex-col gap-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold mono text-sm">
+            BB
+          </div>
+          <div>
+            <h1 class="text-base font-semibold text-white leading-tight">
+              Realistiskt Kopplingsdäck (Steg 1–13) <span class="text-emerald-400 mono text-xs ml-1">Äkta 2,54 mm (0,1&quot;) 1:1-skala · 3× BB830 + Mega 2560 Rev3</span>
+            </h1>
+            <p class="text-xs text-slate-400">
+              0,600&quot; breda DIP-40/28 (<code class="mono">d–h</code>), 0,300&quot; smala DIP-14 (<code class="mono">e–f</code>) och exakt Arduino Mega 2560 Rev3-pinout i alla 14 steg
+            </p>
+          </div>
+        </div>
+
+        <!-- Exportknappar -->
+        <div class="flex items-center gap-2">
+          <button onclick="stepDelta(-1)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition">
+            &larr; Föregående
+          </button>
+          <button onclick="stepDelta(1)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition">
+            Nästa &rarr;
+          </button>
+          <button onclick="downloadCurrentSVG()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white transition shadow">
+            &darr; SVG
+          </button>
+          <button onclick="downloadCurrentPNG()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition">
+            &darr; PNG (2x)
+          </button>
+        </div>
+      </div>
+
+      <!-- Stegväljare Steg 1 .. 13 (inkl. 10a Brännare & 10b EEPROM) -->
+      <div class="flex flex-wrap items-center gap-1 bg-slate-800/90 p-1 rounded-xl border border-slate-700" id="step-buttons"></div>
+
+      <!-- Kontroller: Kabelstil, Lager, Röntgen & Live-körning -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-slate-800/80 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Kabelstil -->
+          <div class="flex items-center gap-1 bg-slate-800/80 px-2 py-1 rounded-lg border border-slate-700">
+            <span class="text-slate-400 mr-1">Kabelstil:</span>
+            <button id="style-curved" onclick="setWireStyle('curved')" class="px-2 py-0.5 rounded font-semibold bg-emerald-600 text-white transition">
+              3D Dupont
+            </button>
+            <button id="style-flat" onclick="setWireStyle('flat')" class="px-2 py-0.5 rounded font-medium text-slate-300 hover:text-white transition">
+              Bockad 22 AWG
+            </button>
+          </div>
+
+          <!-- Filterkryssrutor -->
+          <label class="flex items-center gap-1.5 bg-slate-800/80 px-2.5 py-1 rounded-lg border border-slate-700 cursor-pointer select-none">
+            <input type="checkbox" id="chk-new-only" onchange="toggleNewOnly(this.checked)" class="accent-emerald-500 rounded" />
+            <span class="text-emerald-300 font-medium">Framhäv nya i steget</span>
+          </label>
+
+          <label class="flex items-center gap-1.5 bg-slate-800/80 px-2.5 py-1 rounded-lg border border-slate-700 cursor-pointer select-none">
+            <input type="checkbox" id="chk-xray" onchange="toggleXray(this.checked)" class="accent-amber-500 rounded" />
+            <span class="text-amber-300 font-medium">Röntgen (bleck)</span>
+          </label>
+
+          <label class="flex items-center gap-1.5 bg-slate-800/80 px-2 py-1 rounded-lg border border-slate-700 cursor-pointer select-none">
+            <input type="checkbox" id="chk-addr" checked onchange="renderBoard()" class="accent-amber-500 rounded" />
+            <span class="text-slate-300">Adress</span>
+          </label>
+
+          <label class="flex items-center gap-1.5 bg-slate-800/80 px-2 py-1 rounded-lg border border-slate-700 cursor-pointer select-none">
+            <input type="checkbox" id="chk-data" checked onchange="renderBoard()" class="accent-sky-500 rounded" />
+            <span class="text-slate-300">Data</span>
+          </label>
+
+          <label class="flex items-center gap-1.5 bg-slate-800/80 px-2 py-1 rounded-lg border border-slate-700 cursor-pointer select-none">
+            <input type="checkbox" id="chk-ctrl" checked onchange="renderBoard()" class="accent-emerald-500 rounded" />
+            <span class="text-slate-300">Styr/LCD</span>
+          </label>
+        </div>
+
+        <!-- Interaktiv 6502-klocksimulator direkt på kopplingsdäcket -->
+        <div class="flex flex-wrap items-center gap-1.5 bg-slate-800/90 px-2.5 py-1 rounded-xl border border-slate-700">
+          <span class="text-slate-400 font-medium mr-1">Kör live:</span>
+          <button id="btn-sim-play" onclick="toggleSimAuto()" class="px-2.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition">
+            &#9654; Kör klocka
+          </button>
+          <button onclick="simStepClock()" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-100 font-medium transition" title="Stega 1 cykel / händelse">
+            +1 Steg
+          </button>
+          <button onclick="simStepInstr()" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-100 font-medium transition" title="Kör till nästa instruktion / knapptryck">
+            +1 Instr / IRQ
+          </button>
+          <button onclick="simReset()" class="px-2 py-0.5 rounded bg-rose-900/70 hover:bg-rose-800 text-rose-200 font-medium transition">
+            /RESET
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Huvudyta -->
+  <main class="flex-1 max-w-[1460px] w-full mx-auto px-4 py-4 flex flex-col gap-3">
+
+    <!-- Informations- och Hover-inspektör -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+      <div id="inspector-bar" class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-xs flex items-center gap-2.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+        <span class="text-slate-300">
+          <strong>Hovra över valfri pinne, kabel eller motstånd</strong> för att se exakt hålkoordinat på kopplingsdäcket och inre metallförbindelse.
+        </span>
+      </div>
+      <div id="sim-status-bar" class="bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-xs mono flex items-center justify-between gap-2 text-slate-300"></div>
+    </div>
+
+    <!-- Kopplingsdäckets Canvas -->
+    <div class="bg-slate-900/60 rounded-2xl border border-slate-800 p-2 sm:p-4 shadow-2xl overflow-x-auto flex justify-center">
+      <div id="board-mount" class="w-full min-w-[1020px] max-w-[1420px]"></div>
+    </div>
+
+    <!-- Hål-för-hål-tabell för aktivt steg (kollapsbar snabbreferens) -->
+    <details class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+      <summary class="px-4 py-3 text-xs font-semibold text-slate-200 cursor-pointer hover:bg-slate-800/60 select-none flex items-center justify-between">
+        <span id="table-summary-title">Visa exakt hål-för-hål-lista för detta steg (rad &amp; kolumn på BB830)</span>
+        <span class="text-emerald-400 mono">Klicka för att fälla ut &darr;</span>
+      </summary>
+      <div class="p-4 border-t border-slate-800 overflow-x-auto">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr class="border-b border-slate-800 text-slate-400">
+              <th class="py-1.5 pr-4">Steg</th>
+              <th class="py-1.5 pr-4">Signal / Komponent</th>
+              <th class="py-1.5 pr-4">Från hål (BB830)</th>
+              <th class="py-1.5 pr-4">Till hål / Arduino Mega</th>
+              <th class="py-1.5">Notering</th>
+            </tr>
+          </thead>
+          <tbody id="wiring-table-body" class="divide-y divide-slate-800/60 mono text-[11px]"></tbody>
+        </table>
+      </div>
+    </details>
+  </main>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 bg-emerald-600 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xl opacity-0 pointer-events-none transition-opacity duration-200 z-50"></div>
+
+  <script>
+    // =========================================================================
+    // 1. ÄKTA FYSISK 1:1-SKALA: 1 PITCH (2,54 mm / 0,1") = 12.2 PX I BÅDE X & Y
+    // =========================================================================
+    // På ett riktigt BB830-kopplingsdäck (63 kolumner, 2,54 mm delning):
+    //   • Rader a..e ligger med 1*P (2,54 mm) mellanrum, mittskåran e..f är 3*P (7,62 mm = 0,300"),
+    //     och rader f..j ligger med 1*P mellanrum.
+    //   • Smala 0,300" DIP-14 (74HC00, 74HC393, 16 MHz DIL-14) sitter i rad e och f (avstånd 3*P).
+    //   • Breda 0,600" DIP-40 & DIP-28 (W65C02S, W65C22S, 62256, AT28C256) spänner 6*P (15,24 mm)
+    //     och sitter i rad d (övre ben) och rad h (undre ben), med a,b,c (3 hål) fria ovanför
+    //     och i,j (2 hål) fria nedanför!
+    //   • Arduino Mega 2560 Rev3 är 53,3 mm × 101,5 mm = 21*P × 40*P med exakt 1*P (12,2 px)
+    //     mellan samtliga stift i sidolisterna och i den horisontella 2×18 XIO-kontakten längst ner!
+
+    const P = 12.2; // 1.0 × 0.1" (2.54 mm) = 12.2 px isotropiskt!
+
+    const STEP_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10a', '10b', '11', '12', '13'];
+
+    const STEP_CONFIG = {
+      '1': {
+        num: 1, short: 'Steg 1', file: 'breadboard-steg-1',
+        title: 'Steg 1 — Strömmatning och klocka (1 Hz)',
+        desc: 'W65C02S (0,600" DIP-40 i rad d & h, kol 26–45 på Däck 1) får +5V (pin 8), GND (pin 21), 100 nF, 5× 10 kΩ pull-up, RESB LÅG (D4) och 1 Hz klock-LED (D2).'
+      },
+      '2': {
+        num: 2, short: 'Steg 2', file: 'breadboard-steg-2',
+        title: 'Steg 2 — Adressbuss (A0–A15) och kontrollerad reset',
+        desc: '16 adresskablar kopplas från W65C02S A0–A15 till Arduino Mega A0–A7 (PORTF) och A8–A15 (PORTK) på vänstra stiftlisten. CPU:n läser $FFFC och $FFFD.'
+      },
+      '3': {
+        num: 3, short: 'Steg 3', file: 'breadboard-steg-3',
+        title: 'Steg 3 — Databuss (D0–D7 via 8× 100 Ω till XIO D22–D29) & RWB',
+        desc: 'D0–D7 (pin 33–26) byglas via 8× 100 Ω skyddsmotstånd (kol 50–57) ner till D22–D29 (PORTA) i Mega 2560:s horisontella 2×18-kontakt! RWB (pin 34) → D3.'
+      },
+      '4': {
+        num: 4, short: 'Steg 4', file: 'breadboard-steg-4',
+        title: 'Steg 4 — Manuell stegning med knappar och SYNC',
+        desc: 'Två tryckknappar på Däck 3 kopplas till D11 (klocksteg) och D12 (instruktionssteg) på högra PWM-listen. SYNC (CPU pin 7) kopplas till D13.'
+      },
+      '5': {
+        num: 5, short: 'Steg 5', file: 'breadboard-steg-5',
+        title: 'Steg 5 — LCD 16×2 i 4-bitarsläge på Arduino (Däck 3)',
+        desc: 'LCD 16×2 i rad e (kol 45–60) på Däck 3 med 10 kΩ trimpot (VO) och 220 Ω belysning. RS→D5, E→D6 och DB4..DB7→D10..D7 (omvänd ordning).'
+      },
+      '6': {
+        num: 6, short: 'Steg 6', file: 'breadboard-steg-6',
+        title: 'Steg 6 — Första egna 6502-programmet (9-bytes räknare)',
+        desc: 'Samma koppling som Steg 5 — W65C02S exekverar LDX #$00 · INX · STX $0200 · JMP $8002 och skriver räknaren till RAM ($0200)!'
+      },
+      '7': {
+        num: 7, short: 'Steg 7', file: 'breadboard-steg-7',
+        title: 'Steg 7 — W65C22S VIA + 74HC00: Processorn styr själv LCD:n (8-bit)',
+        desc: 'W65C22S VIA (0,600" DIP-40 på Däck 3, kol 6–25) och 74HC00 (0,300" DIP-14 på Däck 2, kol 44–50) kopplas in! LCD:n flyttas från Arduino till VIA PB0–PB7 + PA0/PA2.'
+      },
+      '8': {
+        num: 8, short: 'Steg 8', file: 'breadboard-steg-8',
+        title: 'Steg 8 — Riktig 6502-assembler med ca65 och PlatformIO',
+        desc: 'Samma fysiska koppling som Steg 7. Koden byggs automatiskt från asm/program_hello.asm (JSR/RTS + stack) via ca65/ld65 till PROGMEM!'
+      },
+      '9': {
+        num: 9, short: 'Steg 9', file: 'breadboard-steg-9',
+        title: 'Steg 9 — Fysiskt RAM-minne: 62256 SRAM (0,600" DIP-28 på Däck 2)',
+        desc: '62256 SRAM (kol 6–19 på Däck 2) tar över $0000–$3FFF via U4C+U4D i 74HC00. Datorn beräknar Fibonacci-talen med variabler i äkta SRAM (Zero Page)!'
+      },
+      '10a': {
+        num: 10, short: 'Steg 10a (Brännare)', file: 'breadboard-steg-10-1',
+        title: 'Steg 10a — Fristående USB EEPROM-programmerare (Arduino Mega → AT28C256)',
+        desc: 'Separat brännarkoppling på ett eget kopplingsdäck: AT28C256 kopplas till PORTF/PORTK (A0–A14), PORTA via 8× 100 Ω (D0–D7), D2 (/WE) och D3 (/OE).'
+      },
+      '10b': {
+        num: 10, short: 'Steg 10b (ROM)', file: 'breadboard-steg-10-2',
+        title: 'Steg 10b — AT28C256 EEPROM som äkta ROM ($8000–$FFFF på Däck 2)',
+        desc: 'AT28C256 flyttas till Däck 2 (kol 24–37)! NOT A15 (74HC00 pin 3) styr EEPROM /CE. Arduinon drar inte längre databussen utan agerar bara 500 Hz klocka & logg.'
+      },
+      '11': {
+        num: 11, short: 'Steg 11', file: 'breadboard-steg-11',
+        title: 'Steg 11 — Städad 64 KB-adressrymd + PHI2-synkroniserad SRAM /WE',
+        desc: 'SRAM får A14 → fulla 32 KB ($0000–$7FFF) med PHI2-grindad /WE (74HC00 U4B+U4C)! VIA flyttas till $8000 (CS1=A15, /CS2=A14) och EEPROM till $C000 (U4A).'
+      },
+      '12': {
+        num: 12, short: 'Steg 12', file: 'breadboard-steg-12',
+        title: 'Steg 12 — 100 % Fristående 1 MHz-dator (16 MHz Kristall + 74HC393 + RC-reset)',
+        desc: 'Arduino Mega kopplas bort helt! På Däck 1 (vänster) monteras 16 MHz DIL-14-oscillatorn, 74HC393 (÷16 → 1 MHz PHI2) och Power-On Reset (10 kΩ + 10 µF + RESET-knapp).'
+      },
+      '13': {
+        num: 13, short: 'Steg 13', file: 'breadboard-steg-13',
+        title: 'Steg 13 — Interaktiv 1 MHz-dator: Knappar och Hårdvaruavbrott (/IRQ)',
+        desc: 'Knapparna på Däck 3 kopplas med 10 kΩ pull-up till VIA CA1 (pin 40, avbrott!) och VIA PA7 (pin 9, nollställ), och VIA /IRQ (pin 21) dras till CPU IRQB (pin 4)!'
+      }
+    };
+
+    // Pinout-definitioner som matchar referensbilderna exakt:
+    // 1) W65C02S (DIP-40, 0.600" bred: Pin 1..20 i rad h vänster->höger, Pin 21..40 i rad d höger->vänster)
+    const W65C02_BOT = ['VPB','RDY','PHI1O','IRQB','MLB','NMIB','SYNC','VDD','A0','A1','A2','A3','A4','A5','A6','A7','A8','A9','A10','A11'];
+    const W65C02_TOP_R2L = ['VSS','A12','A13','A14','A15','D7','D6','D5','D4','D3','D2','D1','D0','RWB','NC','BE','PHI2','SOB','PHI2O','RESB'];
+
+    // 2) W65C22S VIA (DIP-40, 0.600" bred)
+    const W65C22_BOT = ['VSS','PA0','PA1','PA2','PA3','PA4','PA5','PA6','PA7','PB0','PB1','PB2','PB3','PB4','PB5','PB6','PB7','CB1','CB2','VDD'];
+    const W65C22_TOP_R2L = ['IRQB','RWB','CS2B','CS1','PHI2','D7','D6','D5','D4','D3','D2','D1','D0','RESB','RS3','RS2','RS1','RS0','CA2','CA1'];
+
+    // 3) 62256 SRAM & AT28C256 EEPROM (JEDEC DIP-28, 0.600" bred)
+    const JEDEC28_BOT = ['A14','A12','A7','A6','A5','A4','A3','A2','A1','A0','D0','D1','D2','VSS'];
+    const JEDEC28_TOP_R2L = ['D3','D4','D5','D6','D7','/CE','A10','/OE','A11','A9','A8','A13','/WE','VCC'];
+
+    // 4) 74HC00 Quad NAND (DIP-14, 0.300" smal: rad e & f)
+    const HC00_BOT = ['1A','1B','1Y','2A','2B','2Y','GND'];
+    const HC00_TOP_R2L = ['3Y','3A','3B','4Y','4A','4B','VCC'];
+
+    // 5) 74HC393 Dual 4-bit Ripple Counter (DIP-14, 0.300" smal: rad e & f)
+    const HC393_BOT = ['1CLK','1MR','1Q0','1Q1','1Q2','1Q3','GND'];
+    const HC393_TOP_R2L = ['2Q3','2Q2','2Q1','2Q0','2MR','2CLK','VCC'];
+
+    // 6) LCD 16×2 (16-pins SIL i rad e)
+    const LCD_SIL = ['VSS','VDD','VO','RS','R/W','E','DB0','DB1','DB2','DB3','DB4','DB5','DB6','DB7','A+','K-'];
+
+    // Motståndsring-färger (4-bands 5% guld)
+    const BANDS_10K = ['#854d0e', '#0f172a', '#f97316', '#eab308']; // Brun-Svart-Orange-Guld
+    const BANDS_220 = ['#dc2626', '#dc2626', '#854d0e', '#eab308']; // Röd-Röd-Brun-Guld
+    const BANDS_100 = ['#854d0e', '#0f172a', '#854d0e', '#eab308']; // Brun-Svart-Brun-Guld
+
+    // Isotropisk arbetsyta (1380 × 1015) där 1 hålsteg = P (12.2 px) både horisontellt och vertikalt!
+    const GEOM = {
+      W: 1380,
+      H: 1015,
+      bbX: 48,
+      col1X: 88,                  // 63 kolumner: 88 .. 88 + 62*12.2 = 844.4
+      bbW: +(66 * P).toFixed(1),  // 805.2 px (~166 mm)
+      bbH: +(21.2 * P).toFixed(1),// 258.6 px (~54 mm)
+      bbYs: [62, 378, 694],       // 3 st BB830 med 57 px kabelkanaler emellan
+      ardX: 992,
+      ardY: 224,
+      ardW: +(21.0 * P).toFixed(1), // 256.2 px (53,3 mm i exakt 1:1-skala mot BB830!)
+      ardH: +(40.8 * P).toFixed(1)  // 497.8 px (101,5 mm + XIO-kant i exakt 1:1-skala!)
+    };
+
+    function colX(col) {
+      return +(GEOM.col1X + (col - 1) * P).toFixed(1);
+    }
+
+    // Exakt 2.54 mm (P = 12.2 px) vertikal hålmatris på varje BB830:
+    //   a..e = 1*P steg | mittskåra e..f = 3*P (0.300") | f..j = 1*P steg!
+    //   -> d..h = 6*P (0.600" bred DIP-40/DIP-28!)
+    //   -> e..f = 3*P (0.300" smal DIP-14!)
+    function deckCoords(deckNum) {
+      const y0 = GEOM.bbYs[deckNum - 1];
+      return {
+        y0,
+        top5V:  +(y0 + 1.45 * P).toFixed(1),
+        topGnd: +(y0 + 2.45 * P).toFixed(1),
+        a:      +(y0 + 4.80 * P).toFixed(1),
+        b:      +(y0 + 5.80 * P).toFixed(1),
+        c:      +(y0 + 6.80 * P).toFixed(1),
+        d:      +(y0 + 7.80 * P).toFixed(1), // <-- Övre benrad för 0,600" breda kretsar (a,b,c fria!)
+        e:      +(y0 + 8.80 * P).toFixed(1), // <-- Övre benrad för 0,300" smala kretsar
+        grooveY:+(y0 + 9.45 * P).toFixed(1),
+        grooveH:+(1.70 * P).toFixed(1),
+        f:      +(y0 + 11.80 * P).toFixed(1),// <-- Undre benrad för 0,300" smala kretsar (e..f = 3.0*P!)
+        g:      +(y0 + 12.80 * P).toFixed(1),
+        h:      +(y0 + 13.80 * P).toFixed(1),// <-- Undre benrad för 0,600" breda kretsar (d..h = 6.0*P, i,j fria!)
+        i:      +(y0 + 14.80 * P).toFixed(1),
+        j:      +(y0 + 15.80 * P).toFixed(1),
+        bot5V:  +(y0 + 18.25 * P).toFixed(1),
+        botGnd: +(y0 + 19.25 * P).toFixed(1)
+      };
+    }
+
+    // =========================================================================
+    // 2. EXAKT ARDUINO MEGA 2560 REV3 PINOUT (1:1-SKALA ENLIGT REFERENSBILDEN)
+    // =========================================================================
+    function getArduinoSockets(customArdY = GEOM.ardY) {
+      const ax = GEOM.ardX, ay = customArdY, aw = GEOM.ardW;
+      const socks = {};
+
+      const lx = +(ax + 1.15 * P).toFixed(1);       // Vänster stiftlist (0,1" pitch = P!)
+      const rx = +(ax + aw - 1.15 * P).toFixed(1);  // Höger stiftlist  (0,1" pitch = P!)
+
+      // VÄNSTER SIDA:
+      // 1) POWER (8 stift: NC, IOREF, RESET, +3V3, +5V, GND, GND, VIN)
+      const pwrList = [
+        ['NC', 'NC'], ['IOREF', 'IOREF'], ['ARD_RST', 'RESET'], ['3V3', '3.3V'],
+        ['5V', '5V'], ['GND1', 'GND'], ['GND2', 'GND'], ['VIN', 'VIN']
+      ];
+      pwrList.forEach(([key, lbl], i) => {
+        socks[key] = { x: lx, y: +(ay + (10.2 + i) * P).toFixed(1), label: lbl, group: 'power', side: 'left' };
+      });
+
+      // 2) ANALOG IN A0–A7 (PORTF PF0..PF7, 8 stift, gap 1.5*P efter VIN)
+      for (let i = 0; i < 8; i++) {
+        socks[`A${i}`] = { x: lx, y: +(ay + (19.7 + i) * P).toFixed(1), label: `A${i}`, sub: `PF${i}`, group: 'analogL', side: 'left' };
+      }
+
+      // 3) ANALOG IN A8–A15 (PORTK PK0..PK7, 8 stift, gap 1.3*P efter A7)
+      for (let i = 8; i < 16; i++) {
+        socks[`A${i}`] = { x: lx, y: +(ay + (29.0 + (i - 8)) * P).toFixed(1), label: `A${i}`, sub: `PK${i - 8}`, group: 'analogH', side: 'left' };
+      }
+
+      // HÖGER SIDA:
+      // 1) PWM Hög (10 stift: D21/SCL, D20/SDA, AREF, GND, D13, D12, D11, D10, D9, D8)
+      const pwmHigh = [
+        ['SCL_TOP', 'SCL'], ['SDA_TOP', 'SDA'], ['AREF', 'AREF'], ['GND_D', 'GND'],
+        ['D13', '13'], ['D12', '12'], ['D11', '11'], ['D10', '10'], ['D9', '9'], ['D8', '8']
+      ];
+      pwmHigh.forEach(([key, lbl], i) => {
+        socks[key] = { x: rx, y: +(ay + (8.0 + i) * P).toFixed(1), label: lbl, group: 'pwmH', side: 'right' };
+      });
+
+      // 2) PWM Låg (8 stift, klassiskt 1.6*P Arduino-gap: D7, D6, D5, D4, D3, D2, TX0, RX0)
+      const pwmLow = [
+        ['D7', '7'], ['D6', '6'], ['D5', '5'], ['D4', '4'],
+        ['D3', '3'], ['D2', '2'], ['D1', 'TX0'], ['D0', 'RX0']
+      ];
+      pwmLow.forEach(([key, lbl], i) => {
+        socks[key] = { x: rx, y: +(ay + (19.6 + i) * P).toFixed(1), label: lbl, group: 'pwmL', side: 'right' };
+      });
+
+      // 3) COMMUNICATION (8 stift: D14/TX3 .. D21/SCL)
+      const comm = [
+        ['D14', 'TX3'], ['D15', 'RX3'], ['D16', 'TX2'], ['D17', 'RX2'],
+        ['D18', 'TX1'], ['D19', 'RX1'], ['D20', 'SDA'], ['D21', 'SCL']
+      ];
+      comm.forEach(([key, lbl], i) => {
+        socks[key] = { x: rx, y: +(ay + (28.9 + i) * P).toFixed(1), label: lbl, group: 'comm', side: 'right' };
+      });
+
+      // NEDRE KANT: HORISONTELL 2×18 (36-PINS) XIO DUBBELRADSKONTAKT!
+      // Exakt som på referensbilden:
+      //   • Kolumn 0 (längst till vänster, under A15): GND (inre/övre) & GND (yttre/undre)
+      //   • Kolumn 1..16 (från vänster D52/D53 till höger D22/D23):
+      //       Inre (övre) raden = jämna nummer (52, 50, ..., 24, 22)
+      //       Yttre (undre) raden = udda nummer (53, 51, ..., 25, 23)
+      //   • Kolumn 17 (längst till höger, under D21/SCL): 5V (inre/övre) & 5V (yttre/undre)
+      const xioStartX = +(ax + 1.95 * P).toFixed(1);
+      const yInner = +(ay + 38.2 * P).toFixed(1);
+      const yOuter = +(ay + 39.2 * P).toFixed(1);
+
+      socks['XIO_GND_IN']  = { x: xioStartX, y: yInner, label: 'GND', group: 'xio', side: 'xioGnd' };
+      socks['XIO_GND_OUT'] = { x: xioStartX, y: yOuter, label: 'GND', group: 'xio', side: 'xioGnd' };
+
+      for (let k = 0; k < 16; k++) {
+        const evenPin = 22 + 2 * k;
+        const oddPin  = 23 + 2 * k;
+        const colIdx  = 16 - k; // D22/D23 ligger i kolumn 16 (närmast 5V/digital-sidan)!
+        const px = +(xioStartX + colIdx * P).toFixed(1);
+        socks[`D${evenPin}`] = { x: px, y: yInner, label: `${evenPin}`, group: 'xio', side: 'xioIn' };
+        socks[`D${oddPin}`]  = { x: px, y: yOuter, label: `${oddPin}`,  group: 'xio', side: 'xioOut' };
+      }
+
+      const x5v = +(xioStartX + 17 * P).toFixed(1);
+      socks['XIO_5V_IN']  = { x: x5v, y: yInner, label: '5V', group: 'xio', side: 'xio5v' };
+      socks['XIO_5V_OUT'] = { x: x5v, y: yOuter, label: '5V', group: 'xio', side: 'xio5v' };
+
+      return socks;
+    }
+
+    // =========================================================================
+    // 3. TILLSTÅND & LÍTET INBYGGT 6502-SIMULATORHJÄRTA FÖR ALLA STEG (1–13)
+    // =========================================================================
+    const FIB_SEQ = [0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233];
+    const SPINNER_CHARS = ['|', '/', '-', '*'];
+
+    let uiState = {
+      stepKey: '6',
+      wireStyle: 'curved',
+      onlyNew: false,
+      xray: false
+    };
+
+    let sim = {
+      running: false,
+      timer: null,
+      phi2: false,
+      resetCyclesLeft: 0,
+      addr: 0x8000,
+      data: 0xEA,
+      rw: true,
+      sync: true,
+      regX: 0,
+      ram0200: 0,
+      pc: 0x8000,
+      subCycle: 0,
+      fibIdx: 12,     // 144
+      irqClicks: 3,   // Steg 13 avbrottsräknare
+      spinnerIdx: 0,
+      progPage: 8,    // Steg 10a brännarsida
+      lcdCharIdx: 16
+    };
+
+    function resetSimForStep(stepKey) {
+      stopSimAuto();
+      const num = STEP_CONFIG[stepKey].num;
+      sim.phi2 = num === 1 || num >= 12;
+      sim.resetCyclesLeft = 0;
+      sim.regX = 0;
+      sim.ram0200 = 0;
+      sim.rw = true;
+      sim.sync = true;
+      sim.subCycle = 0;
+
+      if (stepKey === '1') {
+        sim.addr = 0x0000; sim.data = 0x00; sim.sync = false;
+      } else if (num <= 5) {
+        sim.addr = 0x8000; sim.data = 0xEA; sim.pc = 0x8000;
+      } else if (stepKey === '6') {
+        sim.regX = 5; sim.ram0200 = 5; sim.addr = 0x0200; sim.data = 0x05; sim.rw = false; sim.sync = false; sim.pc = 0x8006;
+      } else if (stepKey === '7' || stepKey === '8' || stepKey === '10b') {
+        sim.addr = 0x4000; sim.data = 0x21; sim.rw = false; sim.lcdCharIdx = 16;
+      } else if (stepKey === '9') {
+        sim.fibIdx = 12; sim.addr = 0x0002; sim.data = FIB_SEQ[sim.fibIdx]; sim.rw = false;
+      } else if (stepKey === '10a') {
+        sim.progPage = 8; sim.addr = 0x07FF; sim.data = 0x80;
+      } else if (stepKey === '11' || stepKey === '12') {
+        sim.addr = 0x8000; sim.data = 0x4C; sim.rw = false; sim.pc = 0xC000; sim.lcdCharIdx = 16;
+      } else if (stepKey === '13') {
+        sim.irqClicks = 3; sim.spinnerIdx = 3; sim.addr = 0xC024; sim.data = 0xEA; sim.pc = 0xC024;
+      }
+      updateSimStatusBar();
+    }
+
+    function triggerIrqButton() {
+      if (uiState.stepKey !== '13') return;
+      sim.irqClicks = (sim.irqClicks + 1) & 0xFF;
+      sim.addr = 0xFFFE;
+      sim.data = 0x80;
+      sim.rw = true;
+      renderBoard();
+      updateSimStatusBar();
+      showToast(`IRQ på VIA CA1! CPU läste $FFFE → irq_handler → Tryck = ${sim.irqClicks} → RTI`);
+    }
+
+    function triggerPollResetButton() {
+      if (uiState.stepKey !== '13') return;
+      sim.irqClicks = 0;
+      sim.addr = 0x8001;
+      sim.data = 0x00;
+      sim.rw = true;
+      renderBoard();
+      updateSimStatusBar();
+      showToast('Knapp 2 (VIA PA7 = LÅG): Räknaren nollställd till 0!');
+    }
+
+    function simReset() {
+      const sk = uiState.stepKey;
+      const num = STEP_CONFIG[sk].num;
+      if (sk === '1') {
+        sim.phi2 = !sim.phi2;
+        renderBoard(); updateSimStatusBar(); return;
+      }
+      if (sk === '10a') {
+        sim.progPage = 1; sim.addr = 0x0000;
+        renderBoard(); updateSimStatusBar();
+        showToast('EEPROM-brännare återställd till Sida 1 ($0000)');
+        return;
+      }
+      sim.resetCyclesLeft = 2;
+      sim.regX = 0; sim.ram0200 = 0; sim.fibIdx = 0; sim.irqClicks = 0; sim.lcdCharIdx = 1;
+      sim.addr = 0xFFFC;
+      sim.data = 0x00;
+      sim.rw = true; sim.sync = false;
+      sim.pc = num >= 11 ? 0xC000 : 0x8000;
+      sim.subCycle = 0;
+      sim.phi2 = true;
+      renderBoard();
+      updateSimStatusBar();
+      showToast(`CPU /RESET: Läser reset-vektor $FFFC/$FFFD → $${hex4(sim.pc)}`);
+    }
+
+    function advanceOne6502Cycle() {
+      const sk = uiState.stepKey;
+      const num = STEP_CONFIG[sk].num;
+
+      if (sk === '1') { sim.phi2 = !sim.phi2; return; }
+      if (sk === '10a') {
+        sim.progPage = (sim.progPage % 16) + 1;
+        sim.addr = (sim.progPage * 256 - 1) & 0x7FFF;
+        sim.data = (sim.progPage * 17) & 0xFF;
+        return;
+      }
+
+      sim.phi2 = !sim.phi2 || num >= 2;
+      if (sim.resetCyclesLeft === 2) {
+        sim.addr = 0xFFFC; sim.data = 0x00; sim.rw = true; sim.sync = false; sim.resetCyclesLeft = 1; return;
+      }
+      if (sim.resetCyclesLeft === 1) {
+        sim.addr = 0xFFFD; sim.data = num >= 11 ? 0xC0 : 0x80; sim.rw = true; sim.sync = false; sim.resetCyclesLeft = 0; return;
+      }
+
+      if (num <= 5) {
+        if (sim.subCycle === 0) {
+          sim.addr = sim.pc; sim.data = 0xEA; sim.rw = true; sim.sync = true; sim.subCycle = 1;
+        } else {
+          sim.addr = (sim.pc + 1) & 0xFFFF; sim.data = 0xEA; sim.rw = true; sim.sync = false;
+          sim.pc = (sim.pc + 1) & 0xFFFF; sim.subCycle = 0;
+        }
+        return;
+      }
+
+      if (sk === '6') {
+        const seq = [
+          { pc: 0x8000, c: 0, a: 0x8000, d: () => 0xA2, rw: true,  sync: true,  act: () => {} },
+          { pc: 0x8000, c: 1, a: 0x8001, d: () => 0x00, rw: true,  sync: false, act: () => { sim.regX = 0; sim.pc = 0x8002; sim.subCycle = 0; } },
+          { pc: 0x8002, c: 0, a: 0x8002, d: () => 0xE8, rw: true,  sync: true,  act: () => {} },
+          { pc: 0x8002, c: 1, a: 0x8003, d: () => 0x8E, rw: true,  sync: false, act: () => { sim.regX = (sim.regX + 1) & 0xFF; sim.pc = 0x8003; sim.subCycle = 0; } },
+          { pc: 0x8003, c: 0, a: 0x8003, d: () => 0x8E, rw: true,  sync: true,  act: () => {} },
+          { pc: 0x8003, c: 1, a: 0x8004, d: () => 0x00, rw: true,  sync: false, act: () => {} },
+          { pc: 0x8003, c: 2, a: 0x8005, d: () => 0x02, rw: true,  sync: false, act: () => {} },
+          { pc: 0x8003, c: 3, a: 0x0200, d: () => sim.regX, rw: false, sync: false, act: () => { sim.ram0200 = sim.regX; sim.pc = 0x8006; sim.subCycle = 0; } },
+          { pc: 0x8006, c: 0, a: 0x8006, d: () => 0x4C, rw: true,  sync: true,  act: () => {} },
+          { pc: 0x8006, c: 1, a: 0x8007, d: () => 0x02, rw: true,  sync: false, act: () => {} },
+          { pc: 0x8006, c: 2, a: 0x8008, d: () => 0x80, rw: true,  sync: false, act: () => { sim.pc = 0x8002; sim.subCycle = 0; } }
+        ];
+        const cur = seq.find(x => x.pc === sim.pc && x.c === sim.subCycle) || seq[2];
+        sim.addr = cur.a; sim.rw = cur.rw; sim.sync = cur.sync; sim.data = cur.d();
+        const prevPc = sim.pc; cur.act(); if (sim.pc === prevPc) sim.subCycle++;
+        return;
+      }
+
+      if (sk === '9') {
+        sim.fibIdx = (sim.fibIdx + 1) % FIB_SEQ.length;
+        sim.addr = (sim.fibIdx % 2 === 0) ? 0x0002 : 0x4000;
+        sim.data = FIB_SEQ[sim.fibIdx];
+        sim.rw = false;
+        sim.sync = true;
+        return;
+      }
+
+      if (sk === '13') {
+        sim.spinnerIdx = (sim.spinnerIdx + 1) % 4;
+        sim.addr = 0x8000;
+        sim.data = SPINNER_CHARS[sim.spinnerIdx].charCodeAt(0);
+        sim.rw = false;
+        sim.sync = true;
+        return;
+      }
+
+      // Steg 7, 8, 10b, 11, 12: Skriver tecken till VIA PORTB ($4000 eller $8000)
+      sim.lcdCharIdx = (sim.lcdCharIdx % 16) + 1;
+      const viaBase = num >= 11 ? 0x8000 : 0x4000;
+      sim.addr = (sim.lcdCharIdx % 2 === 0) ? viaBase : ((num >= 11 ? 0xC010 : 0x8010) + sim.lcdCharIdx);
+      sim.rw = (sim.addr >= (num >= 11 ? 0xC000 : 0x8000));
+      sim.data = sim.rw ? 0x8D : 0x41 + (sim.lcdCharIdx % 15);
+      sim.sync = sim.rw;
+    }
+
+    function simStepClock() {
+      advanceOne6502Cycle();
+      renderBoard();
+      updateSimStatusBar();
+    }
+
+    function simStepInstr() {
+      if (uiState.stepKey === '13') {
+        triggerIrqButton();
+        return;
+      }
+      if (uiState.stepKey === '1' || STEP_CONFIG[uiState.stepKey].num >= 7) {
+        simStepClock();
+        return;
+      }
+      let guard = 0;
+      do { advanceOne6502Cycle(); guard++; } while (!sim.sync && guard < 10);
+      renderBoard();
+      updateSimStatusBar();
+    }
+
+    function toggleSimAuto() {
+      if (sim.running) {
+        stopSimAuto();
+      } else {
+        sim.running = true;
+        const btn = document.getElementById('btn-sim-play');
+        btn.innerHTML = '&#9208; Pausa';
+        btn.className = 'px-2.5 py-0.5 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold transition';
+        const period = uiState.stepKey === '1' ? 500 : 420;
+        sim.timer = setInterval(() => {
+          advanceOne6502Cycle();
+          renderBoard();
+          updateSimStatusBar();
+        }, period);
+      }
+    }
+
+    function stopSimAuto() {
+      sim.running = false;
+      if (sim.timer) clearInterval(sim.timer);
+      sim.timer = null;
+      const btn = document.getElementById('btn-sim-play');
+      if (btn) {
+        btn.innerHTML = '&#9654; Kör klocka';
+        btn.className = 'px-2.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition';
+      }
+    }
+
+    function hex4(n) { return n.toString(16).toUpperCase().padStart(4, '0'); }
+    function hex2(n) { return n.toString(16).toUpperCase().padStart(2, '0'); }
+
+    function updateSimStatusBar() {
+      const el = document.getElementById('sim-status-bar');
+      if (!el) return;
+      const sk = uiState.stepKey;
+      if (sk === '1') {
+        el.innerHTML = `<span>PHI2: <strong class="${sim.phi2 ? 'text-red-400' : 'text-slate-500'}">${sim.phi2 ? 'HÖG (1 Hz LED TÄND)' : 'LÅG (SLÄCKT)'}</strong></span><span class="text-slate-400">RESB: LÅG</span>`;
+        return;
+      }
+      if (sk === '10a') {
+        el.innerHTML = `<span class="text-purple-300 font-bold">Bränner AT28C256: Sida ${sim.progPage}/16</span><span>Adress: <strong class="text-amber-300">$${hex4(sim.addr)}</strong></span><span class="text-emerald-400">Verifierad OK</span>`;
+        return;
+      }
+      const rwBadge = sim.rw ? `<span class="text-emerald-400 font-bold">R</span>` : `<span class="text-rose-400 font-bold">W</span>`;
+      const extra = sk === '6' ? `<span>X=<strong class="text-purple-300">$${hex2(sim.regX)}</strong></span>`
+        : sk === '9' ? `<span>SRAM Fib=<strong class="text-emerald-300">${FIB_SEQ[sim.fibIdx]}</strong></span>`
+        : sk === '13' ? `<span>IRQ=<strong class="text-rose-300">${sim.irqClicks}</strong></span>`
+        : `<span>${STEP_CONFIG[sk].num >= 12 ? '1,000 MHz' : '500 Hz'}</span>`;
+      el.innerHTML = `
+        <span>Buss: ${rwBadge} <strong class="text-amber-300">$${hex4(sim.addr)}</strong></span>
+        <span>${STEP_CONFIG[sk].num >= 3 ? `Data: <strong class="text-sky-300">$${hex2(sim.data)}</strong>` : 'Data: —'}</span>
+        ${extra}
+      `;
+    }
+
+    // =========================================================================
+    // 4. SVG-PRIMITIVER FÖR KOMPONENTER I ÄKTA 2,54 mm 1:1-SKALA
+    // =========================================================================
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // Hålmonterat motstånd med 4 färgringar
+    function drawRealisticResistor(x1, y1, x2, y2, bands, netId, isNew, stepLbl, title, desc) {
+      const dx = x2 - x1, dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+      const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
+      const bodyW = Math.min(21, Math.max(14.5, len * 0.58));
+      const bodyH = 6.8;
+      return `
+        <g class="net-item" data-net="${esc(netId)}" data-new="${isNew}" data-step="${esc(stepLbl)}" data-title="${esc(title)}" data-desc="${esc(desc)}">
+          <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#94a3b8" stroke-width="1.9" stroke-linecap="round"/>
+          <circle cx="${x1}" cy="${y1}" r="2.0" fill="#64748b"/>
+          <circle cx="${x2}" cy="${y2}" r="2.0" fill="#64748b"/>
+          <g transform="translate(${cx.toFixed(1)}, ${cy.toFixed(1)}) rotate(${angle.toFixed(1)})">
+            <rect x="${(-bodyW / 2).toFixed(1)}" y="${(-bodyH / 2 + 0.8).toFixed(1)}" width="${bodyW.toFixed(1)}" height="${bodyH}" rx="3" fill="#0f172a" fill-opacity="0.24"/>
+            <rect x="${(-bodyW / 2).toFixed(1)}" y="${(-bodyH / 2).toFixed(1)}" width="${bodyW.toFixed(1)}" height="${bodyH}" rx="3" fill="#f3d9a4" stroke="#92400e" stroke-width="0.85"/>
+            <rect x="${(-bodyW * 0.30).toFixed(1)}" y="${(-bodyH / 2).toFixed(1)}" width="2.1" height="${bodyH}" fill="${bands[0]}"/>
+            <rect x="${(-bodyW * 0.12).toFixed(1)}" y="${(-bodyH / 2).toFixed(1)}" width="2.1" height="${bodyH}" fill="${bands[1]}"/>
+            <rect x="${(bodyW * 0.06).toFixed(1)}"  y="${(-bodyH / 2).toFixed(1)}" width="2.1" height="${bodyH}" fill="${bands[2]}"/>
+            <rect x="${(bodyW * 0.25).toFixed(1)}"  y="${(-bodyH / 2).toFixed(1)}" width="1.9" height="${bodyH}" fill="${bands[3]}"/>
+          </g>
+        </g>
+      `;
+    }
+
+    // 100 nF keramisk skivkondensator ("104")
+    function drawCeramicCap104(x1, y1, x2, y2, netId, isNew, stepLbl, title) {
+      const cx = (x1 + x2) / 2, cy = Math.min(y1, y2) - 9;
+      return `
+        <g class="net-item" data-net="${esc(netId)}" data-new="${isNew}" data-step="${esc(stepLbl)}" data-title="${esc(title)}" data-desc="100 nF keramisk avkopplingskondensator (märkt 104) placerad precis intill kretsens strömmatning.">
+          <line x1="${x1}" y1="${y1}" x2="${cx - 1.5}" y2="${cy + 1}" stroke="#94a3b8" stroke-width="1.6"/>
+          <line x1="${x2}" y1="${y2}" x2="${cx + 1.5}" y2="${cy + 1}" stroke="#94a3b8" stroke-width="1.6"/>
+          <ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="7.6" ry="4.8" fill="#ea580c" stroke="#9a3412" stroke-width="1"/>
+          <text x="${cx.toFixed(1)}" y="${(cy + 2.2).toFixed(1)}" text-anchor="middle" fill="#fff7ed" font-family="monospace" font-size="6.2" font-weight="700">104</text>
+        </g>
+      `;
+    }
+
+    function roundedOrthoPath(pts, r) {
+      if (pts.length < 2) return '';
+      let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+      for (let i = 1; i < pts.length - 1; i++) {
+        const p0 = pts[i - 1], p1 = pts[i], p2 = pts[i + 1];
+        const dx1 = p1.x - p0.x, dy1 = p1.y - p0.y;
+        const dx2 = p2.x - p1.x, dy2 = p2.y - p1.y;
+        const l1 = Math.hypot(dx1, dy1), l2 = Math.hypot(dx2, dy2);
+        if (l1 < 1 || l2 < 1) { d += ` L ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`; continue; }
+        const cr = Math.min(r, l1 / 2, l2 / 2);
+        d += ` L ${(p1.x - (dx1 / l1) * cr).toFixed(1)} ${(p1.y - (dy1 / l1) * cr).toFixed(1)} Q ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} ${(p1.x + (dx2 / l2) * cr).toFixed(1)} ${(p1.y + (dy2 / l2) * cr).toFixed(1)}`;
+      }
+      const last = pts[pts.length - 1];
+      return d + ` L ${last.x.toFixed(1)} ${last.y.toFixed(1)}`;
+    }
+
+    function drawWire(x1, y1, x2, y2, color, netId, isNew, stepLbl, title, desc, opts = {}) {
+      const w = opts.width || 2.1;
+      let pathD = '';
+
+      if (opts.waypoints && (uiState.wireStyle === 'flat' || opts.forceFlat)) {
+        pathD = roundedOrthoPath([{ x: x1, y: y1 }, ...opts.waypoints, { x: x2, y: y2 }], 5.5);
+      } else if (opts.shortJumper) {
+        const mx = (x1 + x2) / 2 + (opts.arcX || 0);
+        const my = (y1 + y2) / 2 - (opts.arc || 0);
+        pathD = `M ${x1} ${y1} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${x2} ${y2}`;
+      } else if (uiState.wireStyle === 'flat') {
+        const midX = opts.trackX || ((x1 + x2) / 2);
+        pathD = roundedOrthoPath([{ x: x1, y: y1 }, { x: midX, y: y1 }, { x: midX, y: y2 }, { x: x2, y: y2 }], 5.5);
+      } else {
+        const sag = opts.sag !== undefined ? opts.sag : 22;
+        const c1x = x1 + (x2 - x1) * 0.34, c1y = y1 + sag;
+        const c2x = x1 + (x2 - x1) * 0.68, c2y = y2 + sag * 0.55;
+        pathD = `M ${x1} ${y1} C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${x2} ${y2}`;
+      }
+
+      let dupontCap = '';
+      if (opts.ardPlug === 'left') {
+        dupontCap = `<rect x="${x2 - 8}" y="${y2 - 2.4}" width="7" height="4.8" rx="1" fill="#1e293b" stroke="#475569" stroke-width="0.55"/>`;
+      } else if (opts.ardPlug === 'right') {
+        dupontCap = `<rect x="${x2 + 1}" y="${y2 - 2.4}" width="7" height="4.8" rx="1" fill="#1e293b" stroke="#475569" stroke-width="0.55"/>`;
+      } else if (opts.ardPlug === 'bottom') {
+        dupontCap = `<rect x="${x2 - 2.4}" y="${y2 + 1}" width="4.8" height="7" rx="1" fill="#1e293b" stroke="#475569" stroke-width="0.55"/>`;
+      }
+
+      return `
+        <g class="net-item" data-net="${esc(netId)}" data-new="${isNew}" data-step="${esc(stepLbl)}" data-title="${esc(title)}" data-desc="${esc(desc)}" data-strips="${esc(opts.strips || '')}">
+          <path d="${pathD}" fill="none" stroke="#020617" stroke-opacity="0.26" stroke-width="${w + 1.5}" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="${pathD}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="${pathD}" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="${Math.max(0.65, w * 0.30)}" stroke-linecap="round"/>
+          <circle cx="${x1}" cy="${y1}" r="2.0" fill="#cbd5e1" stroke="#0f172a" stroke-width="0.7"/>
+          <circle cx="${x2}" cy="${y2}" r="2.0" fill="${color}" stroke="#0f172a" stroke-width="0.7"/>
+          ${dupontCap}
+        </g>
+      `;
+    }
+
+    // Generell 1:1-skalad DIP-kapsel som stöder BÅDE 0,600" breda kapslar (rows d & h) och 0,300" smala kapslar (rows e & f)!
+    function drawRealisticDIP(deckNum, startCol, botPins, topPinsR2L, partName, subName, isWide600, isNew, stepLbl, desc) {
+      const dc = deckCoords(deckNum);
+      const nCols = botPins.length; // 20 för DIP-40, 14 för DIP-28, 7 för DIP-14
+      const totalPins = nCols * 2;
+      const topRowY = isWide600 ? dc.d : dc.e; // 0.600" -> d & h (6*P = 73.2 px!) | 0.300" -> e & f (3*P = 36.6 px!)
+      const botRowY = isWide600 ? dc.h : dc.f;
+
+      const x1 = colX(startCol) - 5.2;
+      const x2 = colX(startCol + nCols - 1) + 5.2;
+      const y1 = topRowY + 3.6;
+      const y2 = botRowY - 3.6;
+      const w = x2 - x1, h = y2 - y1;
+
+      let out = [`<g class="net-item" data-net="IC_${esc(partName)}" data-new="${isNew}" data-step="${esc(stepLbl)}" data-title="${esc(partName)} (${isWide600 ? '0,600&quot; bred' : '0,300&quot; smal'} DIP-${totalPins}, kolumn ${startCol}–${startCol + nCols - 1})" data-desc="${esc(desc)}">`];
+
+      // Metallben exakt i d & h (för 0,600") eller e & f (för 0,300")
+      for (let i = 0; i < nCols; i++) {
+        const px = colX(startCol + i);
+        out.push(`<rect x="${(px - 1.9).toFixed(1)}" y="${(topRowY - 1.2).toFixed(1)}" width="3.8" height="5.8" rx="0.7" fill="url(#metalPinGrad)" stroke="#475569" stroke-width="0.45"/>`);
+        out.push(`<rect x="${(px - 1.9).toFixed(1)}" y="${(botRowY - 4.6).toFixed(1)}" width="3.8" height="5.8" rx="0.7" fill="url(#metalPinGrad)" stroke="#475569" stroke-width="0.45"/>`);
+      }
+
+      // Epoxikapsel med fasad innerkant, halvmåne till vänster och pin 1-prick nere till vänster
+      out.push(`
+        <rect x="${x1.toFixed(1)}" y="${(y1 + 2.2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="#020617" fill-opacity="0.38"/>
+        <rect x="${x1.toFixed(1)}" y="${y1.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="url(#dipEpoxyGrad)" stroke="#09090b" stroke-width="1.3"/>
+        <rect x="${(x1 + 2).toFixed(1)}" y="${(y1 + 2).toFixed(1)}" width="${(w - 4).toFixed(1)}" height="${(h - 4).toFixed(1)}" rx="2" fill="none" stroke="#52525b" stroke-width="0.7" stroke-opacity="0.65"/>
+        <path d="M ${x1.toFixed(1)} ${(y1 + h / 2 - 5.5).toFixed(1)} A 5.5 5.5 0 0 1 ${x1.toFixed(1)} ${(y1 + h / 2 + 5.5).toFixed(1)}" fill="#d6d3cd" stroke="#09090b" stroke-width="1"/>
+        <circle cx="${(x1 + 8.5).toFixed(1)}" cy="${(y2 - 6.5).toFixed(1)}" r="2.0" fill="#a1a1aa"/>
+      `);
+
+      const pinColor = (nm) => {
+        if (nm === 'VDD' || nm === 'VCC') return '#fca5a5';
+        if (nm === 'VSS' || nm === 'GND') return '#93c5fd';
+        if (/^A\d+$|^RS\d$/.test(nm)) return '#fcd34d';
+        if (/^D\d$|^PA\d$|^PB\d$/.test(nm)) return '#7dd3fc';
+        if (nm === 'NC') return '#71717a';
+        return '#86efac';
+      };
+
+      if (isWide600) {
+        // I en äkta 0,600" bred kapsel (~66 px hög) får vi plats med BÅDE pinnummer (1..40 / 1..28),
+        // vertikalt läsbara signalnamn (precis som på pinout-schemat!) OCH chipmärkning i mitten!
+        out.push(`<text x="${((x1 + x2) / 2).toFixed(1)}" y="${((y1 + y2) / 2 + 3).toFixed(1)}" text-anchor="middle" fill="#f4f4f5" font-family="'JetBrains Mono', monospace" font-size="9.5" font-weight="700" letter-spacing="0.6">${esc(partName)} <tspan fill="#a1a1aa" font-size="7.8">${esc(subName)}</tspan></text>`);
+
+        for (let i = 0; i < nCols; i++) {
+          const px = colX(startCol + i);
+          const botPinNum = i + 1;
+          const botName = botPins[i];
+          const topPinNum = totalPins - i;
+          const topName = topPinsR2L[nCols - 1 - i];
+
+          // Övre stift (40..21 eller 28..15)
+          out.push(`<text x="${px}" y="${(y1 + 7.5).toFixed(1)}" text-anchor="middle" fill="#a1a1aa" font-family="monospace" font-size="5.2">${topPinNum}</text>`);
+          out.push(`<text x="${(px + 2).toFixed(1)}" y="${(y1 + 10.5).toFixed(1)}" text-anchor="end" fill="${pinColor(topName)}" font-family="monospace" font-size="6.0" font-weight="700" transform="rotate(-90 ${px + 2} ${y1 + 10.5})">${esc(topName)}</text>`);
+
+          // Undre stift (1..20 eller 1..14)
+          out.push(`<text x="${px}" y="${(y2 - 3.2).toFixed(1)}" text-anchor="middle" fill="#a1a1aa" font-family="monospace" font-size="5.2">${botPinNum}</text>`);
+          out.push(`<text x="${(px + 2).toFixed(1)}" y="${(y2 - 10.2).toFixed(1)}" text-anchor="start" fill="${pinColor(botName)}" font-family="monospace" font-size="6.0" font-weight="700" transform="rotate(-90 ${px + 2} ${y2 - 10.2})">${esc(botName)}</text>`);
+        }
+      } else {
+        // 0,300" smal DIP-14 (~29 px hög kapsel — hälften så hög som 0,600"!)
+        out.push(`<text x="${((x1 + x2) / 2).toFixed(1)}" y="${((y1 + y2) / 2 + 2.5).toFixed(1)}" text-anchor="middle" fill="#f4f4f5" font-family="'JetBrains Mono', monospace" font-size="7.8" font-weight="700">${esc(partName)}</text>`);
+        for (let i = 0; i < nCols; i++) {
+          const px = colX(startCol + i);
+          const botName = botPins[i];
+          const topName = topPinsR2L[nCols - 1 - i];
+          out.push(`<text x="${px}" y="${(y1 + 6.8).toFixed(1)}" text-anchor="middle" fill="${pinColor(topName)}" font-family="monospace" font-size="5.0" font-weight="700">${esc(topName)}</text>`);
+          out.push(`<text x="${px}" y="${(y2 - 2.6).toFixed(1)}" text-anchor="middle" fill="${pinColor(botName)}" font-family="monospace" font-size="5.0" font-weight="700">${esc(botName)}</text>`);
+        }
+      }
+
+      out.push(`</g>`);
+      return out.join('\n');
+    }
+
+    // Ritar 16 MHz metallkapsel-oscillator (DIL-14 0,300" i rad e & f, skarpt hörn vid pin 1!)
+    function drawCrystalCanDIL14(deckNum, startCol, isNew) {
+      const dc = deckCoords(deckNum);
+      const x1 = colX(startCol) - 5, x2 = colX(startCol + 6) + 5;
+      const y1 = dc.e - 2, y2 = dc.f + 2;
+      const w = x2 - x1, h = y2 - y1;
+      // Pin 1 (nere till vänster) har 90° skarpt hörn på en äkta DIL-14 helkapsel-oscillator!
+      return `
+        <g class="net-item" data-net="IC_OSC16" data-new="${isNew}" data-step="12" data-title="16,000 MHz Kristalloscillator (DIL-14 metallkapsel i e${startCol}/f${startCol}–e${startCol + 6}/f${startCol + 6})" data-desc="4 hörnstift: Pin 1 (skarpt hörn, f${startCol}) = NC, Pin 7 (f${startCol + 6}) = GND, Pin 8 (e${startCol + 6}) = 16 MHz OUT, Pin 14 (e${startCol}) = +5V.">
+          <path d="M ${x1} ${y2} L ${x1} ${y1 + 6} Q ${x1} ${y1} ${x1 + 6} ${y1} L ${x2 - 6} ${y1} Q ${x2} ${y1} ${x2} ${y1 + 6} L ${x2} ${y2 - 6} Q ${x2} ${y2} ${x2 - 6} ${y2} Z" fill="url(#metalPinGrad)" stroke="#475569" stroke-width="1.4"/>
+          <rect x="${x1 + 3}" y="${y1 + 3}" width="${w - 6}" height="${h - 6}" rx="3" fill="none" stroke="#f8fafc" stroke-width="0.8"/>
+          <circle cx="${x1 + 8}" cy="${y2 - 7}" r="1.8" fill="#334155"/>
+          <text x="${(x1 + x2) / 2}" y="${(y1 + y2) / 2 - 1}" text-anchor="middle" fill="#0f172a" font-family="monospace" font-size="7.4" font-weight="700">16.000 MHz</text>
+          <text x="${(x1 + x2) / 2}" y="${(y1 + y2) / 2 + 8}" text-anchor="middle" fill="#334155" font-family="monospace" font-size="5.6" font-weight="700">14:+5V · 7:GND · 8:OUT</text>
+        </g>
+      `;
+    }
+
+    // Ritar BB830-kopplingsdäck i exakt 1:1 2,54 mm skala
+    function drawRealisticBB830(deckNum, subtitleText, dimmed = false) {
+      const dc = deckCoords(deckNum);
+      const { bbX, bbW, bbH } = GEOM;
+      const midBreakLeft = colX(30) + 4;
+      const midBreakRight = colX(33) - 4;
+      const op = dimmed ? ' opacity="0.46"' : '';
+
+      let out = [`<g id="bb830-deck-${deckNum}"${op}>`];
+      out.push(`
+        <rect x="${bbX + 3}" y="${dc.y0 + 4}" width="${bbW}" height="${bbH}" rx="9" fill="#020617" fill-opacity="0.34"/>
+        <rect x="${bbX}" y="${dc.y0}" width="${bbW}" height="${bbH}" rx="9" fill="url(#bbBodyGrad)" stroke="#cbd5e1" stroke-width="1.6"/>
+        <line x1="${bbX + 5}" y1="${(dc.y0 + 3.55 * P).toFixed(1)}" x2="${bbX + bbW - 5}" y2="${(dc.y0 + 3.55 * P).toFixed(1)}" stroke="#cbd5e1" stroke-width="1.2"/>
+        <line x1="${bbX + 5}" y1="${(dc.y0 + 17.05 * P).toFixed(1)}" x2="${bbX + bbW - 5}" y2="${(dc.y0 + 17.05 * P).toFixed(1)}" stroke="#cbd5e1" stroke-width="1.2"/>
+        <rect x="${bbX + 12}" y="${dc.grooveY}" width="${bbW - 24}" height="${dc.grooveH}" rx="3.5" fill="url(#bbGrooveGrad)" stroke="#cbd5e1" stroke-width="0.9"/>
+        <text x="${bbX + bbW - 22}" y="${(dc.grooveY + 13.5).toFixed(1)}" text-anchor="end" fill="#64748b" font-family="Inter, sans-serif" font-size="8.6" font-weight="700">${esc(subtitleText)}</text>
+      `);
+
+      // Strömskenornas röda (+) och blå (−) linjer med mittavbrott vid kol 31–32
+      [
+        { yR: dc.top5V - 6, yB: dc.topGnd + 6, yP: dc.top5V + 3, yM: dc.topGnd + 3 },
+        { yR: dc.bot5V - 6, yB: dc.botGnd + 6, yP: dc.bot5V + 3, yM: dc.botGnd + 3 }
+      ].forEach(r => {
+        out.push(`
+          <line x1="${colX(2) - 4}" y1="${r.yR}" x2="${midBreakLeft}" y2="${r.yR}" stroke="#dc2626" stroke-width="1.6"/>
+          <line x1="${midBreakRight}" y1="${r.yR}" x2="${colX(62) + 4}" y2="${r.yR}" stroke="#dc2626" stroke-width="1.6"/>
+          <line x1="${colX(2) - 4}" y1="${r.yB}" x2="${midBreakLeft}" y2="${r.yB}" stroke="#2563eb" stroke-width="1.6"/>
+          <line x1="${midBreakRight}" y1="${r.yB}" x2="${colX(62) + 4}" y2="${r.yB}" stroke="#2563eb" stroke-width="1.6"/>
+          <text x="${bbX + 15}" y="${r.yP}" text-anchor="middle" fill="#dc2626" font-family="monospace" font-size="10.5" font-weight="700">+</text>
+          <text x="${bbX + 15}" y="${r.yM}" text-anchor="middle" fill="#2563eb" font-family="monospace" font-size="10.5" font-weight="700">−</text>
+        `);
+      });
+
+      // Röntgenlager: metallbleck under plasten
+      out.push(`<g class="xray-layer">`);
+      out.push(`<rect id="strip-d${deckNum}-top5v" class="xray-strip" x="${colX(2) - 3}" y="${dc.top5V - 2.2}" width="${colX(62) - colX(2) + 6}" height="4.4" rx="2" fill="#ef4444"/>`);
+      out.push(`<rect id="strip-d${deckNum}-topgnd" class="xray-strip" x="${colX(2) - 3}" y="${dc.topGnd - 2.2}" width="${colX(62) - colX(2) + 6}" height="4.4" rx="2" fill="#3b82f6"/>`);
+      out.push(`<rect id="strip-d${deckNum}-bot5v" class="xray-strip" x="${colX(2) - 3}" y="${dc.bot5V - 2.2}" width="${colX(62) - colX(2) + 6}" height="4.4" rx="2" fill="#ef4444"/>`);
+      out.push(`<rect id="strip-d${deckNum}-botgnd" class="xray-strip" x="${colX(2) - 3}" y="${dc.botGnd - 2.2}" width="${colX(62) - colX(2) + 6}" height="4.4" rx="2" fill="#3b82f6"/>`);
+      for (let c = 1; c <= 63; c++) {
+        const x = colX(c);
+        out.push(`<rect id="strip-d${deckNum}-top-${c}" class="xray-strip" x="${x - 2.3}" y="${dc.a - 2.5}" width="4.6" height="${(dc.e - dc.a + 5).toFixed(1)}" rx="1.8" fill="#10b981"/>`);
+        out.push(`<rect id="strip-d${deckNum}-bot-${c}" class="xray-strip" x="${x - 2.3}" y="${dc.f - 2.5}" width="4.6" height="${(dc.j - dc.f + 5).toFixed(1)}" rx="1.8" fill="#10b981"/>`);
+      }
+      out.push(`</g>`);
+
+      // Radbokstäver a..e och f..j
+      ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'].forEach(rk => {
+        out.push(`<text x="${bbX + 24}" y="${(dc[rk] + 2.8).toFixed(1)}" text-anchor="middle" fill="#64748b" font-family="monospace" font-size="8.4" font-weight="700">${rk}</text>`);
+        out.push(`<text x="${bbX + bbW - 12}" y="${(dc[rk] + 2.8).toFixed(1)}" text-anchor="middle" fill="#64748b" font-family="monospace" font-size="8.4" font-weight="700">${rk}</text>`);
+      });
+
+      const rows = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
+      let bevelD = '', innerD = '';
+      const addHole = (hx, hy) => {
+        bevelD += `M${(hx - 2.7).toFixed(1)},${(hy - 2.7).toFixed(1)}h5.4v5.4h-5.4z`;
+        innerD += `M${(hx - 1.55).toFixed(1)},${(hy - 1.55).toFixed(1)}h3.1v3.1h-3.1z`;
+      };
+
+      for (let c = 1; c <= 63; c++) {
+        const x = colX(c);
+        if (c === 1 || c % 5 === 0) {
+          out.push(`<text x="${x}" y="${(dc.a - 7).toFixed(1)}" text-anchor="middle" fill="#64748b" font-family="monospace" font-size="7.5" font-weight="600">${c}</text>`);
+          out.push(`<text x="${x}" y="${(dc.j + 12.5).toFixed(1)}" text-anchor="middle" fill="#64748b" font-family="monospace" font-size="7.5" font-weight="600">${c}</text>`);
+        }
+        rows.forEach(rk => addHole(x, dc[rk]));
+        if (c >= 2 && c <= 61 && (c % 6 !== 1) && c !== 31 && c !== 32) {
+          addHole(x, dc.top5V); addHole(x, dc.topGnd);
+          addHole(x, dc.bot5V); addHole(x, dc.botGnd);
+        }
+      }
+      out.push(`<path d="${bevelD}" fill="#cbd5e1"/><path d="${innerD}" fill="#1e293b"/>`);
+
+      // Mittbyglar över strömskenornas avbrott (kolumn 30 -> 33)
+      const jL = colX(30), jR = colX(33);
+      out.push(drawWire(jL, dc.top5V,  jR, dc.top5V,  '#dc2626', 'PWR_5V',  false, '1', 'Mittbygel +5V (kol 30–33)', 'Byglar över mittavbrottet på BB830.', { shortJumper: true, arc: 5, width: 2.0 }));
+      out.push(drawWire(jL, dc.topGnd, jR, dc.topGnd, '#1d4ed8', 'PWR_GND', false, '1', 'Mittbygel GND (kol 30–33)', 'Byglar över mittavbrottet på GND.', { shortJumper: true, arc: -5, width: 2.0 }));
+      out.push(drawWire(jL, dc.bot5V,  jR, dc.bot5V,  '#dc2626', 'PWR_5V',  false, '1', 'Mittbygel +5V (kol 30–33)', 'Byglar över mittavbrottet på undre +5V.', { shortJumper: true, arc: 5, width: 2.0 }));
+      out.push(drawWire(jL, dc.botGnd, jR, dc.botGnd, '#1d4ed8', 'PWR_GND', false, '1', 'Mittbygel GND (kol 30–33)', 'Byglar över mittavbrottet på undre GND.', { shortJumper: true, arc: -5, width: 2.0 }));
+
+      out.push(`</g>`);
+      return out.join('\n');
+    }
+
+    // Ritar ARDUINO MEGA 2560 REV3 i exakt 1:1-skala enligt den officiella referensbilden!
+    //   • DC Barrel-jack uppe till VÄNSTER, USB-B + Reset-knapp uppe till HÖGER
+    //   • Vänster: POWER (8), A0–A7 (8), A8–A15 (8)
+    //   • Höger: PWM Hög (10: SCL..D8), PWM Låg (8: D7..D0), COMM (8: D14..D21)
+    //   • Nederst: Horisontell 2×18 XIO-kontakt (GND under A15 till vänster, D52..D22, 5V under D21 till höger)
+    function drawRealisticArduinoMega(socks, customArdY = GEOM.ardY) {
+      const x = GEOM.ardX, y = customArdY, w = GEOM.ardW, h = GEOM.ardH;
+      let out = [];
+
+      // Officiell Mega 2560 PCB-kontur med det snedskurna nedre hörnet
+      const pcbShape = `M ${x + 8} ${y} L ${x + w - 8} ${y} Q ${x + w} ${y} ${x + w} ${y + 8} L ${x + w} ${y + h - 18} L ${x + w - 14} ${y + h} L ${x + 14} ${y + h} L ${x} ${y + h - 14} L ${x} ${y + 8} Q ${x} ${y} ${x + 8} ${y} Z`;
+
+      out.push(`
+        <g id="arduino-mega-board">
+          <path d="${pcbShape}" transform="translate(4, 6)" fill="#020617" fill-opacity="0.45"/>
+          <path d="${pcbShape}" fill="url(#megaPcbGrad)" stroke="#0284c7" stroke-width="2"/>
+
+          <!-- Monteringshål -->
+          <circle cx="${x + 16}" cy="${y + 52}" r="4.8" fill="#0f172a" stroke="#e2e8f0" stroke-width="1.5"/>
+          <circle cx="${x + w - 16}" cy="${y + 56}" r="4.8" fill="#0f172a" stroke="#e2e8f0" stroke-width="1.5"/>
+          <circle cx="${x + 16}" cy="${y + h - 22}" r="4.8" fill="#0f172a" stroke="#e2e8f0" stroke-width="1.5"/>
+          <circle cx="${x + w - 16}" cy="${y + h - 42}" r="4.8" fill="#0f172a" stroke="#e2e8f0" stroke-width="1.5"/>
+
+          <!-- SVART DC BARREL-JACK UPPE TILL VÄNSTER (7–12V) -->
+          <rect x="${x + 18}" y="${y - 14}" width="44" height="52" rx="3" fill="#18181b" stroke="#09090b" stroke-width="1.6"/>
+          <rect x="${x + 24}" y="${y - 14}" width="32" height="16" fill="#27272a"/>
+          <text x="${x + 40}" y="${y + 22}" text-anchor="middle" fill="#a1a1aa" font-family="monospace" font-size="6.8" font-weight="700">7–12V</text>
+
+          <!-- Två silverfärgade elektrolytkondensatorer under DC-jacket (som på originalet!) -->
+          <circle cx="${x + 44}" cy="${y + 66}" r="11" fill="#cbd5e1" stroke="#475569" stroke-width="1.1"/>
+          <circle cx="${x + 44}" cy="${y + 92}" r="11" fill="#cbd5e1" stroke="#475569" stroke-width="1.1"/>
+
+          <!-- SILVER USB-B KONTAKT UPPE TILL HÖGER -->
+          <rect x="${x + 138}" y="${y - 18}" width="58" height="56" rx="3" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5"/>
+          <rect x="${x + 145}" y="${y - 10}" width="44" height="38" rx="2" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1"/>
+          <text x="${x + 167}" y="${y + 13}" text-anchor="middle" fill="#334155" font-family="monospace" font-size="7.5" font-weight="700">USB-B</text>
+
+          <!-- RESET-KNAPP I ÖVRE HÖGRA HÖRNET -->
+          <rect x="${x + w - 36}" y="${y + 8}" width="22" height="22" rx="3" fill="#cbd5e1" stroke="#475569" stroke-width="1.1"/>
+          <circle cx="${x + w - 25}" cy="${y + 19}" r="5.5" fill="#f8fafc" stroke="#64748b" stroke-width="1"/>
+          <text x="${x + w - 25}" y="${y + 39}" text-anchor="middle" fill="#bae6fd" font-family="monospace" font-size="5.6" font-weight="700">RESET</text>
+
+          <!-- ATmega16U2 + Kristall + ATmega2560-16AU TQFP-100 mitt på kortet -->
+          <rect x="${x + 144}" y="${y + 62}" width="20" height="20" rx="1.5" fill="#18181b" stroke="#475569" stroke-width="0.9"/>
+          <rect x="${x + 112}" y="${y + 58}" width="14" height="28" rx="6" fill="#cbd5e1" stroke="#64748b" stroke-width="1"/>
+          <rect x="${x + 96}" y="${y + 192}" width="64" height="64" rx="2.5" fill="#18181b" stroke="#52525b" stroke-width="1.4"/>
+          <circle cx="${x + 103}" cy="${y + 199}" r="2" fill="#71717a"/>
+          <text x="${x + 128}" y="${y + 222}" text-anchor="middle" fill="#e2e8f0" font-family="monospace" font-size="7.2" font-weight="700">ATmega</text>
+          <text x="${x + 128}" y="${y + 233}" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="6.8">2560-16AU</text>
+
+          <!-- Silkscreen & ON/L/TX/RX LED -->
+          <text x="${x + 128}" y="${y + 142}" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="12.5" font-weight="700" letter-spacing="0.5">ARDUINO</text>
+          <text x="${x + 128}" y="${y + 156}" text-anchor="middle" fill="#bae6fd" font-family="monospace" font-size="9.5" font-weight="700">MEGA 2560 R3</text>
+          <circle cx="${x + 168}" cy="${y + 112}" r="3" fill="#22c55e"/><text x="${x + 175}" y="${y + 115}" fill="#bae6fd" font-family="monospace" font-size="6.5">ON</text>
+          <circle cx="${x + 132}" cy="${y + 112}" r="2.8" fill="#f59e0b"/><text x="${x + 138}" y="${y + 115}" fill="#bae6fd" font-family="monospace" font-size="6.5">L</text>
+
+          <!-- SVARTA STIFTLIST-HUS (0,1" pitch = P = 12.2 px!) -->
+          <!-- Vänster: POWER (8p), A0–A7 (8p), A8–A15 (8p) -->
+          <rect x="${(x + 0.55 * P).toFixed(1)}" y="${(y + 9.6 * P).toFixed(1)}" width="${(1.2 * P).toFixed(1)}" height="${(8.2 * P).toFixed(1)}" rx="1.5" fill="#09090b" stroke="#334155" stroke-width="0.9"/>
+          <rect x="${(x + 0.55 * P).toFixed(1)}" y="${(y + 19.1 * P).toFixed(1)}" width="${(1.2 * P).toFixed(1)}" height="${(8.2 * P).toFixed(1)}" rx="1.5" fill="#09090b" stroke="#334155" stroke-width="0.9"/>
+          <rect x="${(x + 0.55 * P).toFixed(1)}" y="${(y + 28.4 * P).toFixed(1)}" width="${(1.2 * P).toFixed(1)}" height="${(8.2 * P).toFixed(1)}" rx="1.5" fill="#09090b" stroke="#334155" stroke-width="0.9"/>
+
+          <!-- Höger: PWM Hög (10p), PWM Låg (8p), COMM (8p) -->
+          <rect x="${(x + w - 1.75 * P).toFixed(1)}" y="${(y + 7.4 * P).toFixed(1)}" width="${(1.2 * P).toFixed(1)}" height="${(10.2 * P).toFixed(1)}" rx="1.5" fill="#09090b" stroke="#334155" stroke-width="0.9"/>
+          <rect x="${(x + w - 1.75 * P).toFixed(1)}" y="${(y + 19.0 * P).toFixed(1)}" width="${(1.2 * P).toFixed(1)}" height="${(8.2 * P).toFixed(1)}" rx="1.5" fill="#09090b" stroke="#334155" stroke-width="0.9"/>
+          <rect x="${(x + w - 1.75 * P).toFixed(1)}" y="${(y + 28.3 * P).toFixed(1)}" width="${(1.2 * P).toFixed(1)}" height="${(8.2 * P).toFixed(1)}" rx="1.5" fill="#09090b" stroke="#334155" stroke-width="0.9"/>
+
+          <!-- Nederst: Horisontell 2×18 (36-pins) XIO-kontakt (GND vänster .. D52/53 .. D22/23 .. 5V höger!) -->
+          <rect x="${(x + 1.35 * P).toFixed(1)}" y="${(y + 37.6 * P).toFixed(1)}" width="${(18.2 * P).toFixed(1)}" height="${(2.2 * P).toFixed(1)}" rx="1.8" fill="#09090b" stroke="#334155" stroke-width="1"/>
+          <text x="${(x + 15.2 * P).toFixed(1)}" y="${(y + 37.1 * P).toFixed(1)}" text-anchor="middle" fill="#fde047" font-family="monospace" font-size="6.8" font-weight="700">PORTA (29..22) 5V</text>
+          <text x="${(x + 4.8 * P).toFixed(1)}" y="${(y + 37.1 * P).toFixed(1)}" text-anchor="middle" fill="#bae6fd" font-family="monospace" font-size="6.6">GND  53..30 (XIO 2×18)</text>
+      `);
+
+      // Rita alla 86 kontakthål + inre silkscreen-etiketter
+      Object.values(socks).forEach(s => {
+        const holeFill = s.side === 'xio5v' ? '#7f1d1d' : (s.side === 'xioGnd' ? '#020617' : '#020617');
+        const holeStroke = s.side === 'xio5v' ? '#ef4444' : '#64748b';
+        out.push(`<rect x="${(s.x - 2.2).toFixed(1)}" y="${(s.y - 2.2).toFixed(1)}" width="4.4" height="4.4" rx="0.6" fill="${holeFill}" stroke="${holeStroke}" stroke-width="0.65"/>`);
+        if (s.side === 'left') {
+          const txt = s.sub ? `${s.label} (${s.sub})` : s.label;
+          out.push(`<text x="${(s.x + 9).toFixed(1)}" y="${(s.y + 2.4).toFixed(1)}" fill="#e0f2fe" font-family="monospace" font-size="6.8" font-weight="600">${esc(txt)}</text>`);
+        } else if (s.side === 'right') {
+          out.push(`<text x="${(s.x - 9).toFixed(1)}" y="${(s.y + 2.4).toFixed(1)}" text-anchor="end" fill="#e0f2fe" font-family="monospace" font-size="6.8" font-weight="600">${esc(s.label)}</text>`);
+        }
+      });
+
+      // Tydliga nummer under D22..D29 i XIO-kontakten
+      for (let bit = 0; bit < 8; bit++) {
+        const pn = 22 + bit;
+        const sk = socks[`D${pn}`];
+        if (pn % 2 === 1) {
+          out.push(`<text x="${sk.x}" y="${(sk.y + 9.5).toFixed(1)}" text-anchor="middle" fill="#93c5fd" font-family="monospace" font-size="5.3" font-weight="700">${pn}</text>`);
+        }
+      }
+
+      out.push(`</g>`);
+      return out.join('\n');
+    }
+
+    // =========================================================================
+    // 5A. SPECIALVY FÖR STEG 10A: FRISTÅENDE USB EEPROM-BRÄNNARE
+    // =========================================================================
+    function buildProgrammer10aSVG() {
+      const H10 = 640;
+      const d1 = deckCoords(1);
+      const socks = getArduinoSockets(76);
+      const rows = [];
+      const addLog = (sig, f, t, n) => rows.push({ st: '10a', isNew: true, sig, fromHole: f, toDest: t, note: n });
+
+      let s = [];
+      s.push(`<svg id="realistic-bb-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${GEOM.W} ${H10}" width="100%" role="img" aria-label="${esc(STEP_CONFIG['10a'].title)}">`);
+      s.push(svgDefsAndHeader('10a', H10));
+
+      s.push(drawRealisticBB830(1, 'SEPARAT BRÄNNARDÄCK (BB830) — AT28C256 (0,600" DIP-28) & 8× 100 Ω', false));
+      s.push(drawRealisticArduinoMega(socks, 76));
+
+      // AT28C256 i kolumn 18..31 (0,600" bred -> rad d & h!)
+      const eCol = 18;
+      s.push(drawRealisticDIP(1, eCol, JEDEC28_BOT, JEDEC28_TOP_R2L, 'AT28C256', '32KB EEPROM', true, true, '10a',
+        '0,600" bred DIP-28 i d18..d31 och h18..h31 under USB-bränning.'));
+
+      // Matning + 100 nF + /CE = GND
+      s.push(drawWire(colX(61), d1.top5V, socks['5V'].x, socks['5V'].y, '#dc2626', 'PWR_5V', true, '10a', '+5V från Programmerar-Arduino', 'Använd 9–12V DC-adapter så spänningen ligger stabilt ≥ 4,9 V under bränning!', { ardPlug: 'left', width: 2.6 }));
+      s.push(drawWire(colX(60), d1.topGnd, socks['GND1'].x, socks['GND1'].y, '#1e293b', 'PWR_GND', true, '10a', 'GND från Programmerar-Arduino', 'Systemjord.', { ardPlug: 'left', width: 2.6 }));
+      s.push(drawWire(colX(eCol), d1.a, colX(eCol), d1.top5V, '#dc2626', 'PWR_5V', true, '10a', 'AT28C256 Pin 28 (VCC) → +5V', 'a18 → +5V.', { shortJumper: true }));
+      s.push(drawWire(colX(eCol + 13), d1.j, colX(eCol + 13), d1.botGnd, '#1e293b', 'PWR_GND', true, '10a', 'AT28C256 Pin 14 (VSS) → GND', 'j31 → GND.', { shortJumper: true }));
+      s.push(drawWire(colX(eCol + 8), d1.a, colX(eCol + 8), d1.topGnd, '#1e293b', 'PWR_GND', true, '10a', 'AT28C256 Pin 20 (/CE) → GND', 'Håller chippet aktivt under programmering.', { shortJumper: true }));
+      s.push(drawWire(colX(2), d1.top5V, colX(2), d1.bot5V, '#dc2626', 'PWR_5V', true, '10a', '+5V skenbygel', '+5V övre ↔ undre.', { shortJumper: true }));
+      s.push(drawWire(colX(3), d1.topGnd, colX(3), d1.botGnd, '#1d4ed8', 'PWR_GND', true, '10a', 'GND skenbygel', 'GND övre ↔ undre.', { shortJumper: true }));
+      s.push(drawCeramicCap104(colX(19), d1.top5V, colX(20), d1.topGnd, 'C_PROG', true, '10a', '100 nF avkoppling vid AT28C256 VCC'));
+
+      // /WE (pin 27 = col 19 top) -> D2, /OE (pin 22 = col 24 top) -> D3
+      s.push(drawWire(colX(eCol + 1), d1.b, socks['D2'].x, socks['D2'].y, '#22c55e', 'PROG_WE', true, '10a', '/WE (AT28C256 pin 27 → Arduino D2)', 'Kort låg skrivpuls + DATA-polling bränner en byte i taget.', { ardPlug: 'right', sag: -35 }));
+      s.push(drawWire(colX(eCol + 6), d1.b, socks['D3'].x, socks['D3'].y, '#10b981', 'PROG_OE', true, '10a', '/OE (AT28C256 pin 22 → Arduino D3)', 'Dras LÅG vid DATA-polling och sidverifiering.', { ardPlug: 'right', sag: -30 }));
+
+      // A0..A14 -> Arduino A0..A14 (JEDEC28 positioner)
+      const jedecAddrMap = [
+        [0, 9, 'bot'], [1, 8, 'bot'], [2, 7, 'bot'], [3, 6, 'bot'], [4, 5, 'bot'], [5, 4, 'bot'], [6, 3, 'bot'], [7, 2, 'bot'],
+        [8, 3, 'top'], [9, 4, 'top'], [10, 7, 'top'], [11, 5, 'top'], [12, 1, 'bot'], [13, 2, 'top'], [14, 0, 'bot']
+      ];
+      jedecAddrMap.forEach(([bit, off, side]) => {
+        const c = eCol + off;
+        const y = side === 'bot' ? d1.i : d1.c;
+        s.push(drawWire(colX(c), y, socks[`A${bit}`].x, socks[`A${bit}`].y, '#f59e0b', `PROG_A${bit}`, true, '10a',
+          `A${bit} → Arduino A${bit}`, `Adressbit ${bit} av 32 KB EEPROM.`, { ardPlug: 'left', width: 1.75, sag: side === 'bot' ? 28 : -18 }));
+      });
+
+      // D0..D7 via 8× 100 Ω i kolumn 42..49 -> XIO D22..D29
+      const jedecDataMap = [[0,10,'bot'],[1,11,'bot'],[2,12,'bot'],[3,13,'top'],[4,12,'top'],[5,11,'top'],[6,10,'top'],[7,9,'top']];
+      jedecDataMap.forEach(([bit, off, side]) => {
+        const cChip = eCol + off, cRes = 42 + bit;
+        const yChip = side === 'bot' ? d1.j : d1.a;
+        const yResIn = side === 'bot' ? d1.g : d1.d;
+        s.push(drawWire(colX(cChip), yChip, colX(cRes), yResIn, '#38bdf8', `PROG_D${bit}`, true, '10a', `D${bit} bygel till 100 Ω`, 'Skyddar vid växling läs/skriv.', { shortJumper: true, arc: side === 'bot' ? -10 : 12, width: 1.7 }));
+        s.push(drawRealisticResistor(colX(cRes), d1.e, colX(cRes), d1.f, BANDS_100, `PROG_D${bit}`, true, '10a', `100 Ω skydd D${bit}`, 'Brun-Svart-Brun-Guld (100 Ω).'));
+        const sk = socks[`D${22 + bit}`];
+        s.push(drawWire(colX(cRes), d1.i, sk.x, sk.y, '#2563eb', `PROG_D${bit}`, true, '10a', `D${bit} → Arduino D${22 + bit} (PORTA${bit})`, 'Ansluts i nedre 2×18 XIO-kontakten.', { ardPlug: 'bottom', sag: 42, width: 1.8 }));
+      });
+
+      addLog('AT28C256 (0,600" DIP-28)', 'Däck 1 d18..d31 & h18..h31', 'a18→+5V, j31→GND, a26(/CE)→GND', '32 KB EEPROM under bränning');
+      addLog('/WE (pin 27) & /OE (pin 22)', 'b19 (/WE), b24 (/OE)', 'Arduino D2 & D3', 'DATA-polling + sidverifiering');
+      addLog('A0–A14 + D0–D7 (via 100 Ω)', 'AT28C256 → kol 42–49', 'Arduino A0–A14 & XIO D22–D29', 'python3 scripts/upload_eeprom.py');
+
+      s.push(`</svg>`);
+      return { svg: s.join('\n'), wiringRows: rows };
+    }
+
+    function svgDefsAndHeader(stepKey, H) {
+      const cfg = STEP_CONFIG[stepKey];
+      return `
+        <defs>
+          <linearGradient id="bbBodyGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fdfdfd"/><stop offset="50%" stop-color="#f5f5f0"/><stop offset="100%" stop-color="#e7e5df"/>
+          </linearGradient>
+          <linearGradient id="bbGrooveGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#d6d3cd"/><stop offset="50%" stop-color="#e7e5e0"/><stop offset="100%" stop-color="#d1cfc9"/>
+          </linearGradient>
+          <linearGradient id="dipEpoxyGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#27272a"/><stop offset="50%" stop-color="#18181b"/><stop offset="100%" stop-color="#09090b"/>
+          </linearGradient>
+          <linearGradient id="metalPinGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#94a3b8"/><stop offset="50%" stop-color="#f8fafc"/><stop offset="100%" stop-color="#64748b"/>
+          </linearGradient>
+          <linearGradient id="megaPcbGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#008184"/><stop offset="55%" stop-color="#006873"/><stop offset="100%" stop-color="#004f59"/>
+          </linearGradient>
+          <radialGradient id="ledGlowOn" cx="50%" cy="40%" r="60%">
+            <stop offset="0%" stop-color="#ffffff"/><stop offset="35%" stop-color="#ff4d4d"/><stop offset="100%" stop-color="#dc2626"/>
+          </radialGradient>
+        </defs>
+        <rect width="${GEOM.W}" height="${H}" rx="14" fill="#0f172a"/>
+        <text x="48" y="29" fill="#f8fafc" font-family="Inter, sans-serif" font-size="15" font-weight="700">${esc(cfg.title)}</text>
+        <text x="48" y="46" fill="#94a3b8" font-family="Inter, sans-serif" font-size="10.8">${esc(cfg.desc)}</text>
+      `;
+    }
+
+    // =========================================================================
+    // 5B. HUVUDRENDERARE FÖR HELA DATORBYGGET (STEG 1–13 PÅ 3× BB830 + MEGA 2560)
+    // =========================================================================
+    function buildFullBreadboardSVG(stepKey) {
+      if (stepKey === '10a') return buildProgrammer10aSVG();
+
+      const cfg = STEP_CONFIG[stepKey];
+      const step = cfg.num;
+      const hasEeprom = (stepKey === '10b' || step >= 11);
+      const cleanMap = step >= 11;
+      const standalone = step >= 12;
+      const hasIrq = step >= 13;
+
+      const showAddr = document.getElementById('chk-addr')?.checked ?? true;
+      const showData = document.getElementById('chk-data')?.checked ?? true;
+      const showCtrl = document.getElementById('chk-ctrl')?.checked ?? true;
+
+      const d1 = deckCoords(1), d2 = deckCoords(2), d3 = deckCoords(3);
+      const socks = getArduinoSockets(GEOM.ardY);
+      const wiringRows = [];
+      const isNewAt = (addedKey) => (stepKey === String(addedKey));
+      const addLog = (stLbl, isNew, sig, fromHole, toDest, note) => {
+        wiringRows.push({ st: stLbl, isNew, sig, fromHole, toDest, note });
+      };
+
+      let s = [];
+      s.push(`<svg id="realistic-bb-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${GEOM.W} ${GEOM.H}" width="100%" role="img" aria-label="${esc(cfg.title)}">`);
+      s.push(svgDefsAndHeader(stepKey, GEOM.H));
+
+      // Rita alla 3 BB830-däcken på låsta platser (Kvarterskartan från Steg 1!)
+      s.push(drawRealisticBB830(1, standalone ? 'DÄCK 1 — 1 MHz KRISTALLKLOCKA, RC-RESET & W65C02S CPU' : 'DÄCK 1 — W65C02S CPU (0,600" DIP-40), KLOCK-LED & 8× 100 Ω', false));
+      s.push(drawRealisticBB830(2, step >= 7 ? 'DÄCK 2 — 62256 SRAM (DIP-28), AT28C256 EEPROM (DIP-28) & 74HC00 (DIP-14)' : 'DÄCK 2 — RESERVERAT FÖR MINNE & 74HC00 (STEG 7–11)', step < 7));
+      s.push(drawRealisticBB830(3, step >= 4 ? 'DÄCK 3 — W65C22S VIA (DIP-40), KNAPPAR, TRIMPOT & LCD 16×2' : 'DÄCK 3 — RESERVERAT FÖR KNAPPAR, VIA & LCD 16×2 (STEG 4+)', step < 4));
+
+      // Rita Arduino Mega 2560 Rev3 i Steg 1–11; i Steg 12–13 är datorn 100 % fristående!
+      if (!standalone) {
+        s.push(drawRealisticArduinoMega(socks, GEOM.ardY));
+      } else {
+        s.push(`
+          <g transform="translate(${GEOM.ardX}, ${GEOM.ardY})">
+            <rect width="${GEOM.ardW}" height="340" rx="14" fill="#0f172a" stroke="#10b981" stroke-width="2" stroke-dasharray="7,5"/>
+            <text x="${GEOM.ardW / 2}" y="42" text-anchor="middle" fill="#34d399" font-family="Inter, sans-serif" font-size="13.5" font-weight="700">100 % FRISTÅENDE DATOR!</text>
+            <text x="${GEOM.ardW / 2}" y="64" text-anchor="middle" fill="#94a3b8" font-family="Inter, sans-serif" font-size="10.5">Arduino Mega 2560 är bortkopplad.</text>
+            <rect x="18" y="84" width="${GEOM.ardW - 36}" height="232" rx="9" fill="#1e293b" stroke="#334155" stroke-width="1.2"/>
+            <text x="30" y="108" fill="#f8fafc" font-family="monospace" font-size="10" font-weight="700">AKTIV HÅRDVARA (1,000 MHz):</text>
+            <text x="30" y="132" fill="#86efac" font-family="monospace" font-size="9.2">• Klocka: 16 MHz ÷ 16 (74HC393)</text>
+            <text x="30" y="152" fill="#86efac" font-family="monospace" font-size="9.2">• Reset:  10 kΩ + 10 µF + Knapp</text>
+            <text x="30" y="172" fill="#fcd34d" font-family="monospace" font-size="9.2">• CPU:    W65C02S (0,600" DIP-40)</text>
+            <text x="30" y="192" fill="#6ee7b7" font-family="monospace" font-size="9.2">• RAM:    62256 32 KB ($0000)</text>
+            <text x="30" y="212" fill="#fde047" font-family="monospace" font-size="9.2">• I/O:    W65C22 VIA  ($8000)</text>
+            <text x="30" y="232" fill="#d8b4fe" font-family="monospace" font-size="9.2">• ROM:    AT28C256    ($C000)</text>
+            ${hasIrq
+              ? `<text x="30" y="262" fill="#fda4af" font-family="monospace" font-size="9.2" font-weight="700">• /IRQ:   VIA(21) → CPU(4) AKTIV!</text>
+                 <text x="30" y="282" fill="#cbd5e1" font-family="sans-serif" font-size="9">Klicka direkt på BTN1 eller BTN2</text>
+                 <text x="30" y="297" fill="#cbd5e1" font-family="sans-serif" font-size="9">på Däck 3 för att testa avbrott!</text>`
+              : `<text x="30" y="266" fill="#94a3b8" font-family="sans-serif" font-size="9.2">Matas med stabil 5,0 V DC direkt</text>
+                 <text x="30" y="282" fill="#94a3b8" font-family="sans-serif" font-size="9.2">på kopplingsdäckets strömskenor.</text>`}
+          </g>
+        `);
+      }
+
+      // Gemensamma +5V (röd) och GND (blå) matningsbyglar längs vänsterkanten mellan alla 3 däck
+      const c5 = colX(2), cG = colX(3);
+      [[d1.top5V, d1.bot5V], [d1.bot5V, d2.top5V], [d2.top5V, d2.bot5V], [d2.bot5V, d3.top5V], [d3.top5V, d3.bot5V]].forEach(([ya, yb]) => {
+        s.push(drawWire(c5, ya, c5, yb, '#dc2626', 'PWR_5V', isNewAt('1'), '1', 'Strömskena +5V mellan däcken', 'Förbinder alla sex +5V-skenor.', { waypoints: [{ x: 24, y: ya }, { x: 24, y: yb }], forceFlat: true, width: 2.3 }));
+      });
+      [[d1.topGnd, d1.botGnd], [d1.botGnd, d2.topGnd], [d2.topGnd, d2.botGnd], [d2.botGnd, d3.topGnd], [d3.topGnd, d3.botGnd]].forEach(([ya, yb]) => {
+        s.push(drawWire(cG, ya, cG, yb, '#1d4ed8', 'PWR_GND', isNewAt('1'), '1', 'Jordskena GND mellan däcken', 'Förbinder alla sex GND-skenor.', { waypoints: [{ x: 33, y: ya }, { x: 33, y: yb }], forceFlat: true, width: 2.3 }));
+      });
+
+      if (!standalone) {
+        s.push(drawWire(colX(62), d1.top5V, socks['5V'].x, socks['5V'].y, '#dc2626', 'PWR_5V', isNewAt('1'), '1', 'Huvudmatning +5V från Arduino Mega', 'Pin +5V på Mega 2560 vänstra POWER-list.', { ardPlug: 'left', trackX: 966, width: 2.6 }));
+        s.push(drawWire(colX(61), d1.topGnd, socks['GND1'].x, socks['GND1'].y, '#1e293b', 'PWR_GND', isNewAt('1'), '1', 'Systemjord GND från Arduino Mega', 'Pin GND på Mega 2560 vänstra POWER-list.', { ardPlug: 'left', trackX: 972, width: 2.6 }));
+      }
+
+      // =======================================================================
+      // DÄCK 1: W65C02S CPU (0,600" DIP-40 I RAD d & h, KOLUMN 26..45)
+      // =======================================================================
+      const cpuC = 26; // Pin 1 = h26 .. Pin 20 = h45 | Pin 40 = d26 .. Pin 21 = d45
+      s.push(drawRealisticDIP(1, cpuC, W65C02_BOT, W65C02_TOP_R2L, 'W65C02S', 'CPU', true, isNewAt('1'), '1',
+        'Äkta 0,600" bred DIP-40 i d26..d45 (pin 40..21) och h26..h45 (pin 1..20). Lämnar a,b,c fria ovanför och i,j fria nedanför!'));
+
+      // CPU VDD (pin 8 = col 33 bot -> j33) & VSS (pin 21 = col 45 top -> a45) + C1 100nF
+      s.push(drawWire(colX(cpuC + 7), d1.j, colX(cpuC + 7), d1.bot5V, '#dc2626', 'PWR_5V', isNewAt('1'), '1', 'W65C02S Pin 8 (VDD) → +5V', 'j33 → undre +5V.', { shortJumper: true }));
+      s.push(drawWire(colX(cpuC + 19), d1.a, colX(cpuC + 19), d1.topGnd, '#1e293b', 'PWR_GND', isNewAt('1'), '1', 'W65C02S Pin 21 (VSS) → GND', 'a45 → övre GND.', { shortJumper: true }));
+      s.push(drawCeramicCap104(colX(cpuC + 7), d1.bot5V, colX(cpuC + 8), d1.botGnd, 'C1_CPU', isNewAt('1'), '1', 'C1 (100 nF) vid W65C02S VDD (pin 8)'));
+
+      // 5× 10 kΩ Pull-ups direkt från CPU:ns benrader in i +5V-skenorna:
+      // R1: Pin 2 RDY (col 27 bot), R2: Pin 4 IRQB (col 29 bot), R3: Pin 6 NMIB (col 31 bot), R4: Pin 36 BE (col 30 top), R5: Pin 38 SOB (col 28 top)
+      s.push(drawRealisticResistor(colX(cpuC + 1), d1.j, colX(cpuC + 1), d1.bot5V, BANDS_10K, 'PU_RDY', isNewAt('1'), '1', 'R1 (10 kΩ): RDY (pin 2) → +5V', 'Håller RDY HÖG.'));
+      s.push(drawRealisticResistor(colX(cpuC + 3), d1.j, colX(cpuC + 3), d1.bot5V, BANDS_10K, 'NET_IRQ', isNewAt('1'), '1', 'R2 (10 kΩ): IRQB (pin 4) → +5V', 'Pull-up för /IRQ (krävs även i Steg 13 eftersom VIA /IRQ är open-drain!).'));
+      s.push(drawRealisticResistor(colX(cpuC + 5), d1.j, colX(cpuC + 5), d1.bot5V, BANDS_10K, 'PU_NMI', isNewAt('1'), '1', 'R3 (10 kΩ): NMIB (pin 6) → +5V', 'Håller /NMI HÖG.'));
+      s.push(drawRealisticResistor(colX(cpuC + 4), d1.a, colX(cpuC + 4), d1.top5V, BANDS_10K, 'PU_BE',  isNewAt('1'), '1', 'R4 (10 kΩ): BE (pin 36) → +5V', 'Bus Enable HÖG = bussar aktiva.'));
+      s.push(drawRealisticResistor(colX(cpuC + 2), d1.a, colX(cpuC + 2), d1.top5V, BANDS_10K, 'PU_SO',  isNewAt('1'), '1', 'R5 (10 kΩ): SOB (pin 38) → +5V', 'Håller /SO HÖG.'));
+
+      // Klock-LED (R6 220 Ω + D1 röd LED) i kolumn 22–23 på Däck 1
+      s.push(drawWire(colX(cpuC + 3), d1.c, colX(23), d1.c, '#22c55e', 'NET_PHI2', isNewAt('1'), '1', 'PHI2 → Klock-LED (c29 → c23)', 'Leder PHI2 från pin 37 till R6 + D1.', { shortJumper: true, arc: 8 }));
+      s.push(drawRealisticResistor(colX(23), d1.e, colX(23), d1.f, BANDS_220, 'NET_PHI2', isNewAt('1'), '1', 'R6 (220 Ω) för klock-LED D1', 'Röd-Röd-Brun-Guld över mittskåran e23–f23.'));
+      s.push(drawWire(colX(22), d1.j, colX(22), d1.botGnd, '#1e293b', 'PWR_GND', isNewAt('1'), '1', 'D1 katod → GND (j22)', 'Jordar lysdioden.', { shortJumper: true }));
+      const ledX = (colX(22) + colX(23)) / 2, ledY = d1.h - 2;
+      s.push(`
+        <g class="net-item" data-net="NET_PHI2" data-new="${isNewAt('1')}" data-step="1" data-title="D1: Röd 5 mm Klock-LED på PHI2" data-desc="Blinkar 1 Hz i Steg 1 och lyser med fast sken vid 500 Hz / 1 MHz.">
+          ${sim.phi2 ? `<circle cx="${ledX}" cy="${ledY}" r="13" fill="#ef4444" fill-opacity="0.32"/>` : ''}
+          <circle cx="${ledX}" cy="${ledY}" r="6.8" fill="${sim.phi2 ? 'url(#ledGlowOn)' : '#7f1d1d'}" stroke="#450a0a" stroke-width="1.2"/>
+          <circle cx="${ledX - 2}" cy="${ledY - 2}" r="1.8" fill="#ffffff" fill-opacity="${sim.phi2 ? '0.85' : '0.3'}"/>
+        </g>
+      `);
+      addLog('1', isNewAt('1'), 'W65C02S (0,600" DIP-40)', 'Däck 1 d26..d45 & h26..h45', 'j33(VDD)→+5V, a45(VSS)→GND, 5×10kΩ', ' Korrekt 0,600" kapselbredd (6 rader)');
+
+      // PHI2 (pin 37 = col 29 top) & RESB (pin 40 = col 26 top) till Arduino D2 & D4 i Steg 1–11
+      if (!standalone && showCtrl) {
+        s.push(drawWire(colX(cpuC + 3), d1.a, socks['D2'].x, socks['D2'].y, '#22c55e', 'NET_PHI2', isNewAt('1'), '1', 'PHI2 (CPU pin 37 a29 → Arduino D2)', 'Systemklocka från Mega D2 på högra PWM-listen.', { ardPlug: 'right', waypoints: [{ x: colX(cpuC + 3), y: 53 }, { x: GEOM.ardX + GEOM.ardW + 24, y: 53 }, { x: GEOM.ardX + GEOM.ardW + 24, y: socks['D2'].y }], sag: -38 }));
+        s.push(drawWire(colX(cpuC), d1.a, socks['D4'].x, socks['D4'].y, '#eab308', 'NET_RESET', isNewAt('1'), '1', 'RESB (CPU pin 40 a26 → Arduino D4)', 'Aktivt låg reset från Mega D4.', { ardPlug: 'right', waypoints: [{ x: colX(cpuC), y: 49 }, { x: GEOM.ardX + GEOM.ardW + 30, y: 49 }, { x: GEOM.ardX + GEOM.ardW + 30, y: socks['D4'].y }], sag: -42 }));
+      }
+
+      // =======================================================================
+      // STEG 12–13: FRISTÅENDE 16 MHz OSCILLATOR + 74HC393 (1 MHz) + RC-RESET PÅ DÄCK 1
+      // =======================================================================
+      if (standalone) {
+        // 16 MHz DIL-14 i kolumn 3..9 (rad e & f) + 74HC393 DIP-14 i kolumn 11..17 (rad e & f, 0.300" smal!)
+        s.push(drawCrystalCanDIL14(1, 3, isNewAt('12')));
+        s.push(drawRealisticDIP(1, 11, HC393_BOT, HC393_TOP_R2L, '74HC393', '÷16', false, isNewAt('12'), '12',
+          '0,300" smal DIP-14 i e11..e17 och f11..f17. Delar 16 MHz (pin 1) med 16 på 1Q3 (pin 6) → 1,000 MHz till PHI2!'));
+        s.push(drawWire(colX(3), d1.a, colX(3), d1.top5V, '#dc2626', 'PWR_5V', isNewAt('12'), '12', 'Oscillator Pin 14 → +5V', 'a3 → +5V.', { shortJumper: true }));
+        s.push(drawWire(colX(9), d1.j, colX(9), d1.botGnd, '#1e293b', 'PWR_GND', isNewAt('12'), '12', 'Oscillator Pin 7 → GND', 'j9 → GND.', { shortJumper: true }));
+        s.push(drawWire(colX(11), d1.a, colX(11), d1.top5V, '#dc2626', 'PWR_5V', isNewAt('12'), '12', '74HC393 Pin 14 (VCC) → +5V', 'a11 → +5V.', { shortJumper: true }));
+        s.push(drawWire(colX(17), d1.j, colX(17), d1.botGnd, '#1e293b', 'PWR_GND', isNewAt('12'), '12', '74HC393 Pin 7 (GND) → GND', 'j17 → GND.', { shortJumper: true }));
+        s.push(drawWire(colX(12), d1.j, colX(12), d1.botGnd, '#1e293b', 'PWR_GND', isNewAt('12'), '12', '74HC393 Pin 2 (1MR) → GND', 'Låter räknaren räkna kontinuerligt.', { shortJumper: true }));
+        s.push(drawCeramicCap104(colX(11), d1.top5V, colX(12), d1.topGnd, 'C_393', isNewAt('12'), '12', '100 nF avkoppling vid 74HC393'));
+        // Osc Pin 8 (e9) -> 74HC393 Pin 1 (1CLK, g11) & 1Q3 Pin 6 (g16) -> CPU PHI2 (a29)
+        s.push(drawWire(colX(9), d1.c, colX(11), d1.g, '#22c55e', 'CLK_16M', isNewAt('12'), '12', '16 MHz klocksignal (Osc pin 8 c9 → 74HC393 pin 1 g11)', '16 MHz in till ripple-räknaren.', { shortJumper: true, arc: 10 }));
+        s.push(drawWire(colX(16), d1.h, colX(cpuC + 3), d1.a, '#22c55e', 'NET_PHI2', isNewAt('12'), '12', '1,000 MHz PHI2 (74HC393 1Q3 pin 6 h16 → CPU pin 37 a29)', '16 MHz ÷ 16 = 1,000 MHz med 50 % arbetscykel!', { shortJumper: true, arc: 22, width: 2.4 }));
+
+        // Power-On Reset RC (10 kΩ + 10 µF elektrolyt + klickbar RESET-knapp) vid kolumn 19–20 på Däck 1
+        s.push(drawRealisticResistor(colX(19), d1.a, colX(19), d1.top5V, BANDS_10K, 'NET_RESET', isNewAt('12'), '12', '10 kΩ Reset pull-up (a19 → +5V)', 'Laddar upp 10 µF-kondensatorn vid start.'));
+        s.push(drawWire(colX(19), d1.b, colX(cpuC), d1.a, '#eab308', 'NET_RESET', isNewAt('12'), '12', '/RESET till CPU pin 40 (b19 → a26)', 'Auto-reset vid strömpåslag + manuell reset.', { shortJumper: true, arc: 12, width: 2.2 }));
+        // Runda 10 µF elektrolytkondensatorn + Reset-knapp (e19..f20)
+        s.push(`
+          <g class="net-item" onclick="simReset()" data-net="NET_RESET" data-new="${isNewAt('12')}" data-step="12" data-title="Reset-RC (10 µF elektrolyt + RESET-knapp — klicka för att starta om!)" data-desc="Håller RESB LÅG ~50 ms vid påslag. Tryck på knappen för manuell reset!">
+            <rect x="${colX(19) - 4}" y="${d1.e - 2}" width="${P + 8}" height="${d1.f - d1.e + 4}" rx="3" fill="#cbd5e1" stroke="#334155" stroke-width="1.2"/>
+            <circle cx="${(colX(19) + colX(20)) / 2}" cy="${(d1.e + d1.f) / 2}" r="6.5" fill="#dc2626" stroke="#450a0a" stroke-width="1.1"/>
+            <circle cx="${colX(19)}" cy="${d1.i + 2}" r="6.2" fill="#1e3a8a" stroke="#93c5fd" stroke-width="1.1"/>
+            <text x="${colX(19)}" y="${d1.i + 4.5}" text-anchor="middle" fill="#e0f2fe" font-family="monospace" font-size="5.3" font-weight="700">10µ</text>
+          </g>
+        `);
+        s.push(drawWire(colX(20), d1.j, colX(20), d1.botGnd, '#1e293b', 'PWR_GND', isNewAt('12'), '12', 'Reset-knapp & 10 µF minus → GND', 'j20 → undre GND.', { shortJumper: true }));
+        addLog('12', isNewAt('12'), '16 MHz Osc + 74HC393 + RC-Reset', 'Däck 1 kol 3–9 (Osc), 11–17 (393), 19–20 (RC)', 'h16(1Q3)→a29(PHI2), b19→a26(RESB)', 'Arduino bortkopplad — 1 MHz kristalldrift!');
+      }
+
+      // =======================================================================
+      // STEG 2+: ADRESSBUSS A0–A15 TILL ARDUINO (STEG 2–11)
+      // =======================================================================
+      if (step >= 2 && !standalone && showAddr) {
+        // A0..A11 (CPU pin 9..20 = h34..h45 -> j34..j45) -> Mega A0..A11
+        for (let bit = 0; bit <= 11; bit++) {
+          const c = cpuC + 8 + bit;
+          const sk = socks[`A${bit}`];
+          const laneY = 330 + bit * 3.2;
+          const laneX = 876 + (bit % 6) * 4.5;
+          s.push(drawWire(colX(c), d1.j, sk.x, sk.y, bit < 8 ? '#f59e0b' : '#d97706', `NET_A${bit}`, isNewAt('2'), '2',
+            `A${bit} (CPU pin ${9 + bit} j${c} → Arduino A${bit})`, `Adressbit ${bit} till ${bit < 8 ? 'PORTF' : 'PORTK'}.`,
+            { ardPlug: 'left', waypoints: [{ x: colX(c), y: laneY }, { x: laneX, y: laneY }, { x: laneX, y: sk.y }], sag: 24 + (bit % 4) * 5, width: 1.75, strips: `strip-d1-bot-${c}` }));
+        }
+        // A12..A15 (CPU pin 22..25 = d44..d41 -> a44..a41) -> Mega A12..A15
+        for (let bit = 12; bit <= 15; bit++) {
+          const c = cpuC + 18 - (bit - 12);
+          const sk = socks[`A${bit}`];
+          const idx = bit - 12;
+          s.push(drawWire(colX(c), d1.a, sk.x, sk.y, '#d97706', `NET_A${bit}`, isNewAt('2'), '2',
+            `A${bit} (CPU pin ${22 + idx} a${c} → Arduino A${bit})`, `Hög adressbit ${bit} till PORTK.`,
+            { ardPlug: 'left', waypoints: [{ x: colX(c), y: 55 + idx * 2 }, { x: 908 + idx * 4, y: 55 + idx * 2 }, { x: 908 + idx * 4, y: sk.y }], sag: -18, width: 1.75, strips: `strip-d1-top-${c}` }));
+        }
+        addLog('2', isNewAt('2'), 'Adressbuss A0–A15 → Mega', 'Däck 1 j34..j45 (A0–A11), a44..a41 (A12–A15)', 'Arduino A0–A15 (vänster list)', '16 kablar i exakt 0,1"-delning');
+      }
+
+      // =======================================================================
+      // STEG 3+: RWB (PIN 34) & DATABUSS D0–D7 VIA 8× 100 Ω TILL XIO D22–D29
+      // =======================================================================
+      if (step >= 3 && !standalone) {
+        if (showCtrl) {
+          s.push(drawWire(colX(cpuC + 6), d1.a, socks['D3'].x, socks['D3'].y, '#10b981', 'NET_RW', isNewAt('3'), '3',
+            'RWB (CPU pin 34 a32 → Arduino D3)', 'HÖG = CPU läser, LÅG = CPU skriver.',
+            { ardPlug: 'right', waypoints: [{ x: colX(cpuC + 6), y: 45 }, { x: GEOM.ardX + GEOM.ardW + 36, y: 45 }, { x: GEOM.ardX + GEOM.ardW + 36, y: socks['D3'].y }], sag: -45, width: 2.0, strips: `strip-d1-top-${cpuC + 6}` }));
+        }
+
+        // I Steg 3–9 driver Arduino databussen via 8× 100 Ω i kolumn 50..57 ner till XIO D22..D29!
+        // (I Steg 10b–11 är AT28C256 ROM + 62256 SRAM på plats, så PORTA står i konstant tri-state)
+        if (!hasEeprom) {
+          for (let bit = 0; bit < 8; bit++) {
+            const cCpu = cpuC + 7 + bit; // D0=col 33 .. D7=col 40
+            const cRes = 50 + bit;
+            const sk = socks[`D${22 + bit}`];
+            if (showData) {
+              s.push(drawWire(colX(cCpu), d1.a, colX(cRes), d1.b, '#38bdf8', `NET_D${bit}`, isNewAt('3'), '3',
+                `D${bit} bygel (a${cCpu} → 100 Ω b${cRes})`, `Databit ${bit} från CPU pin ${33 - bit}.`,
+                { shortJumper: true, arc: 12 + bit * 2, width: 1.75, strips: `strip-d1-top-${cCpu},strip-d1-top-${cRes}` }));
+            }
+            s.push(drawRealisticResistor(colX(cRes), d1.e, colX(cRes), d1.f, BANDS_100, `NET_D${bit}`, isNewAt('3'), '3',
+              `R${7 + bit} (100 Ω): Skyddsmotstånd för D${bit}`, 'Brun-Svart-Brun-Guld över mittskåran e–f.'));
+            if (showData) {
+              const laneY = GEOM.ardY + GEOM.ardH + 14 + bit * 4.2;
+              s.push(drawWire(colX(cRes), d1.i, sk.x, sk.y, '#2563eb', `NET_D${bit}`, isNewAt('3'), '3',
+                `D${bit} → Arduino XIO D${22 + bit} (PORTA${bit})`,
+                `Går till stift ${22 + bit} i den horisontella 2×18 XIO-kontakten längst ner på Arduino Mega 2560!`,
+                { ardPlug: 'bottom', waypoints: [{ x: colX(cRes), y: 368 + bit * 2.5 }, { x: 942 + bit * 4.5, y: 368 + bit * 2.5 }, { x: 942 + bit * 4.5, y: laneY }, { x: sk.x, y: laneY }], sag: 45, width: 1.8, strips: `strip-d1-bot-${cRes}` }));
+            }
+          }
+          addLog('3', isNewAt('3'), 'D0–D7 via 8×100 Ω → XIO D22–D29', 'Däck 1 a33..a40 → kol 50–57', 'Mega 2×18 XIO stift 22..29 (nederst)', 'Jämna (22..28) övre rad, udda (23..29) undre rad');
+        }
+      }
+
+      // =======================================================================
+      // STEG 4+: SYNC (PIN 7 -> D13) & TVÅ TAKTILA TRYCKKNAPPAR PÅ DÄCK 3
+      // =======================================================================
+      if (step >= 4) {
+        if (!standalone && showCtrl) {
+          s.push(drawWire(colX(cpuC + 6), d1.j, socks['D13'].x, socks['D13'].y, '#a855f7', 'NET_SYNC', isNewAt('4'), '4',
+            'SYNC (CPU pin 7 j32 → Arduino D13)', 'HÖG vid opcode fetch.',
+            { ardPlug: 'right', waypoints: [{ x: colX(cpuC + 6), y: 362 }, { x: GEOM.ardX + GEOM.ardW + 18, y: 362 }, { x: GEOM.ardX + GEOM.ardW + 18, y: socks['D13'].y }], sag: 20, width: 1.9 }));
+        }
+
+        // Två taktila tryckknappar på Däck 3 (kolumn 29–31 och 35–37 över mittskåran e..f):
+        //   • Steg 4–11: Stegknappar till Arduino D11 & D12
+        //   • Steg 12: Sitter kvar redo på däcket
+        //   • Steg 13: Kopplas med 2× 10 kΩ pull-up till VIA CA1 (pin 40 = d6) & VIA PA7 (pin 9 = h14) för /IRQ!
+        const btns = [
+          { id: 'BTN1', cL: 29, cR: 31, color: hasIrq ? '#e11d48' : '#10b981', ard: 'D11', click: hasIrq ? 'triggerIrqButton()' : 'simStepClock()',
+            lbl: hasIrq ? 'BTN1 (CA1 IRQ!)' : 'BTN1 (Klock)',
+            desc: hasIrq ? 'Klicka för att utlösa ett äkta /IRQ-avbrott på VIA CA1 (pin 40)!' : 'Klicka för att stega 1 klockcykel (D11).' },
+          { id: 'BTN2', cL: 35, cR: 37, color: hasIrq ? '#0284c7' : '#8b5cf6', ard: 'D12', click: hasIrq ? 'triggerPollResetButton()' : 'simStepInstr()',
+            lbl: hasIrq ? 'BTN2 (PA7 Noll)' : 'BTN2 (Instr)',
+            desc: hasIrq ? 'Klicka för att nollställa räknaren via VIA PA7 (pin 9)!' : 'Klicka för att stega 1 hel instruktion till SYNC (D12).' }
+        ];
+
+        btns.forEach((b, idx) => {
+          const xL = colX(b.cL), xR = colX(b.cR), bx = (xL + xR) / 2, bcy = (d3.e + d3.f) / 2;
+          s.push(drawWire(xL, d3.j, xL, d3.botGnd, '#1e293b', `NET_${b.id}`, isNewAt(hasIrq ? '13' : '4'), hasIrq ? '13' : '4', `${b.id} → GND`, 'Sluter mot GND vid knapptryck.', { shortJumper: true }));
+
+          if (!standalone && showCtrl) {
+            s.push(drawWire(xR, d3.a, socks[b.ard].x, socks[b.ard].y, b.color, `NET_${b.id}`, isNewAt('4'), '4', `${b.id} → Arduino ${b.ard}`, b.desc,
+              { ardPlug: 'right', waypoints: [{ x: xR, y: 684 + idx * 4 }, { x: GEOM.ardX + GEOM.ardW + 12 + idx * 5, y: 684 + idx * 4 }, { x: GEOM.ardX + GEOM.ardW + 12 + idx * 5, y: socks[b.ard].y }], sag: -30, width: 1.85 }));
+          }
+
+          s.push(`
+            <g class="net-item" onclick="${b.click}" data-net="NET_${b.id}" data-new="${isNewAt(hasIrq ? '13' : '4')}" data-step="${hasIrq ? '13' : '4'}" data-title="${esc(b.lbl)} — klickbar live!" data-desc="${esc(b.desc)}">
+              <rect x="${xL - 3.5}" y="${d3.e - 1}" width="${xR - xL + 7}" height="${d3.f - d3.e + 2}" rx="3.5" fill="#cbd5e1" stroke="#334155" stroke-width="1.3"/>
+              <circle cx="${bx}" cy="${bcy}" r="7.8" fill="${b.color}" stroke="#0f172a" stroke-width="1.2"/>
+              <circle cx="${bx - 2}" cy="${bcy - 2}" r="2" fill="#ffffff" fill-opacity="0.45"/>
+              <text x="${bx}" y="${d3.h + 4}" text-anchor="middle" fill="#334155" font-family="monospace" font-size="7.2" font-weight="700">${esc(b.id)}</text>
+            </g>
+          `);
+        });
+      }
+
+      // =======================================================================
+      // STEG 7–13: W65C22S VIA (DÄCK 3 KOL 6..25) & 74HC00 (DÄCK 2 KOL 44..50)
+      // =======================================================================
+      const viaC = 6;   // W65C22S på Däck 3: kolumn 6..25 (0,600" bred -> rad d & h)
+      const hc00C = 44; // 74HC00 på Däck 2: kolumn 44..50 (0,300" smal -> rad e & f!)
+      const sramC = 6;  // 62256 SRAM på Däck 2: kolumn 6..19 (0,600" bred -> rad d & h)
+      const eepC = 24;  // AT28C256 EEPROM på Däck 2: kolumn 24..37 (0,600" bred -> rad d & h)
+
+      if (step >= 7) {
+        // 1) W65C22S VIA på Däck 3 (0,600" bred DIP-40)
+        s.push(drawRealisticDIP(3, viaC, W65C22_BOT, W65C22_TOP_R2L, 'W65C22S', 'VIA', true, isNewAt('7'), '7',
+          '0,600" bred DIP-40 i d6..d25 och h6..h25 på Däck 3. OBS: VSS = pin 1 (h6), VDD = pin 20 (h25)!'));
+        s.push(drawWire(colX(viaC), d3.j, colX(viaC), d3.botGnd, '#1e293b', 'PWR_GND', isNewAt('7'), '7', 'VIA Pin 1 (VSS) → GND', 'j6 → GND.', { shortJumper: true }));
+        s.push(drawWire(colX(viaC + 19), d3.j, colX(viaC + 19), d3.bot5V, '#dc2626', 'PWR_5V', isNewAt('7'), '7', 'VIA Pin 20 (VDD) → +5V', 'j25 → +5V.', { shortJumper: true }));
+        s.push(drawCeramicCap104(colX(viaC + 18), d3.bot5V, colX(viaC + 19), d3.botGnd, 'C_VIA', isNewAt('7'), '7', '100 nF avkoppling vid W65C22S VDD (pin 20)'));
+
+        // 2) 74HC00 Quad NAND på Däck 2 (0,300" SMAL DIP-14 i e44..f50!)
+        s.push(drawRealisticDIP(2, hc00C, HC00_BOT, HC00_TOP_R2L, '74HC00', 'NAND', false, isNewAt('7'), '7',
+          '0,300" smal DIP-14 över mittskåran i e44..e50 och f44..f50 på Däck 2 (hälften så hög som SRAM/EEPROM!).'));
+        s.push(drawWire(colX(hc00C), d2.a, colX(hc00C), d2.top5V, '#dc2626', 'PWR_5V', isNewAt('7'), '7', '74HC00 Pin 14 (VCC) → +5V', 'a44 → +5V.', { shortJumper: true }));
+        s.push(drawWire(colX(hc00C + 6), d2.j, colX(hc00C + 6), d2.botGnd, '#1e293b', 'PWR_GND', isNewAt('7'), '7', '74HC00 Pin 7 (GND) → GND', 'j50 → GND.', { shortJumper: true }));
+        s.push(drawCeramicCap104(colX(hc00C), d2.top5V, colX(hc00C + 1), d2.topGnd, 'C_HC00', isNewAt('7'), '7', '100 nF avkoppling vid 74HC00'));
+
+        // VIA kontrollsignaler: PHI2 (pin 25 = col 21 top), RWB (pin 22 = col 24 top), RESB (pin 34 = col 12 top)
+        if (showCtrl) {
+          s.push(drawWire(colX(cpuC + 3), d1.b, colX(viaC + 15), d3.b, '#22c55e', 'NET_PHI2', isNewAt('7'), '7', 'PHI2 (CPU pin 37 → VIA pin 25)', 'Synkroniserar VIA med processorns klockpuls.', { sag: 18, width: 1.85 }));
+          s.push(drawWire(colX(cpuC + 6), d1.b, colX(viaC + 18), d3.b, '#10b981', 'NET_RW', isNewAt('7'), '7', 'RWB (CPU pin 34 → VIA pin 22)', 'Läs/skriv-signal till VIA.', { sag: 18, width: 1.85 }));
+          s.push(drawWire(colX(cpuC), d1.b, colX(viaC + 6), d3.b, '#eab308', 'NET_RESET', isNewAt('7'), '7', 'RESB (CPU pin 40 → VIA pin 34)', 'Nollställer VIA vid reset.', { sag: 18, width: 1.85 }));
+
+          if (!cleanMap) {
+            // Steg 7–10b: VIA CS1 (pin 24 = col 22) -> +5V; 74HC00 U4A+U4B avkodar $4000–$7FFF -> VIA /CS2 (pin 23 = col 23)
+            s.push(drawWire(colX(viaC + 16), d3.a, colX(viaC + 16), d3.top5V, '#dc2626', 'VIA_CS1', isNewAt('7'), '7', 'VIA CS1 (pin 24) → +5V', 'Hålls aktiv i Steg 7–10.', { shortJumper: true }));
+            s.push(drawWire(colX(cpuC + 15), d1.b, colX(hc00C), d2.g, '#d97706', 'NET_A15', isNewAt('7'), '7', 'CPU A15 → 74HC00 pin 1 & 2 (U4A)', 'Skapar NOT A15 på pin 3.', { width: 1.8 }));
+            s.push(drawWire(colX(hc00C), d2.h, colX(hc00C + 1), d2.h, '#d97706', 'NET_A15', isNewAt('7'), '7', 'Bygel 74HC00 pin 1–2', 'Inverterar A15.', { shortJumper: true, arc: -5 }));
+            s.push(drawWire(colX(hc00C + 2), d2.i, colX(hc00C + 3), d2.i, '#f97316', 'NOT_A15', isNewAt('7'), '7', 'NOT A15 (pin 3 → pin 4)', 'In i U4B.', { shortJumper: true, arc: -6 }));
+            s.push(drawWire(colX(cpuC + 16), d1.b, colX(hc00C + 4), d2.g, '#d97706', 'NET_A14', isNewAt('7'), '7', 'CPU A14 → 74HC00 pin 5 (U4B)', 'NAND(NOT A15, A14) ger LÅG vid $4000–$7FFF.', { width: 1.8 }));
+            s.push(drawWire(colX(hc00C + 5), d2.j, colX(viaC + 17), d3.a, '#eab308', 'VIA_CS2', isNewAt('7'), '7', '74HC00 pin 6 → VIA /CS2 (pin 23)', 'Aktiverar VIA på $4000–$7FFF!', { width: 2.0 }));
+          } else {
+            // Steg 11–13: VIA CS1 (pin 24) = CPU A15 direkt, VIA /CS2 (pin 23) = CPU A14 direkt ($8000–$BFFF, 0 grindar!)
+            s.push(drawWire(colX(cpuC + 15), d1.b, colX(viaC + 16), d3.a, '#eab308', 'NET_A15', isNewAt('11'), '11', 'CPU A15 → VIA CS1 (pin 24 direkt!)', 'VIA flyttad till $8000–$BFFF utan en enda logikgrind!', { width: 1.9 }));
+            s.push(drawWire(colX(cpuC + 16), d1.b, colX(viaC + 17), d3.a, '#f59e0b', 'NET_A14', isNewAt('11'), '11', 'CPU A14 → VIA /CS2 (pin 23 direkt!)', 'Aktiv när A15=1 och A14=0 ($8000–$BFFF).', { width: 1.9 }));
+          }
+        }
+
+        // VIA RS0..RS3 (pin 38..35 = col 8..11 top) <- A0..A3 & VIA D0..D7 (pin 33..26 = col 13..20 top) <- D0..D7
+        if (showAddr) {
+          for (let r = 0; r < 4; r++) {
+            s.push(drawWire(colX(cpuC + 8 + r), d1.i, colX(viaC + 2 + r), d3.c, '#f59e0b', `NET_A${r}`, isNewAt('7'), '7',
+              `A${r} → VIA RS${r} (pin ${38 - r})`, `Väljer ett av VIA:ns 16 register.`, { width: 1.55, sag: 12 }));
+          }
+        }
+        if (showData) {
+          for (let bit = 0; bit < 8; bit++) {
+            s.push(drawWire(colX(cpuC + 7 + bit), d1.c, colX(viaC + 7 + bit), d3.c, '#3b82f6', `NET_D${bit}`, isNewAt('7'), '7',
+              `D${bit} (CPU ↔ VIA pin ${33 - bit})`, `Delad 8-bitars databuss till VIA.`, { width: 1.6, sag: 15 }));
+          }
+        }
+        addLog('7', isNewAt('7'), 'W65C22S VIA + 74HC00', 'Däck 3 d6..h25 (VIA), Däck 2 e44..f50 (74HC00)', 'VIA PB0–PB7 & PA0/PA2 styr nu LCD:n i 8-bit!', 'Lägg märke till 0,300" 74HC00 vs 0,600" VIA!');
+      }
+
+      // =======================================================================
+      // STEG 9–13: 62256 SRAM (0,600" DIP-28 PÅ DÄCK 2 KOLUMN 6..19)
+      // =======================================================================
+      if (step >= 9) {
+        s.push(drawRealisticDIP(2, sramC, JEDEC28_BOT, JEDEC28_TOP_R2L, '62256', cleanMap ? '32KB SRAM' : '16KB SRAM', true, isNewAt('9'), '9',
+          '0,600" bred DIP-28 i d6..d19 och h6..h19 på Däck 2. Håller Zero Page ($0000), Stack ($0100) och variabler!'));
+        s.push(drawWire(colX(sramC), d2.a, colX(sramC), d2.top5V, '#dc2626', 'PWR_5V', isNewAt('9'), '9', '62256 Pin 28 (VCC) → +5V', 'a6 → +5V.', { shortJumper: true }));
+        s.push(drawWire(colX(sramC + 13), d2.j, colX(sramC + 13), d2.botGnd, '#1e293b', 'PWR_GND', isNewAt('9'), '9', '62256 Pin 14 (VSS) → GND', 'j19 → GND.', { shortJumper: true }));
+        s.push(drawWire(colX(sramC + 6), d2.a, colX(sramC + 6), d2.topGnd, '#1e293b', 'PWR_GND', isNewAt('9'), '9', '62256 Pin 22 (/OE) → GND', 'Output Enable alltid LÅG.', { shortJumper: true }));
+        s.push(drawCeramicCap104(colX(sramC), d2.top5V, colX(sramC + 1), d2.topGnd, 'C_SRAM', isNewAt('9'), '9', '100 nF avkoppling vid 62256 VCC'));
+
+        if (showCtrl) {
+          if (!cleanMap) {
+            // Steg 9–10b: /CE från 74HC00 U4D pin 11 (col 47 top), /WE direkt från CPU RWB
+            s.push(drawWire(colX(hc00C + 3), d2.b, colX(sramC + 8), d2.b, '#22c55e', 'SRAM_CE', isNewAt('9'), '9', '74HC00 U4D pin 11 → SRAM /CE (pin 20)', 'Aktiverar SRAM vid $0000–$3FFF.', { shortJumper: true, arc: 14, width: 1.9 }));
+            s.push(drawWire(colX(cpuC + 6), d1.c, colX(sramC + 1), d2.b, '#10b981', 'NET_RW', isNewAt('9'), '9', 'CPU RWB → SRAM /WE (pin 27)', 'Skrivsignal vid 500 Hz.', { width: 1.85 }));
+          } else {
+            // Steg 11–13: /CE = CPU A15 direkt, A14 (pin 1) = CPU A14, och /WE = PHI2-synkad via 74HC00 U4B+U4C (pin 8 = col 50 top)!
+            s.push(drawWire(colX(cpuC + 15), d1.c, colX(sramC + 8), d2.b, '#22c55e', 'NET_A15', isNewAt('11'), '11', 'CPU A15 → SRAM /CE (pin 20 direkt!)', 'SRAM aktivt i hela nedre 32 KB ($0000–$7FFF)!', { width: 1.95 }));
+            s.push(drawWire(colX(cpuC + 16), d1.c, colX(sramC), d2.i, '#f59e0b', 'NET_A14', isNewAt('11'), '11', 'CPU A14 → SRAM A14 (pin 1 — NY!)', 'Öppnar den övre halvan av 62256 så alla 32 KB kan användas!', { width: 1.9 }));
+            // PHI2-synkad /WE från 74HC00 pin 8 (col 50 top) -> SRAM pin 27 (col 7 top)
+            s.push(drawWire(colX(cpuC + 6), d1.c, colX(hc00C + 3), d2.g, '#10b981', 'NET_RW', isNewAt('11'), '11', 'CPU RWB → 74HC00 U4B (pin 4,5)', 'Inverteras och grindas med PHI2 i U4C.', { width: 1.75 }));
+            s.push(drawWire(colX(cpuC + 3), d1.c, colX(hc00C + 4), d2.c, '#22c55e', 'NET_PHI2', isNewAt('11'), '11', 'PHI2 → 74HC00 U4C (pin 10)', 'Tillåter endast SRAM-skrivning när PHI2 är HÖG!', { width: 1.75 }));
+            s.push(drawWire(colX(hc00C + 6), d2.b, colX(sramC + 1), d2.b, '#16a34a', 'SRAM_WE_SYNC', isNewAt('11'), '11', 'PHI2-synkroniserad /WE (74HC00 pin 8 → SRAM pin 27)', 'Eliminerar falska skrivningar under adressomslag vid 1 MHz!', { shortJumper: true, arc: 16, width: 2.1 }));
+          }
+        }
+
+        // Busskedja CPU -> SRAM (A0..A13 & D0..D7)
+        if (showAddr) {
+          [[0,9,'bot'],[1,8,'bot'],[2,7,'bot'],[3,6,'bot'],[4,5,'bot'],[5,4,'bot'],[6,3,'bot'],[7,2,'bot']].forEach(([bit, off]) => {
+            s.push(drawWire(colX(cpuC + 8 + bit), d1.i, colX(sramC + off), d2.i, '#f59e0b', `NET_A${bit}`, isNewAt('9'), '9', `A${bit} (CPU → SRAM)`, `Adressbit ${bit}.`, { width: 1.45, sag: 10 }));
+          });
+        }
+        if (showData) {
+          [[0,10,'bot'],[1,11,'bot'],[2,12,'bot'],[3,13,'top'],[4,12,'top'],[5,11,'top'],[6,10,'top'],[7,9,'top']].forEach(([bit, off, side]) => {
+            s.push(drawWire(colX(cpuC + 7 + bit), d1.b, colX(sramC + off), side === 'bot' ? d2.i : d2.c, '#2563eb', `NET_D${bit}`, isNewAt('9'), '9', `D${bit} (CPU ↔ SRAM)`, `Databit ${bit}.`, { width: 1.5, sag: 12 }));
+          });
+        }
+        addLog('9', isNewAt('9'), '62256 SRAM (0,600" DIP-28)', 'Däck 2 d6..d19 & h6..h19', cleanMap ? '32 KB ($0000–$7FFF) + PHI2-synkad /WE' : '16 KB ($0000–$3FFF)', 'Äkta statiskt RAM');
+      }
+
+      // =======================================================================
+      // STEG 10B–13: AT28C256 EEPROM PÅ SYSTEMBUSSEN (DÄCK 2 KOLUMN 24..37)
+      // =======================================================================
+      if (hasEeprom) {
+        s.push(drawRealisticDIP(2, eepC, JEDEC28_BOT, JEDEC28_TOP_R2L, 'AT28C256', cleanMap ? '$C000 ROM' : '$8000 ROM', true, isNewAt('10b'), '10b',
+          '0,600" bred DIP-28 i d24..d37 och h24..h37 på Däck 2. Levererar maskinkod samt RESET- och IRQ-vektorerna!'));
+        s.push(drawWire(colX(eepC), d2.a, colX(eepC), d2.top5V, '#dc2626', 'PWR_5V', isNewAt('10b'), '10b', 'AT28C256 Pin 28 (VCC) → +5V', 'a24 → +5V.', { shortJumper: true }));
+        s.push(drawWire(colX(eepC + 1), d2.a, colX(eepC + 1), d2.top5V, '#dc2626', 'PWR_5V', isNewAt('10b'), '10b', 'AT28C256 Pin 27 (/WE) → +5V', 'Låser EEPROM i skrivskyddat ROM-läge i datorn!', { shortJumper: true }));
+        s.push(drawWire(colX(eepC + 6), d2.a, colX(eepC + 6), d2.topGnd, '#1e293b', 'PWR_GND', isNewAt('10b'), '10b', 'AT28C256 Pin 22 (/OE) → GND', 'Alltid läsläge.', { shortJumper: true }));
+        s.push(drawWire(colX(eepC + 13), d2.j, colX(eepC + 13), d2.botGnd, '#1e293b', 'PWR_GND', isNewAt('10b'), '10b', 'AT28C256 Pin 14 (VSS) → GND', 'j37 → GND.', { shortJumper: true }));
+        s.push(drawCeramicCap104(colX(eepC + 2), d2.top5V, colX(eepC + 3), d2.topGnd, 'C_EEP', isNewAt('10b'), '10b', '100 nF avkoppling vid AT28C256 VCC'));
+
+        if (showCtrl) {
+          // 74HC00 U4A pin 3 (col 46 bot) -> EEPROM /CE (pin 20 = col 32 top)!
+          // I Steg 10b är U4A pin 3 = NOT A15 ($8000–$FFFF); i Steg 11–13 är U4A pin 3 = NAND(A15, A14) ($C000–$FFFF)!
+          if (cleanMap) {
+            s.push(drawWire(colX(cpuC + 15), d1.b, colX(hc00C), d2.g, '#d97706', 'NET_A15', isNewAt('11'), '11', 'CPU A15 → 74HC00 pin 1 (U4A)', 'NAND(A15, A14) för EEPROM /CE.', { width: 1.8 }));
+            s.push(drawWire(colX(cpuC + 16), d1.b, colX(hc00C + 1), d2.g, '#f59e0b', 'NET_A14', isNewAt('11'), '11', 'CPU A14 → 74HC00 pin 2 (U4A)', 'NAND(A15, A14) går LÅG vid $C000–$FFFF.', { width: 1.8 }));
+            s.push(drawWire(colX(sramC), d2.j, colX(eepC), d2.j, '#f59e0b', 'NET_A14', isNewAt('11'), '11', 'A14 → EEPROM pin 1 (övre 16 KB)', 'Väljer övre halvan av AT28C256 ($C000–$FFFF).', { shortJumper: true, arc: -10, width: 1.8 }));
+          }
+          s.push(drawWire(colX(hc00C + 2), d2.h, colX(eepC + 8), d2.b, '#a855f7', 'EEP_CE', isNewAt(cleanMap ? '11' : '10b'), cleanMap ? '11' : '10b',
+            `74HC00 pin 3 → EEPROM /CE (pin 20, ${cleanMap ? '$C000–$FFFF' : '$8000–$FFFF'})`,
+            'Återanvänder samma 74HC00-krets — ingen andra 74HC00 behövs!', { shortJumper: true, arc: 14, width: 2.0 }));
+        }
+
+        // Kedjade korta bussbyglar SRAM -> EEPROM på Däck 2!
+        if (showAddr) {
+          for (let off = 1; off <= 9; off++) {
+            s.push(drawWire(colX(sramC + off), d2.j, colX(eepC + off), d2.j, '#f59e0b', `NET_EEP_A_${off}`, isNewAt('10b'), '10b', 'Adressbygel SRAM → EEPROM', 'Kedjad adressledning på Däck 2.', { shortJumper: true, arc: -9 - (off % 3) * 2, width: 1.45 }));
+          }
+        }
+        if (showData) {
+          [[0,10,'bot'],[1,11,'bot'],[2,12,'bot'],[3,13,'top'],[4,12,'top'],[5,11,'top'],[6,10,'top'],[7,9,'top']].forEach(([bit, off, side]) => {
+            const ry = side === 'bot' ? d2.j : d2.b;
+            s.push(drawWire(colX(sramC + off), ry, colX(eepC + off), ry, '#3b82f6', `NET_D${bit}`, isNewAt('10b'), '10b', `D${bit} bygel SRAM ↔ EEPROM`, 'Kedjad dataledning på Däck 2.', { shortJumper: true, arc: side === 'bot' ? -12 : 12, width: 1.55 }));
+          });
+        }
+        addLog('10b', isNewAt('10b'), 'AT28C256 EEPROM på Däck 2', 'Däck 2 d24..d37 & h24..h37', cleanMap ? '$C000–$FFFF (NAND A15,A14)' : '$8000–$FFFF (NOT A15 pin 3)', 'Äkta icke-flyktigt ROM!');
+      }
+
+      // =======================================================================
+      // STEG 5–13: TRIMPOT + LCD 16×2 PÅ DÄCK 3 (KOLUMN 45..60)
+      // =======================================================================
+      if (step >= 5) {
+        const potC = 40, lcdC = 45;
+        // 10 kΩ trimpot i kolumn 40..42
+        s.push(drawWire(colX(potC), d3.a, colX(potC), d3.top5V, '#dc2626', 'PWR_5V', isNewAt('5'), '5', 'Trimpot ben 1 → +5V', 'a40 → +5V.', { shortJumper: true }));
+        s.push(drawWire(colX(potC + 2), d3.a, colX(potC + 2), d3.topGnd, '#1e293b', 'PWR_GND', isNewAt('5'), '5', 'Trimpot ben 3 → GND', 'a42 → GND.', { shortJumper: true }));
+        s.push(drawWire(colX(potC + 1), d3.d, colX(lcdC + 2), d3.d, '#f97316', 'LCD_VO', isNewAt('5'), '5', 'Kontrast VO (d41 → d47 LCD pin 3)', 'Styr LCD-kontrasten.', { shortJumper: true, arc: -8 }));
+        s.push(`
+          <g class="net-item" data-net="LCD_VO" data-new="${isNewAt('5')}" data-step="5" data-title="10 kΩ Trimpotentiometer (VO kontrast)" data-desc="Vrid tills texten framträder skarpt på LCD 16×2.">
+            <rect x="${colX(potC) - 4}" y="${d3.b - 3}" width="${2 * P + 8}" height="23" rx="3" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="1.2"/>
+            <circle cx="${colX(potC + 1)}" cy="${d3.b + 8.5}" r="6.8" fill="#e2e8f0" stroke="#475569" stroke-width="0.9"/>
+            <line x1="${colX(potC + 1) - 4}" y1="${d3.b + 6.5}" x2="${colX(potC + 1) + 4}" y2="${d3.b + 10.5}" stroke="#334155" stroke-width="1.6"/>
+          </g>
+        `);
+
+        // LCD ström & belysning (kol 45..60)
+        s.push(drawWire(colX(lcdC), d3.a, colX(lcdC), d3.topGnd, '#1e293b', 'PWR_GND', isNewAt('5'), '5', 'LCD Pin 1 (VSS) → GND', 'a45 → GND.', { shortJumper: true }));
+        s.push(drawWire(colX(lcdC + 1), d3.a, colX(lcdC + 1), d3.top5V, '#dc2626', 'PWR_5V', isNewAt('5'), '5', 'LCD Pin 2 (VDD) → +5V', 'a46 → +5V.', { shortJumper: true }));
+        s.push(drawWire(colX(lcdC + 4), d3.a, colX(lcdC + 4), d3.topGnd, '#1e293b', 'PWR_GND', isNewAt('5'), '5', 'LCD Pin 5 (R/W) → GND', 'a49 → GND.', { shortJumper: true }));
+        s.push(drawRealisticResistor(colX(lcdC + 14), d3.a, colX(lcdC + 14), d3.top5V, BANDS_220, 'LCD_BL', isNewAt('5'), '5', '220 Ω LCD-belysning (a59 → +5V)', 'Strömbegränsning för bakgrunds-LED.'));
+        s.push(drawWire(colX(lcdC + 15), d3.a, colX(lcdC + 15), d3.topGnd, '#1e293b', 'PWR_GND', isNewAt('5'), '5', 'LCD Pin 16 (K−) → GND', 'a60 → GND.', { shortJumper: true }));
+
+        if (showCtrl) {
+          if (step <= 6) {
+            // Steg 5–6: 4-bitars koppling till Arduino D5, D6, D10..D7
+            [
+              [3, 'D5', '#14b8a6', 'LCD RS → Arduino D5'],
+              [5, 'D6', '#10b981', 'LCD E → Arduino D6'],
+              [10, 'D10', '#06b6d4', 'LCD DB4 → Arduino D10 (omvänd!)'],
+              [11, 'D9', '#0ea5e9', 'LCD DB5 → Arduino D9'],
+              [12, 'D8', '#38bdf8', 'LCD DB6 → Arduino D8'],
+              [13, 'D7', '#60a5fa', 'LCD DB7 → Arduino D7']
+            ].forEach(([off, ap, col, nm], idx) => {
+              const sk = socks[ap];
+              s.push(drawWire(colX(lcdC + off), d3.b, sk.x, sk.y, col, `LCD_${ap}`, isNewAt('5'), '5', nm, '4-bitars LCD-styrning från Arduino.',
+                { ardPlug: 'right', waypoints: [{ x: colX(lcdC + off), y: 668 + idx * 3 }, { x: GEOM.ardX + GEOM.ardW + 8 + idx * 4, y: 668 + idx * 3 }, { x: GEOM.ardX + GEOM.ardW + 8 + idx * 4, y: sk.y }], sag: -25, width: 1.85 }));
+            });
+          } else {
+            // Steg 7–13: 8-bitars koppling direkt från W65C22S VIA (PA0->RS, PA2->E, PB0..PB7->DB0..DB7) på samma Däck 3!
+            s.push(drawWire(colX(viaC + 1), d3.i, colX(lcdC + 3), d3.b, '#14b8a6', 'VIA_LCD_RS', isNewAt('7'), '7', 'VIA PA0 (pin 2) → LCD RS (pin 4)', '6502 styr RS direkt via VIA PORTA bit 0!', { shortJumper: true, arc: 22, width: 1.9 }));
+            s.push(drawWire(colX(viaC + 3), d3.i, colX(lcdC + 5), d3.b, '#10b981', 'VIA_LCD_E', isNewAt('7'), '7', 'VIA PA2 (pin 4) → LCD E (pin 6)', 'Fallande flank på PA2 klockar in byten i LCD:n!', { shortJumper: true, arc: 26, width: 1.9 }));
+            for (let b = 0; b < 8; b++) {
+              s.push(drawWire(colX(viaC + 9 + b), d3.i, colX(lcdC + 6 + b), d3.c, '#0ea5e9', `VIA_PB${b}`, isNewAt('7'), '7',
+                `VIA PB${b} (pin ${10 + b}) → LCD DB${b} (pin ${7 + b})`, '8-bitars parallell tecken/kommandobuss direkt från VIA PORTB.', { shortJumper: true, arc: -16 - b * 1.8, width: 1.65 }));
+            }
+          }
+        }
+
+        // LCD 16×2 modul nedstucken i e45..e60 på Däck 3 med live-skärm för alla steg!
+        const lx = colX(lcdC) - 10, ly = d3.e - 5, lw = 15 * P + 20, lh = 114;
+        let l1 = '', l2 = '';
+        if (step === 5) { l1 = `A:$${hex4(sim.addr)}`; l2 = `D:$${hex2(sim.data)}   NOP`; }
+        else if (step === 6) { l1 = `A:$${hex4(sim.addr)} ${sim.rw ? 'R' : 'W!'}`; l2 = `D:$${hex2(sim.data)} [$0200=${hex2(sim.ram0200)}]`; }
+        else if (step === 9) { l1 = 'Fib:'; l2 = `${FIB_SEQ[sim.fibIdx]}`; }
+        else if (step === 12) { l1 = '6502 FRISTAENDE'; l2 = '1 MHz KRISTALL'; }
+        else if (step === 13) { l1 = `1 MHz IRQ-DATOR${SPINNER_CHARS[sim.spinnerIdx]}`; l2 = `Tryck: ${sim.irqClicks}`; }
+        else { l1 = '= 6502 VIA LCD ='.slice(0, sim.lcdCharIdx); l2 = 'Hello, W65C02S!'.slice(0, sim.lcdCharIdx); }
+        l1 = l1.padEnd(16, ' ').slice(0, 16);
+        l2 = l2.padEnd(16, ' ').slice(0, 16);
+
+        s.push(`<g class="net-item" data-net="LCD_MOD" data-new="${isNewAt('5')}" data-step="5" data-title="LCD 16×2 (HD44780 i e45–e60 på Däck 3)" data-desc="${step <= 6 ? 'Styrs i 4-bitarsläge av Arduino.' : 'Styrs i 8-bitarsläge direkt av W65C02S via W65C22S VIA!'}">`);
+        s.push(`<rect x="${lx + 3}" y="${ly + 4}" width="${lw}" height="${lh}" rx="5" fill="#020617" fill-opacity="0.42"/>`);
+        s.push(`<rect x="${lx}" y="${ly}" width="${lw}" height="${lh}" rx="5" fill="#14532d" stroke="#166534" stroke-width="1.5"/>`);
+        LCD_SIL.forEach((nm, i) => {
+          const px = colX(lcdC + i);
+          s.push(`<circle cx="${px}" cy="${d3.e}" r="3.0" fill="#eab308" stroke="#713f12" stroke-width="0.8"/><circle cx="${px}" cy="${d3.e}" r="1.3" fill="#1e293b"/>`);
+          s.push(`<text x="${px}" y="${d3.e + 10}" text-anchor="middle" fill="#bbf7d0" font-family="monospace" font-size="4.8" font-weight="700">${esc(nm)}</text>`);
+        });
+        const gx = lx + 14, gy = ly + 31, gw = lw - 28, gh = 62;
+        s.push(`<rect x="${lx + 8}" y="${ly + 23}" width="${lw - 16}" height="78" rx="4" fill="#18181b" stroke="#3f3f46" stroke-width="1.2"/>`);
+        s.push(`<rect x="${gx}" y="${gy}" width="${gw}" height="${gh}" rx="3" fill="#a3e635" stroke="#4d7c0f" stroke-width="1.3"/>`);
+        const cw = (gw - 10) / 16;
+        for (let r = 0; r < 2; r++) {
+          const cy = gy + 7 + r * 25;
+          const txt = r === 0 ? l1 : l2;
+          for (let c = 0; c < 16; c++) {
+            const cx = gx + 5 + c * cw;
+            s.push(`<rect x="${(cx + 0.5).toFixed(1)}" y="${cy}" width="${(cw - 1).toFixed(1)}" height="20" rx="1" fill="#84cc16" fill-opacity="0.55"/>`);
+            if (txt[c] && txt[c] !== ' ') {
+              s.push(`<text x="${(cx + cw / 2).toFixed(1)}" y="${cy + 14.5}" text-anchor="middle" fill="#1a2e05" font-family="'JetBrains Mono', monospace" font-size="10.2" font-weight="700">${esc(txt[c])}</text>`);
+            }
+          }
+        }
+        s.push(`</g>`);
+      }
+
+      // =======================================================================
+      // STEG 13: KNAPPAR + 2× 10 kΩ TILL VIA CA1/PA7 & /IRQ TILL CPU PIN 4!
+      // =======================================================================
+      if (hasIrq) {
+        // 10 kΩ pull-up på BTN1 (col 31) & BTN2 (col 37), BTN1 -> VIA CA1 (pin 40 = col 6 top), BTN2 -> VIA PA7 (pin 9 = col 14 bot)
+        s.push(drawRealisticResistor(colX(31), d3.a, colX(31), d3.top5V, BANDS_10K, 'NET_BTN1', true, '13', '10 kΩ pull-up för BTN1 (CA1)', 'Håller CA1 HÖG tills knappen trycks ned (fallande flank).'));
+        s.push(drawRealisticResistor(colX(37), d3.a, colX(37), d3.top5V, BANDS_10K, 'NET_BTN2', true, '13', '10 kΩ pull-up för BTN2 (PA7)', 'Håller PA7 HÖG i vila.'));
+        s.push(drawWire(colX(31), d3.b, colX(viaC), d3.a, '#e11d48', 'NET_BTN1', true, '13', 'BTN1 → VIA CA1 (pin 40 a6)', 'Fallande flank på CA1 triggar VIA att dra /IRQ LÅG!', { shortJumper: true, arc: 18, width: 2.1 }));
+        s.push(drawWire(colX(37), d3.i, colX(viaC + 8), d3.j, '#0284c7', 'NET_BTN2', true, '13', 'BTN2 → VIA PA7 (pin 9 j14)', 'Avläses i huvudloopen (nollställer räknaren).', { shortJumper: true, arc: -16, width: 2.0 }));
+        // Hårdvaruavbrottslinjen: VIA IRQB (pin 21 = col 25 top) -> W65C02S IRQB (pin 4 = col 29 bot)!
+        s.push(drawWire(colX(viaC + 19), d3.a, colX(cpuC + 3), d1.i, '#e11d48', 'NET_IRQ', true, '13',
+          'HÅRDVARUAVBROTT /IRQ (VIA pin 21 a25 → W65C02S pin 4 i29)',
+          'Open-drain avbrottslinje (använder R2 10 kΩ pull-up på CPU pin 4 från Steg 1)! CPU hoppar via $FFFE till irq_handler och återvänder med RTI!',
+          { width: 2.5, sag: -20 }));
+        addLog('13', true, 'Knappar & /IRQ (VIA → CPU)', 'BTN1→a6(CA1), BTN2→j14(PA7), VIA a25(/IRQ)', 'W65C02S i29 (IRQB pin 4 + R2 10kΩ)', 'Klicka på BTN1/BTN2 på Däck 3 för att provköra!');
+      }
+
+      // Kompakt färgkodningsrad längst ner
+      s.push(`
+        <g transform="translate(48, 994)">
+          <circle cx="5" cy="0" r="4" fill="#dc2626"/><text x="14" y="3.5" fill="#cbd5e1" font-family="Inter, sans-serif" font-size="10" font-weight="600">+5V</text>
+          <circle cx="62" cy="0" r="4" fill="#1d4ed8"/><text x="71" y="3.5" fill="#cbd5e1" font-family="Inter, sans-serif" font-size="10" font-weight="600">GND</text>
+          <circle cx="122" cy="0" r="4" fill="#22c55e"/><text x="131" y="3.5" fill="#cbd5e1" font-family="Inter, sans-serif" font-size="10" font-weight="600">PHI2 / RWB / RESB</text>
+          <circle cx="258" cy="0" r="4" fill="#f59e0b"/><text x="267" y="3.5" fill="#cbd5e1" font-family="Inter, sans-serif" font-size="10" font-weight="600">Adress A0–A15</text>
+          <circle cx="378" cy="0" r="4" fill="#2563eb"/><text x="387" y="3.5" fill="#cbd5e1" font-family="Inter, sans-serif" font-size="10" font-weight="600">Data D0–D7</text>
+          <circle cx="482" cy="0" r="4" fill="#0ea5e9"/><text x="491" y="3.5" fill="#cbd5e1" font-family="Inter, sans-serif" font-size="10" font-weight="600">VIA ↔ LCD</text>
+          <circle cx="578" cy="0" r="4" fill="#e11d48"/><text x="587" y="3.5" fill="#cbd5e1" font-family="Inter, sans-serif" font-size="10" font-weight="600">/IRQ Avbrott</text>
+          <text x="1296" y="3.5" text-anchor="end" fill="#64748b" font-family="monospace" font-size="9.5">1:1 skala (2,54 mm = 12,2 px) · ${esc(cfg.file)}.svg</text>
+        </g>
+      `);
+
+      s.push(`</svg>`);
+      return { svg: s.join('\n'), wiringRows };
+    }
+
+    // =========================================================================
+    // 6. UI-INTERAKTION, STEGVÄXLING, HOVER-RÖNTGEN & EXPORT
+    // =========================================================================
+    function initStepButtons() {
+      const wrap = document.getElementById('step-buttons');
+      wrap.innerHTML = STEP_KEYS.map(k => `
+        <button id="step-btn-${k}" onclick="selectStep('${k}')" class="px-2.5 py-1 rounded-lg text-[11.5px] font-semibold transition">
+          ${esc(STEP_CONFIG[k].short)}
+        </button>
+      `).join('');
+    }
+
+    function selectStep(k) {
+      uiState.stepKey = String(k);
+      resetSimForStep(uiState.stepKey);
+      renderBoard();
+    }
+
+    function stepDelta(dir) {
+      const idx = STEP_KEYS.indexOf(uiState.stepKey);
+      const next = STEP_KEYS[(idx + dir + STEP_KEYS.length) % STEP_KEYS.length];
+      selectStep(next);
+    }
+
+    function setWireStyle(style) {
+      uiState.wireStyle = style;
+      document.getElementById('style-curved').className = style === 'curved'
+        ? 'px-2 py-0.5 rounded font-semibold bg-emerald-600 text-white transition'
+        : 'px-2 py-0.5 rounded font-medium text-slate-300 hover:text-white transition';
+      document.getElementById('style-flat').className = style === 'flat'
+        ? 'px-2 py-0.5 rounded font-semibold bg-emerald-600 text-white transition'
+        : 'px-2 py-0.5 rounded font-medium text-slate-300 hover:text-white transition';
+      renderBoard();
+    }
+
+    function toggleNewOnly(val) {
+      uiState.onlyNew = val;
+      const svgEl = document.getElementById('realistic-bb-svg');
+      if (svgEl) svgEl.classList.toggle('only-new-step', val);
+    }
+
+    function toggleXray(val) {
+      uiState.xray = val;
+      const svgEl = document.getElementById('realistic-bb-svg');
+      if (svgEl) svgEl.classList.toggle('show-xray', val);
+    }
+
+    function renderBoard() {
+      STEP_KEYS.forEach(k => {
+        const b = document.getElementById(`step-btn-${k}`);
+        if (!b) return;
+        b.className = (k === uiState.stepKey)
+          ? 'px-2.5 py-1 rounded-lg text-[11.5px] font-semibold bg-emerald-600 text-white shadow transition'
+          : 'px-2.5 py-1 rounded-lg text-[11.5px] font-medium text-slate-300 hover:bg-slate-700 transition';
+      });
+
+      const { svg, wiringRows } = buildFullBreadboardSVG(uiState.stepKey);
+      document.getElementById('board-mount').innerHTML = svg;
+
+      const svgEl = document.getElementById('realistic-bb-svg');
+      if (uiState.onlyNew) svgEl.classList.add('only-new-step');
+      if (uiState.xray) svgEl.classList.add('show-xray');
+
+      document.getElementById('table-summary-title').textContent =
+        `Exakt hål-för-hål-översikt för ${STEP_CONFIG[uiState.stepKey].short} (rad & kolumn på BB830)`;
+      document.getElementById('wiring-table-body').innerHTML = wiringRows.map(r => `
+        <tr class="${r.isNew ? 'bg-emerald-500/10 text-emerald-200' : 'text-slate-300'}">
+          <td class="py-1.5 pr-4 font-bold">${r.isNew ? `Steg ${esc(r.st)} (NY)` : `Steg ${esc(r.st)}`}</td>
+          <td class="py-1.5 pr-4 font-semibold">${esc(r.sig)}</td>
+          <td class="py-1.5 pr-4 text-amber-300">${esc(r.fromHole)}</td>
+          <td class="py-1.5 pr-4 text-sky-300">${esc(r.toDest)}</td>
+          <td class="py-1.5 font-sans text-slate-400">${esc(r.note)}</td>
+        </tr>
+      `).join('');
+
+      const inspector = document.getElementById('inspector-bar');
+      svgEl.querySelectorAll('.net-item').forEach(item => {
+        item.addEventListener('mouseenter', () => {
+          const net = item.getAttribute('data-net');
+          const title = item.getAttribute('data-title');
+          const desc = item.getAttribute('data-desc');
+          const stepAdded = item.getAttribute('data-step');
+          const strips = (item.getAttribute('data-strips') || '').split(',').filter(Boolean);
+
+          svgEl.classList.add('net-hover-active');
+          svgEl.querySelectorAll(`.net-item[data-net="${net}"]`).forEach(el => el.classList.add('net-highlighted'));
+          strips.forEach(sid => document.getElementById(sid)?.classList.add('strip-active'));
+
+          inspector.innerHTML = `
+            <span class="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 mono font-semibold shrink-0">Steg ${esc(stepAdded)}</span>
+            <span class="text-white font-semibold">${esc(title)}</span>
+            <span class="text-slate-400 hidden xl:inline">— ${esc(desc)}</span>
+          `;
+        });
+
+        item.addEventListener('mouseleave', () => {
+          svgEl.classList.remove('net-hover-active');
+          svgEl.querySelectorAll('.net-highlighted').forEach(el => el.classList.remove('net-highlighted'));
+          svgEl.querySelectorAll('.strip-active').forEach(el => el.classList.remove('strip-active'));
+          inspector.innerHTML = `
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+            <span class="text-slate-300">
+              <strong>Hovra över valfri krets, pinne, kabel eller motstånd</strong> för att inspektera hålkoordinat och signal (eller klicka på knapparna på däcket!).
+            </span>
+          `;
+        });
+      });
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      clearTimeout(window._bbToast);
+      window._bbToast = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, 2500);
+    }
+
+    function downloadCurrentSVG() {
+      const cfg = STEP_CONFIG[uiState.stepKey];
+      const { svg } = buildFullBreadboardSVG(uiState.stepKey);
+      const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${cfg.file}.svg`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`Laddade ner ${cfg.file}.svg!`);
+    }
+
+    function downloadCurrentPNG() {
+      const cfg = STEP_CONFIG[uiState.stepKey];
+      const { svg } = buildFullBreadboardSVG(uiState.stepKey);
+      const svgEl = document.getElementById('realistic-bb-svg');
+      const vb = svgEl.viewBox.baseVal;
+      const scale = 2;
+      const w = vb.width * scale, h = vb.height * scale;
+      const img = new Image();
+      const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        canvas.toBlob(pngBlob => {
+          const pngUrl = URL.createObjectURL(pngBlob);
+          const a = document.createElement('a');
+          a.href = pngUrl;
+          a.download = `${cfg.file}.png`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(pngUrl);
+          showToast(`Laddade ner högupplöst ${cfg.file}.png (2x)!`);
+        }, 'image/png');
+      };
+      img.src = url;
+    }
+
+    const queryStep = new URLSearchParams(window.location.search).get('steg');
+    const initialStep = STEP_CONFIG[queryStep] ? queryStep : '7';
+    initStepButtons();
+    selectStep(initialStep);
+  </script>
+</body>
+</html>

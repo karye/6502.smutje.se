@@ -1,5 +1,7 @@
 # LCD-display
 
+<p><a class="md-button" href="assets/simulator/simulator.html?steg=5" target="_blank" rel="noopener">Öppna Steg 5 i simulatorn (ny flik)</a></p>
+
 Dags att koppla in en LCD-display (16×2 tecken) som visar vad CPU:n gör direkt på kopplingsdäcket. 
 
 ## Mål

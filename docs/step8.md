@@ -1,5 +1,7 @@
 # Assembler-kodning med ca65
 
+<p><a class="md-button" href="assets/simulator/simulator.html?steg=8" target="_blank" rel="noopener">Öppna Steg 8 i simulatorn (ny flik)</a></p>
+
 Att skriva **6502**-kod i hex-bytes fungerar, men det är supersegt. Nu skriver jag i assembler.
 
 ## Mål

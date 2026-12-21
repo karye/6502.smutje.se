@@ -1,5 +1,7 @@
 # Adressbuss och reset
 
+<p><a class="md-button" href="assets/simulator/simulator.html?steg=2" target="_blank" rel="noopener">Öppna Steg 2 i simulatorn (ny flik)</a></p>
+
 Första gången jag såg en **6502** leta upp sin egen startadress i seriemonitorn var ögonblicket då allt föll på plats.
 
 ## Mål

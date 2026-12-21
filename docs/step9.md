@@ -1,5 +1,7 @@
 # Riktigt RAM-minne
 
+<p><a class="md-button" href="assets/simulator/simulator.html?steg=9" target="_blank" rel="noopener">Öppna Steg 9 i simulatorn (ny flik)</a></p>
+
 En riktig dator har riktigt minne. I steg 9 kopplar jag in ett SRAM-chip på 32 KB.
 
 ## Mål

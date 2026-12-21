@@ -1,5 +1,7 @@
 # Städad adressrymd
 
+<p><a class="md-button" href="assets/simulator/simulator.html?steg=11" target="_blank" rel="noopener">Öppna Steg 11 i simulatorn (ny flik)</a></p>
+
 Dags för en klassisk 6502-layout: RAM längst ner, I/O i mitten och ROM högst upp.
 
 ## Mål

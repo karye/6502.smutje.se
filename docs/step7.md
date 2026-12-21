@@ -1,5 +1,7 @@
 # VIA + LCD, styrd av 6502
 
+<p><a class="md-button" href="assets/simulator/simulator.html?steg=7" target="_blank" rel="noopener">Öppna Steg 7 i simulatorn (ny flik)</a></p>
+
 Det här är det stora steget: från att Arduino sköter allt till att processorn själv styr LCD-displayen.
 
 ## Mål

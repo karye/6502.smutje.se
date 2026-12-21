@@ -1,5 +1,7 @@
 # EEPROM som ROM
 
+<p><a class="md-button" href="assets/simulator/simulator.html?steg=10a" target="_blank" rel="noopener">Öppna Steg 10a – brännaren i simulatorn (ny flik)</a> <a class="md-button" href="assets/simulator/simulator.html?steg=10b" target="_blank" rel="noopener">Öppna Steg 10b – ROM i simulatorn (ny flik)</a></p>
+
 Med ROM-minne kan datorn starta direkt från ett chip — precis som en Commodore 64 eller Apple II. 
 
 ## Mål

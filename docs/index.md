@@ -1,5 +1,7 @@
 # W65C02 8-bitarsdator
 
+<p><a class="md-button md-button--primary" href="assets/simulator/simulator.html" target="_blank" rel="noopener">Öppna kopplingsdäckssimulatorn (ny flik)</a></p>
+
 ## En hembyggd dator från grunden
 
 Jag har länge drömt om att bygga en riktig dator från grunden. Inte en emulator i mjukvara, inte en Raspberry Pi eller Arduino som kör Linux — utan en riktig 8-bitarsprocessor med minne och I/O på ett kopplingsdäck. För detta ändamål har jag valt **W65C02S** — en modern variant av den klassiska **MOS 6502**-processorn från 1975. Den är enkel, robust och lätt att förstå.
