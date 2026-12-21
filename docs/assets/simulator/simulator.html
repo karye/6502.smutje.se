@@ -34,6 +34,28 @@
       opacity: 1;
     }
 
+    /* Fast höjd på inspektörs- och statusraden så att layouten inte hoppar vid hover */
+    #inspector-bar,
+    #sim-status-bar {
+      height: 42px;
+      min-height: 42px;
+      max-height: 42px;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    #inspector-bar > span,
+    #sim-status-bar > span {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #inspector-bar > span.shrink-0,
+    #sim-status-bar > span.shrink-0 {
+      overflow: visible;
+      text-overflow: clip;
+      flex-shrink: 0;
+    }
+
     /* Röntgenbleck under plasten */
     svg .xray-strip {
       opacity: 0;
