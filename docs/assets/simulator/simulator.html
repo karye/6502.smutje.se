@@ -532,6 +532,13 @@
       xray: false
     };
 
+    function svgStateClasses() {
+      return [
+        uiState.onlyNew ? 'only-new-step' : '',
+        uiState.xray ? 'show-xray' : ''
+      ].filter(Boolean).join(' ');
+    }
+
     let termState = {
       visible: true,
       layout: 'split', // 'split' (bredvid på xl) eller 'bottom' (under fullbredd)
@@ -1529,7 +1536,7 @@
       const addLog = (sig, f, t, n) => rows.push({ st: '10a', isNew: true, sig, fromHole: f, toDest: t, note: n });
 
       let s = [];
-      s.push(`<svg id="realistic-bb-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${GEOM.W} ${H10}" width="100%" role="img" aria-label="${esc(STEP_CONFIG['10a'].title)}">`);
+      s.push(`<svg id="realistic-bb-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${GEOM.W} ${H10}" width="100%" role="img" class="${svgStateClasses()}" aria-label="${esc(STEP_CONFIG['10a'].title)}">`);
       s.push(svgDefsAndHeader('10a', H10));
 
       s.push(drawRealisticBB830(1, 'SEPARAT BRÄNNARDÄCK (BB830) — AT28C256 (0,600" DIP-28) & 8× 100 Ω', false));
@@ -1609,6 +1616,12 @@
             <stop offset="0%" stop-color="#ffffff"/><stop offset="35%" stop-color="#ff4d4d"/><stop offset="100%" stop-color="#dc2626"/>
           </radialGradient>
         </defs>
+        <style>
+          .xray-strip { opacity: 0; transition: opacity 0.18s ease; pointer-events: none; }
+          .show-xray .xray-strip { opacity: 0.55; }
+          .xray-strip.strip-active { opacity: 0.92 !important; }
+          .only-new-step .net-item[data-new="false"] { opacity: 0.20; }
+        </style>
         <rect width="${GEOM.W}" height="${H}" rx="14" fill="#0f172a"/>
         <text x="48" y="29" fill="#f8fafc" font-family="Inter, sans-serif" font-size="15" font-weight="700">${esc(cfg.title)}</text>
         <text x="48" y="46" fill="#94a3b8" font-family="Inter, sans-serif" font-size="10.8">${esc(cfg.desc)}</text>
@@ -1641,7 +1654,7 @@
       };
 
       let s = [];
-      s.push(`<svg id="realistic-bb-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${GEOM.W} ${GEOM.H}" width="100%" role="img" aria-label="${esc(cfg.title)}">`);
+      s.push(`<svg id="realistic-bb-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${GEOM.W} ${GEOM.H}" width="100%" role="img" class="${svgStateClasses()}" aria-label="${esc(cfg.title)}">`);
       s.push(svgDefsAndHeader(stepKey, GEOM.H));
 
       // Rita alla 3 BB830-däcken på låsta platser (Kvarterskartan från Steg 1!)
