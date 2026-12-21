@@ -6,3 +6,7 @@ __pycache__/
 # MkDocs
 .venv/
 site/
+
+# Byggartefakter från 6502-assemblering
+Mega_2560_6502/asm/**/*.o
+Mega_2560_6502/asm/**/*.bin

@@ -6,7 +6,7 @@ Första gången jag såg en **6502** leta upp sin egen startadress i seriemonito
 
 I steg 1 gav jag processorn ström och klocka. Nu ska jag ge den kontroll över adressbussen — 16 ledningar som talar om *var* i minnet CPU:n vill läsa eller skriva.
 
-Alla **6502**-processorer startar på samma sätt: efter reset läses den sk reset-vektorn på adress `$FFFC` och `$FFFD` för att få reda på var programmet börjar. Det är inbyggt i kisel — ingen mjukvara, ingen konfiguration. 
+Alla **6502**-processorer startar på samma sätt: efter reset läses den sk reset-vektorn på adress `$FFFC` och `$FFFD` för att få reda på var programmet börjar. Det är inbyggt i kisel — ingen mjukvara, ingen konfiguration.
 
 Jag kopplar också in `/RESET` (pin 40) till Arduino `D4`. När jag håller `RESB` låg i minst 2 klockcykler nollställs CPU:ns interna register. När jag sedan släpper den (HÖG) börjar CPU:n köra från reset-vektorn.
 
@@ -26,7 +26,7 @@ Schemat visar den nya kopplingen: 16 adresslinjer som löper från CPU:ns `A0–
 
 ## Kopplingar
 
-Här är varenda koppling i steg 2, pinne för pinne. 
+Här är varenda koppling i steg 2, pinne för pinne.
 
 ??? note "📦 Kopplingar — CPU, klocka, ström, adressbuss och reset"
 
@@ -58,7 +58,7 @@ I steg 1 gav jag processorn liv. Nu ska jag lyssna på vad den säger. Koden i d
 
 För att få ihop en 16-bitars adress skiftar jag ihop de två byten:
 
-```asm
+```cpp
 uint16_t addr = (PINF << 0) | (PINK << 8);
 ```
 
@@ -78,7 +78,7 @@ Klockan har höjts från 1 Hz till 500 Hz — för snabbt för att se med ögat,
 ??? note "📦 Arduino-kod"
 
     ```cpp
-    --8<-- "Mega_2560_6502/src/step1.inc"
+    --8<-- "Mega_2560_6502/src/step2.inc"
     ```
 
 ## Exempel på körning
@@ -108,6 +108,6 @@ Lägg märke till att `$FFFC` och `$FFFD` bara dyker upp en gång — efter rese
 
 Här är några saker att kontrollera om koden inte beter sig som förväntat:
 
-- Ser jag bara `0` eller `1`? Då är CPU:n fortfarande i reset eller `BE` är LÅG. man kontrollerar att `RESB` går HÖG efter reset-sekvensen, och att `BE` har +`5V`.
-- Ser jag `FFFC` men inte `FFFD`? Då är någon adresslinje felkopplad. man dubbelkollar `A0–A15` en och en.
-- Skräptecken i seriemonitor? Då måste baud rate vara 115200. man kontrollerar `platformio.ini` om man använder PlatformIO. 
+- Ser jag bara `0` eller `1`? Då är CPU:n fortfarande i reset eller `BE` är LÅG. Man kontrollerar att `RESB` går HÖG efter reset-sekvensen, och att `BE` har +`5V`.
+- Ser jag `FFFC` men inte `FFFD`? Då är någon adresslinje felkopplad. Man dubbelkollar `A0–A15` en och en.
+- Skräptecken i seriemonitor? Då måste baud rate vara 115200. Man kontrollerar `platformio.ini` om man använder PlatformIO.

@@ -88,7 +88,7 @@ Tre stora nyheter:
 ??? note "📦 Arduino-kod"
 
     ```cpp
-    --8<-- "Mega_2560_6502/src/step1.inc"
+    --8<-- "Mega_2560_6502/src/step3.inc"
     ```
 
 ## Exempel på körning
@@ -109,13 +109,13 @@ R $8004
 
 Alla rader börjar med `R` — CPU:n gör inget annat än att läsa, eftersom `NOP` varken skriver till minnet eller ändrar några register. Adresserna räknas uppåt: `$8000`, `$8001`, `$8002`… och eftersom minnet returnerar `$EA` (`NOP`) på alla adresser utanför programmet, kommer CPU:n att vandra genom hela adressrymden — upp till `$FFFF`, sedan börja om från `$0000` — i en oändlig loop.
 
-Det ser kanske händelselöst ut, men varje rad i loggen är ett mirakel: Arduino har läst adressbussen, kollat `R/W`, slagit upp rätt byte i minnet, och lagt ut den på databussen — allt innan CPU:n hann märka någon fördröjning. man tittar på en fungerande dator vars program är att göra ingenting — och det är ögonblicket man förstår att man byggt en riktig dator.
+Det ser kanske händelselöst ut, men varje rad i loggen är ett mirakel: Arduino har läst adressbussen, kollat `R/W`, slagit upp rätt byte i minnet, och lagt ut den på databussen — allt innan CPU:n hann märka någon fördröjning. Man tittar på en fungerande dator vars program är att göra ingenting — och det är ögonblicket man förstår att man byggt en riktig dator.
 
 ## Så här felsöker man
 
 Här är några saker man kontrollerar:
 
-- Ser jag `W $0` eller `W $1`? Då driver CPU:n inte bussarna. man kontrollerar `BE` (måste vara HÖG) och att `PHI2` når CPU:n.
-- Ser jag `R $FFFC` men inget mer? Då är databussen felaktig. man kontrollerar `D22–D29` och att 100Ω-motstånden sitter på alla 8 ledningar.
-- Hoppar CPU:n till konstig adress? Då är reset-vektorn fel. man dubbelkollar `write_mem(0xFFFC, 0x00)` och `write_mem(0xFFFD, 0x80)`.
+- Ser jag `W $0` eller `W $1`? Då driver CPU:n inte bussarna. Man kontrollerar `BE` (måste vara HÖG) och att `PHI2` når CPU:n.
+- Ser jag `R $FFFC` men inget mer? Då är databussen felaktig. Man kontrollerar `D22–D29` och att 100Ω-motstånden sitter på alla 8 ledningar.
+- Hoppar CPU:n till konstig adress? Då är reset-vektorn fel. Man dubbelkollar `write_mem(0xFFFC, 0x00)` och `write_mem(0xFFFD, 0x80)`.
 - man glömmer inte 100Ω:en! Utan seriemotstånd kan en enda felaktig `DDRA`-inställning förstöra CPU:n eller Arduino.

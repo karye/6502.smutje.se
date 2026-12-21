@@ -77,13 +77,15 @@ void pulse() {
   Serial.print(rw ? "R" : "W");
   Serial.print(" $");
   Serial.print(a, HEX);
-  if (is_sram(a))            Serial.print("  ← SRAM");
-  else if (is_via(a))         Serial.print("  ← VIA");
-  else if (is_eeprom(a))      Serial.print("  ← EEPROM");
-  else if (a == 0xFFFC)      Serial.print("  ← RESET-VEKTOR LÅG");
+  if (a == 0xFFFC)           Serial.print("  ← RESET-VEKTOR LÅG");
   else if (a == 0xFFFD)      Serial.print("  ← RESET-VEKTOR HÖG");
+  else if (is_sram(a))       Serial.print("  ← SRAM");
+  else if (is_via(a))        Serial.print("  ← VIA");
+  else if (is_eeprom(a))     Serial.print("  ← EEPROM");
   Serial.println();
 }
+
+bool free_run = true;
 
 // --- setup() — inget program att ladda, EEPROM levererar ---
 void setup() {
@@ -106,15 +108,23 @@ void setup() {
   Serial.println("CPU startad.");
 }
 
-// --- loop() — knappstyrning ---
+// --- loop() — fri körning som växlar till manuell stegning via knappar ---
 void loop() {
   if (!digitalRead(BTN_CLK)) {
     delay(50); while (!digitalRead(BTN_CLK)); delay(50);
+    if (free_run) {
+      free_run = false;
+      Serial.println("Manuell stegning aktiverad");
+    }
     pulse();
   }
   if (!digitalRead(BTN_INSTR)) {
     delay(50); while (!digitalRead(BTN_INSTR)); delay(50);
+    if (free_run) {
+      free_run = false;
+      Serial.println("Manuell stegning aktiverad");
+    }
     do { pulse(); } while (!digitalRead(SYNC));
   }
-  pulse();
+  if (free_run) pulse();
 }

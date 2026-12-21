@@ -6,7 +6,7 @@ En riktig dator har riktigt minne. I steg 9 kopplar jag in ett SRAM-chip på 32 
 
 Hittills har Arduinon emulerat allt minne — varje gång CPU:n läser eller skriver en byte är det Arduinon som svarar. Det fungerar utmärkt för inlärning och felsökning, men en riktig dator har riktigt minne. Nu tar jag steget och kopplar in ett 62256 SRAM-chip — 32 kilobyte statiskt RAM.
 
-SRAM-chippet tar över adresserna `$0000`–`$3FFF` (16 KB). Det täcker zero page, stacken och gott om utrymme för variabler. Arduinon fortsätter att leverera programkoden från `$8000` och uppåt, samt vektorerna på `$FFFA`–`$FFFF`. VIA:n ligger kvar på `$4000`–`$400F`.
+SRAM-chippet tar över adresserna `$0000`–`$3FFF` (16 KB). Det täcker zero page, stacken och gott om utrymme för variabler. Arduinon fortsätter att leverera programkoden från `$8000` och uppåt, samt vektorerna på `$FFFA`–`$FFFF`. VIA:n ligger kvar i fönstret `$4000`–`$7FFF` (registren på `$4000`–`$400F` speglas var 16:e byte).
 
 Den stora förändringen i koden: Arduinon går *tri-state* (hög impedans) för alla adresser under `$4000`. När CPU:n läser från `$0200` är det SRAM-chippet som lägger ut data på bussen — inte Arduinon. Jag har nu *tre enheter* som delar på databussen: SRAM, VIA och Arduinon.
 
@@ -41,7 +41,8 @@ Tabellerna täcker nu fyra kretsar plus LCD:n, uppdelade efter funktion: ström 
 
 ### 62256 SRAM
 
-Här är alla kopplingar för SRAM-chippet. 
+Här är alla kopplingar för SRAM-chippet.
+
 ??? note "📦 Kopplingar — SRAM"
 
     | Pin | Signal | Kopplas till | Varför |
@@ -53,6 +54,10 @@ Här är alla kopplingar för SRAM-chippet.
     | 20 | `/CE` | U4D pin 11 | Chip Enable — LÅG = SRAM aktivt. 74HC00 drar LÅG vid $0000–$3FFF |
     | 22 | `/OE` | GND | Output Enable — alltid LÅG (SRAM kör alltid ut data vid läsning) |
     | 27 | `/WE` | R/W (pin 34) | Write Enable — LÅG = skriv. CPU:ns R/W är LÅG vid skrivning |
+
+??? note "📌 Skrivsignal till SRAM — timing"
+
+    Här kopplar jag CPU:ns `R/W` direkt till SRAM:ns `/WE`. Det fungerar utmärkt vid Arduinons långsamma klocka (500 Hz), där adressbussen hinner bli stabil långt innan skrivpulsen kommer. Men på en riktig 1 MHz-buss byter adressbussen värde medan `PHI2` är LÅG, och ett snabbt 62256-minne (55–70 ns) kan då råka utföra en falsk skrivning till en övergående adress. I steg 11 frigörs grindar i 74HC00-kretsen, och då synkroniserar jag skrivsignalen med `PHI2` så att SRAM:et blir helt stabilt inför 1 MHz-hoppet i steg 12.
 
 ### 74HC00 — adressavkodning för SRAM
 
@@ -126,7 +131,7 @@ Nu har vi tre enheter som svarar på olika adressområden. **SRAM** tar den läg
       <div style="min-height:8px;display:flex;align-items:stretch;border-bottom:1px solid #e5e7eb">
         <div style="min-height:8px;width:5rem;padding-right:.75rem;display:flex;flex-direction:column;justify-content:space-between;text-align:right">
           <span style="color:#6b7280">$FFFF</span>
-          <span style="color:#6b7280">$FFFA</small>
+          <span style="color:#6b7280">$FFFA</span>
         </div>
         <div style="min-height:8px;flex:1 1 0%;background-color:#f3e8ff;border-left:1px solid #c4b5fd;border-right:1px solid #c4b5fd;padding-left:.5rem;padding-right:.5rem;display:flex;align-items:center">vectors[6] — NMI, RESET, IRQ (Arduino)</div>
         <div style="width:3.5rem;text-align:right;color:#6b7280;padding-right:.5rem">6 B</div>
@@ -177,7 +182,7 @@ Det här är slutsteget — och den mest genomgripande förändringen av minnese
 Databussen (`D0–D7`) är nu ansluten till fyra kretsar samtidigt: CPU, Arduino, SRAM och VIA. Adressavkodningen med **74HC00** avgör vem som svarar:
 
 - `$0000`–`$3FFF` → `is_sram()` returnerar `true`. Arduino rör inte bussen. SRAM-chippet läser och skriver helt på egen hand.
-- `$4000`–`$400F` → `is_via()` returnerar `true`. Arduino rör inte bussen. VIA-kretsen hanterar I/O.
+- `$4000`–`$7FFF` → `is_via()` returnerar `true` för hela VIA-fönstret (registren speglas var 16:e byte). Arduino rör inte bussen. VIA-kretsen hanterar I/O.
 - `$8000`–`$FFFF` → Arduino svarar med programkod och vektorer. SRAM och VIA är inaktiva (deras `/CE`- och `/CS2`-signaler är höga).
 
 Det här är en *riktig datorarkitektur*: flera enheter på en delad buss, styrda av adressavkodningslogik. Exakt så här fungerar modernare datorer också — bara med fler kretsar och högre hastigheter.
@@ -196,7 +201,7 @@ Koden är uppdelad i två faser som demonstrerar att SRAM fungerar:
 ??? note "📦 Arduino-kod"
 
     ```cpp
-    --8<-- "Mega_2560_6502/src/step1.inc"
+    --8<-- "Mega_2560_6502/src/step9.inc"
     ```
 
 ## 6502-programmet — Fibonacci i assembler

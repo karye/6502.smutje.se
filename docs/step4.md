@@ -68,7 +68,7 @@ CPU:ns pin 7 (`SYNC`) är en av de mest användbara signalerna på hela kretsen.
 Koden ändrar bara `loop()` och lägger till några nya pinkonstanter — allt annat är oförändrat från steg 3. Så här fungerar knapparna:
 
 - **Knapp 1 (`D11`)** — klocksteg: varje tryckning ger exakt en klockcykel. Jag ser en ny rad i seriemonitor för varje tryck. Perfekt för att inspektera bussen.
-- **Knapp 2 (`D12`)** — instruktionssteg: pulserar klockan tills `SYNC` går hög. Då vet jag att CPU:n är i början av nästa instruktion. En enda tryckning kan generera flera klockcykler (t.ex. 4 cykler för en `NOP`), men stannar alltid på en instruktionsgräns.
+- **Knapp 2 (`D12`)** — instruktionssteg: pulserar klockan tills `SYNC` går hög. Då vet jag att CPU:n är i början av nästa instruktion. En enda tryckning kan generera flera klockcykler (t.ex. 2 cykler för en `NOP`), men stannar alltid på en instruktionsgräns.
 
 ### Debounce — att hantera kontaktstudsar
 
@@ -81,12 +81,12 @@ När jag trycker på en mekanisk knapp studsar metallkontakterna mikroskopiskt �
 ??? note "📦 Arduino-kod"
 
     ```cpp
-    --8<-- "Mega_2560_6502/src/step1.inc"
+    --8<-- "Mega_2560_6502/src/step4.inc"
     ```
 
 ## Exempel på körning
 
-Efter uppladdning händer ingenting — CPU:n är i reset. Jag trycker på Knapp 1, och CPU:n tar ett steg. I seriemonitorn ser jag:
+Efter uppladdning har CPU:n precis avslutat sin 5-cyklers reset-sekvens i `setup()` och står nu pausad med stillastående klocka i väntan på första knapptrycket. Jag trycker på Knapp 1, och CPU:n tar ett steg. I seriemonitorn ser jag:
 
 ```text title="Terminal"
 Steg 4 — Knappstegning
@@ -110,5 +110,5 @@ R $8004
 Här är några saker jag kontrollerar:
 
 - Gör knapparna inget? Då kontrollerar man att `INPUT_PULLUP` är satt, och att knappen sitter mellan rätt pinne och `GND`.
-- Flera steg per tryck? Då är debounce-tiden (50 ms) för kort. man ökar till 100 ms.
-- Stannar Knapp 2 aldrig? Då är `SYNC` inte inkopplad eller på fel pinne. man mäter CPU pin 7 — den ska gå HÖG periodiskt.
+- Flera steg per tryck? Då är debounce-tiden (50 ms) för kort. Man ökar till 100 ms.
+- Stannar Knapp 2 aldrig? Då är `SYNC` inte inkopplad eller på fel pinne. Man mäter CPU pin 7 — den ska gå HÖG periodiskt.

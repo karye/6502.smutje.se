@@ -129,9 +129,9 @@ Det här programmet laddas upp på den andra Arduino Mega och tar emot en `.bin`
 
 ### Hur EEPROM-bränning går till
 
-**AT28C256** har inbyggd själv-timing. För att bränna en byte sätter jag adress och data, drar `/WE` låg, väntar minst 10 millisekunder (jag använder 10 för marginal), och drar `/WE` hög igen. Kretsen sköter resten internt. För att läsa tillbaka drar jag `/OE` låg och läser `PINA` — precis som med SRAM.
+**AT28C256** har inbyggd själv-timing. Först läser `write_eeprom()` tillbaka byten och hoppar över den direkt om den redan har rätt värde — det tar bara några mikrosekunder och gör att tomma `0xFF`-celler går blixtsnabbt. Annars sätter jag adress och data, drar `/WE` låg en kort stund (1 µs), och drar `/WE` hög igen. Sedan pollar jag DATA genom att läsa tillbaka tills byten stämmer, med en säkerhets-timeout på 15 ms. Kretsen sköter skrivtiden internt.
 
-Verifieringen läser tillbaka varje byte och jämför med originaldatan. Om något inte stämmer rapporteras adressen och de två värdena. Annars: "OK — 32768 bytes verifierade".
+Protokollet mellan Python och Arduino är sidbaserat: `'P'` + sidnummer + 256 bytes bränner en sida, och `'R'` + sidnummer läser tillbaka 256 råa bytes. `upload_eeprom.py` hoppar som standard över sidor som bara består av `0xFF` (flaggan `--full` tvingar överskrivning av alla sidor). Verifieringen sker i Python, byte för byte mot originalfilen. Om något inte stämmer skrivs exakt adress, förväntat värde och läst värde ut — annars skrivs "OK — 32768 bytes verifierade, 0 avvikelser."
 
 ??? note "📦 EEPROM-programmeraren"
 
@@ -157,7 +157,8 @@ Arduinon är nu reducerad till *klockgenerator, reset-kontroll och seriell diagn
 
 Koden nedan är baserad på steg 9 men med `is_eeprom()` istället för `program[]`. `read_mem()` returnerar 0 för EEPROM-adresser — Arduino rör dem inte.
 
-??? note "📦 Datorns Arduino — step10.inc · 124 rader"
+??? note "📦 Datorns Arduino — step10.inc"
+
     ```cpp
     --8<-- "Mega_2560_6502/src/step10.inc"
     ```
@@ -170,18 +171,22 @@ Bygga programmet med **ca65** som vanligt, köra Python-skriptet för att bränn
 
 ```text title="Terminal"
 $ pio run -e step10 -t upload    # Ladda upp dator-Arduinon
-$ python3 scripts/upload_eeprom.py asm/program_hello.bin /dev/ttyACM1
+$ python3 scripts/upload_eeprom.py asm/program_step10.bin /dev/ttyACM1
 
-AT28C256 EEPROM-programmerare
-Redo att ta emot .bin-fil...
-Sida 1/8: Bränner sida 1 (adress $0000)... OK
-Sida 2/8: Bränner sida 2 (adress $0100)... OK
+Öppnar /dev/ttyACM1...
+Skickar 32768 bytes (128 sidor)...
+Hoppar över 119 tomma 0xFF-sidor (använd --full för att skriva dem ändå).
+Sida 1/128 (adress $0000) ... OK
+Sida 2/128 (adress $0100) ... OK
 ...
-Sida 8/8: Bränner sida 8 (adress $0700)... OK
-Alla sidor mottagna.
-Verifierar...
+Sida 8/128 (adress $0700) ... OK
+Sida 128/128 (adress $7F00) ... OK
+Skrev 9 sidor, hoppade över 119 tomma 0xFF-sidor.
+Verifierar 32768 bytes...
+OK — 32768 bytes verifierade, 0 avvikelser.
+Alla sidor klara.
 KLAR
-Totalt brända bytes: 2054
+Klart.
 ```
 
 ### Fas 2 — flytta EEPROM till datorn
@@ -210,8 +215,8 @@ Koppla bort programmerings-Arduinon. Flytta **AT28C256**-chippet till datorns ko
 === "LCD 16×2"
 
     ```text
-    === 6502 VIA LCD ===
-    Hello from W65C02!
+    = 6502 VIA LCD =
+    Hello, W65C02S!
     ```
 
 Varje gång jag ser `← EEPROM` i loggen är det AT28C256 som svarar — inte Arduino. Reset-vektorn på `$FFFC`/`$FFFD` ligger i EEPROM:ets sista bytes, inskrivna av assembler-kedjan. CPU:n läser dem, hoppar till `$8000`, och kör programmet direkt från äkta ROM.

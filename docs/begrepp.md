@@ -80,6 +80,6 @@ En uppslagsplats för alla ord du möter i serien — förklaringar som är kort
 
 ## Bygget
 
-Kopplingsdäck — ett plastkort med hål och metallremsor som gör det enkelt att koppla ihop kretsar utan lödning.
+**Kopplingsdäck** — ett plastkort med hål och metallremsor som gör det enkelt att koppla ihop kretsar utan lödning.
 
-Kopplingstråd — en tunn isolerad tråd som sticks in i kopplingsdäcket för att koppla ihop kretsar.
+**Kopplingstråd** — en tunn isolerad tråd som sticks in i kopplingsdäcket för att koppla ihop kretsar.

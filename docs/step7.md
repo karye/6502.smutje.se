@@ -24,7 +24,7 @@ De här kretsarna är starten på en riktig datorarkitektur.
 |---|---|---|
 | 1 | W65C22 VIA (DIP-40) | 2×8-bit I/O-portar (PA0–PA7, PB0–PB7), 4 registerväljare |
 | 1 | 74HC00 (quad 2-input NAND) | Adressavkodning — genererar chip select-signaler |
-| 1 | LCD 16×2 (parallell, t.ex. QC1602A) | Ansluts till VIA:ns PB0–PB7 + kontrollpinnar |
+| 1 | LCD 16×2 (parallell, t.ex. QC1602A) | Samma LCD från steg 5 som nu flyttas från Arduino till VIA:ns PB0–PB7 + kontrollpinnar |
 | 1 | 100 nF keramisk kondensator | Avkoppling vid VIA:ns VCC/GND |
 
 ## Så här fungerar en VIA
@@ -140,7 +140,7 @@ Här är kopplingarna för LCD:n, som nu styrs av VIAn istället för Arduino. D
       <div style="min-height:8px;display:flex;align-items:stretch;border-bottom:1px solid #e5e7eb">
         <div style="min-height:8px;width:5rem;padding-right:.75rem;display:flex;flex-direction:column;justify-content:space-between;text-align:right">
           <span style="color:#6b7280">$FFFF</span>
-          <span style="color:#6b7280">$FFFA</small>
+          <span style="color:#6b7280">$FFFA</span>
         </div>
         <div style="min-height:8px;flex:1 1 0%;background-color:#f3e8ff;border-left:1px solid #c4b5fd;border-right:1px solid #c4b5fd;padding-left:.5rem;padding-right:.5rem;display:flex;align-items:center">vectors[6] — NMI, RESET, IRQ</div>
         <div style="width:3.5rem;text-align:right;color:#6b7280;padding-right:.5rem">6 B</div>
@@ -248,21 +248,21 @@ Tabellen nedan visar hur Arduino bygger 6502-programmet i minnet, byte för byte
     | Clear display + Entry mode: increment, no shift |  |  |  |
     | 9 | LDA #$01 STA $4000 LDA #$04 · STA $4001 LDA #$00 · STA $4001 | A9 01 8D 00 40 A9 04 8D 01 40 A9 00 8D 01 40 | Clear display |
     | 10 | LDA #$06 STA $4000 LDA #$04 · STA $4001 LDA #$00 · STA $4001 | A9 06 8D 00 40 A9 04 8D 01 40 A9 00 8D 01 40 | Entry mode: increment, no shift |
-    | Rad 1: "=== 6502 VIA LCD ===" (cursor till $00) |  |  |  |
+    | Rad 1: "= 6502 VIA LCD =" (cursor till $00) |  |  |  |
     | 11 | LDA #$80 · STA $4000 LDA #$04 · STA $4001 LDA #$00 · STA $4001 | A9 80 8D 00 40 … | Kommando $80 = sätt DDRAM-adress 0 (rad 1, pos 0) |
     | 12 | LDA #$01 · STA $4001 | A9 01 8D 01 40 | RS=1 (data-läge) |
-    | 13 | För varje tecken: LDA #tecken · STA $4000 LDA #$05 · STA $4001 LDA #$01 · STA $4001 | A9 xx 8D 00 40 A9 05 8D 01 40 A9 01 8D 01 40 | Data + RS=1,E=1 → RS=1,E=0 (fallande flank). 19 tecken |
-    | Rad 2: "W65C02" (cursor $C0) |  |  |  |
-    | 14 | LDA #$C0 … | Cursor till rad 2 → "W65C02" |  |
+    | 13 | För varje tecken: LDA #tecken · STA $4000 LDA #$05 · STA $4001 LDA #$01 · STA $4001 | A9 xx 8D 00 40 A9 05 8D 01 40 A9 01 8D 01 40 | Data + RS=1,E=1 → RS=1,E=0 (fallande flank). 16 tecken |
+    | Rad 2: "Hello, W65C02S!" (cursor $C0) |  |  |  |
+    | 14 | LDA #$C0 … | Cursor till rad 2 → "Hello, W65C02S!" (15 tecken) |  |
     | Clear + loop |  |  |  |
     | 17 | LDA #$01 · STA $4000 LDA #$04 · STA $4001 LDA #$00 · STA $4001 | A9 01 8D 00 40 … | Clear display |
     | 18 | JMP hello_start | 4C xx xx | Hoppa tillbaka till rad 1 — oändlig loop |
 
 ### `is_via()` — Arduinons sätt att kliva ur vägen
 
-Den viktigaste nya funktionen är `is_via()`. Den returnerar `true` för adresser mellan `$4000` och `$400F` — de 16 bytes som W65C22 VIA-kretsen ockuperar. När CPU:n läser eller skriver till dessa adresser måste Arduino *tri-state* databussen (`DDRA = 0x00`) så att den fysiska VIA-kretsen kan svara. Om Arduino skulle driva bussen samtidigt som VIA:n blir det en busskollision.
+Den viktigaste nya funktionen är `is_via()`. Den returnerar `true` för hela fönstret `$4000`–`$7FFF` — VIA-kretsens 16 register speglas var 16:e byte i det avkodade området, och Arduino måste hålla sig borta från hela fönstret för att aldrig krocka på bussen. När CPU:n läser eller skriver till dessa adresser måste Arduino *tri-state* databussen (`DDRA = 0x00`) så att den fysiska VIA-kretsen kan svara. Om Arduino skulle driva bussen samtidigt som VIA:n blir det en busskollision.
 
-Samma logik gäller i `write_mem()`: om adressen är en VIA-adress gör Arduinon ingenting. VIAn tar emot skrivningen direkt från CPU:n via den delade databussen. Arduino är en passiv åskådare för just dessa 16 adresser.
+Samma logik gäller i `write_mem()`: om adressen är en VIA-adress gör Arduinon ingenting. VIAn tar emot skrivningen direkt från CPU:n via den delade databussen. Arduino är en passiv åskådare för hela VIA-fönstret.
 
 ### `read_mem()` och `write_mem()` — nu med full adressrymd
 
@@ -286,7 +286,7 @@ Komplett Arduino-kod för steg 7:
 ??? note "📦 Arduino-kod"
 
     ```cpp
-    --8<-- "Mega_2560_6502/src/step1.inc"
+    --8<-- "Mega_2560_6502/src/step7.inc"
     ```
 
 ## Exempel på körning
@@ -323,8 +323,8 @@ När jag laddat upp koden och öppnar seriemonitor ser jag programmet genomlöpa
 === "LCD 16×2"
 
     ```text
-    === 6502 VIA LCD ===
-    Hello from W65C02!
+    = 6502 VIA LCD =
+    Hello, W65C02S!
     ```
     
 CPU:n har skrivit två rader text till LCD:n via VIA:ns portar. Varje tecken skickades som en `W $4000` i seriemonitor.

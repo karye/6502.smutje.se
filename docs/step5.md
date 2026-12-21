@@ -4,7 +4,7 @@ Dags att koppla in en LCD-display (16×2 tecken) som visar vad CPU:n gör direkt
 
 ## Mål
 
-Datorn fungerar — men all feedback går via seriemonitorn på en laptopen. Nu kopplar jag in en LCD-display (16×2 tecken) som visar vad CPU:n gör direkt på kopplingsdäcket. Ingen datorskärm behövs egentligen längre.
+Datorn fungerar — men all feedback går via seriemonitorn på en laptop. Nu kopplar jag in en LCD-display (16×2 tecken) som visar vad CPU:n gör direkt på kopplingsdäcket. Ingen datorskärm behövs egentligen längre.
 
 LCD:n kopplas i *4-bitars parallellt läge* till Arduino. Det innebär att jag skickar data 4 bitar i taget via pinnar `D7–D10`. Arduino-biblioteket `LiquidCrystal` sköter all kommunikation — jag behöver bara tala om vilka pinnar som används.
 
@@ -80,7 +80,7 @@ LCD-displayer med **HD44780**-kontroller (standard för 16×2 och 20×4) kan kö
 
 Viktig detalj: datapinnarna är i omvänd ordning. Arduino `D10` går till LCD `DB4`, `D9` till `DB5`, `D8` till `DB6`, `D7` till `DB7`. Koden måste spegla detta:
 
-```text title="Terminal"
+```cpp
 LiquidCrystal lcd(
   5,  // RS
   6,  // E
@@ -107,7 +107,7 @@ I koden: `#include <LiquidCrystal.h>`, LCD-objektet, och `lcd.print()`-anropen i
 ??? note "📦 Arduino-kod"
 
     ```cpp
-    --8<-- "Mega_2560_6502/src/step1.inc"
+    --8<-- "Mega_2560_6502/src/step5.inc"
     ```
 
 ## Exempel på körning
@@ -154,6 +154,6 @@ Datorn har blivit fristående. Jag kan koppla bort USB-kabeln (om Arduino drivs 
 Här är några saker man kontrollerar:
 
 - Helt tom skärm? Då justerar man kontrasten med potentiometern och testar båda ytterlägena.
-- Svarta rutor på första raden? Då är LCD:n i 8-bitarsläge men får ingen data. man kontrollerar att `lcd.begin(16,2)` körs.
-- Förvrängda tecken? Då är datapinnarna i fel ordning. man provar `LiquidCrystal lcd(5, 6, 7, 8, 9, 10)` om man display har rak ordning.
+- Svarta rutor på första raden? Då är LCD:n i 8-bitarsläge men får ingen data. Man kontrollerar att `lcd.begin(16,2)` körs.
+- Förvrängda tecken? Då är datapinnarna i fel ordning. Man provar `LiquidCrystal lcd(5, 6, 7, 8, 9, 10)` om displayen har rak ordning.
 - Ingen bakgrundsbelysning? Då kontrollerar man 220Ω till A (pin 15) och `GND` till K (pin 16).

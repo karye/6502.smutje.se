@@ -12,7 +12,7 @@ Arbetsflödet blir:
 
 1. Skriv **6502**-kod i `asm/program_hello.asm` — med variabler, kommandon, labels, subrutiner och kommentarer
 1. PlatformIO kör `ca65` + `ld65` före C++-kompileringen
-1. Resultatet (`program_hello.bin`) konverteras till en C-header (`program.h`)
+1. Resultatet (`program_hello.bin`) konverteras till en C-header (`program_hello.h`)
 1. `setup()` läser `PROGRAM[]` och laddar in i minnesemulatorn
 
 ## Nya verktyg
@@ -21,7 +21,7 @@ Ingen ny hårdvara — bara mjukvara. Dessa två program installerar jag en gån
 
 | Verktyg | Installation |
 |---|---|
-| ca65 / ld65 | `sudo apt install cc65` (Linux) eller ladda ner från [cc65.github.io (Windows) |
+| ca65 / ld65 | `sudo apt install cc65` (Linux) eller ladda ner från [cc65.github.io](https://cc65.github.io) (Windows) |
 | Python 3 | Redan installerat med PlatformIO |
 
 ## Byggkedjan
@@ -58,13 +58,13 @@ Konverterar `program_hello.bin` till `PROGRAM[]` (en `PROGMEM`-array) som `main.
 
 2. Bygg och ladda upp i laptopen: `pio run -e step8 -t upload -t monitor`
 
-Viktigt: `platformio.ini` måste ha raden `build_src_filter = +<*> -<program.asm>` för att förhindra att AVR-assemblern försöker kompilera 6502-koden.
+Viktigt: `platformio.ini` måste ha raden `build_src_filter = +<*> -<*.asm>` för att förhindra att AVR-assemblern försöker kompilera 6502-koden.
 
 Vid varje bygge körs `ca65` → `ld65` → `bin2h.py` automatiskt. Ändrar jag `program_hello.asm` byggs allt om.
 
 ## 6502-programmet i assembler
 
-Det här programmet körs på 6502-processorn — inte på Arduino. Det är skrivet i ren assembler för **W65C02** och pratar direkt med VIA-kretsen som i sin tur styr LCD-displayen. När processorn startar efter reset hoppar den till `reset`-labeln, initierar VIA:ns portar som utgångar, skickar en standardsekvens av kommandon för att väcka LCD:n i 8-bitarsläge, och går sedan in i huvudloopen `hello`. Där skrivs två rader text ut — "=== 6502 VIA LCD ===" och "Hello from W65C02!" — displayen rensas, och allt börjar om. En oändlig loop av text, rensa, text, rensa.
+Det här programmet körs på 6502-processorn — inte på Arduino. Det är skrivet i ren assembler för **W65C02** och pratar direkt med VIA-kretsen som i sin tur styr LCD-displayen. När processorn startar efter reset hoppar den till `reset`-labeln, initierar VIA:ns portar som utgångar, skickar en standardsekvens av kommandon för att väcka LCD:n i 8-bitarsläge, och går sedan in i huvudloopen `hello`. Där skrivs två rader text ut — "= 6502 VIA LCD =" och "Hello, W65C02S!" — samt rad 3–4 för 20×4-displayer — displayen rensas, och allt börjar om. En oändlig loop av text, rensa, text, rensa.
 
 Programmet är uppbyggt i lager. Överst definieras fyra konstanter — `VIA_ORB`, `VIA_ORA`, `VIA_DDRB` och `VIA_DDRA` — som ger mänskliga namn åt VIA-kretsens registeradresser. Sedan följer själva koden i segmentet `CODE` som placeras från adress `$8000`. Där finns `reset` (startpunkten), `hello` (huvudloopen), och två subrutiner: `lcd_command` och `lcd_data`. Efter koden ligger strängdatan — två rader text, var och en avslutad med en nolla som signalerar att strängen är slut. Sist kommer vektorsegmentet där `.word reset` på adress `$FFFC` talar om för processorn var programmet börjar.
 
@@ -102,7 +102,7 @@ Hela kedjan styrs av `scripts/build_asm.py`, en pre-build hook som PlatformIO an
 ??? note "📦 Arduino-kod"
 
     ```cpp
-    --8<-- "Mega_2560_6502/src/step1.inc"
+    --8<-- "Mega_2560_6502/src/step8.inc"
     ```
 
 ## Minneskarta
@@ -114,7 +114,7 @@ Hela kedjan styrs av `scripts/build_asm.py`, en pre-build hook som PlatformIO an
       <div style="min-height:8px;display:flex;align-items:stretch;border-bottom:1px solid #e5e7eb">
         <div style="min-height:8px;width:5rem;padding-right:.75rem;display:flex;flex-direction:column;justify-content:space-between;text-align:right">
           <span style="color:#6b7280">$FFFF</span>
-          <span style="color:#6b7280">$FFFA</small>
+          <span style="color:#6b7280">$FFFA</span>
         </div>
         <div style="min-height:8px;flex:1 1 0%;background-color:#f3e8ff;border-left:1px solid #c4b5fd;border-right:1px solid #c4b5fd;padding-left:.5rem;padding-right:.5rem;display:flex;align-items:center">vectors[6] — NMI, RESET, IRQ</div>
         <div style="width:3.5rem;text-align:right;color:#6b7280;padding-right:.5rem">6 B</div>
@@ -209,13 +209,13 @@ Program + vektorer laddat.
 === "LCD 16×2"
 
     ```text
-    === 6502 VIA LCD ===
-    Hello from W65C02!
+    = 6502 VIA LCD =
+    Hello, W65C02S!
     ```
 
 Seriemonitorn visar samma VIA- och LCD-aktivitet som i steg 7 — men med en avgörande skillnad: jag har inte skrivit en enda `write_mem()`. Programmet kommer från `program_hello.asm`, en ren assembler-fil med labels, subrutiner och kommentarer.
 
-Jag gör ett test: jag ändrar texten i `line1:` från "=== 6502 VIA LCD ===" till "Hej varlden!" och kör `pio run -e step8 -t upload -t monitor` igen. Hela kedjan körs om — ca65, ld65, bin2h, kompilering, uppladdning — och LCD:n visar min nya text. Iterationstiden är sekunder, inte minuter.
+Jag gör ett test: jag ändrar texten i `line1:` från "= 6502 VIA LCD =" till "Hej varlden!" och kör `pio run -e step8 -t upload -t monitor` igen. Hela kedjan körs om — ca65, ld65, bin2h, kompilering, uppladdning — och LCD:n visar min nya text. Iterationstiden är sekunder, inte minuter.
 
 ## Så här felsöker man
 
@@ -231,5 +231,5 @@ sudo apt install cc65
 pio run -e step8
 ```
 
-- "No such file: program.h"? Då måste första bygget generera den. man kör två gånger om det krävs.
-- Gör CPU:n inget? Då kontrollerar man att `write_mem()`-loopen faktiskt kopierar `PROGRAM[]` till `program[]`. man loggar med `Serial.print()`.
+- "No such file: program.h"? Då måste första bygget generera den. Man kör två gånger om det krävs.
+- Gör CPU:n inget? Då kontrollerar man att `write_mem()`-loopen faktiskt kopierar `PROGRAM[]` till `program[]`. Man loggar med `Serial.print()`.

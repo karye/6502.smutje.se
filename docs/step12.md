@@ -49,9 +49,9 @@ Två oberoende 4-bitars ripple-räknare (1 och 2). `1Q3` är den utgång jag anv
 
 ## Kopplingar
 
-Tre små kretsar att koppla: oscillatorn, delaren och reset-kretsen. Allt annat — ström, bussar, SRAM, VIA, EEPROM — är oförändrat från steg 11.
+Tre små kretsar att koppla: oscillatorn, delaren och reset-kretsen. Allt annat — ström, bussar, SRAM, VIA, EEPROM — är oförändrat från steg 11. Det betyder bland annat att SRAM:ns `/WE` fortfarande är klocksynkroniserad via U4B och U4C i 74HC00 (LÅG endast när `R/W`=LÅG och `PHI2`=HÖG), vilket är precis vad som behövs nu när klockan går i 1 MHz.
 
-### Kryssaloscillatorn — 16 MHz
+### Kristalloscillatorn — 16 MHz
 
 Här är kopplingarna för 16 MHz-oscillatorn. Den har inbyggd kristall och förstärkare, och utgången ger en ren fyrkantsvåg direkt.
 
@@ -96,22 +96,32 @@ Programmet är samma LCD-hello som tidigare, men med en viktig skillnad: vid **1
 
 Lösningen är en `delay_ms`-subrutin med nästlade loopar. Varje varv i den inre loopen tar ~4 cykler ≈ 4 µs; 250 varv ≈ 1 ms. `lcd_cmd` väntar ~2 ms efter varje kommando, `lcd_data` ~1 ms efter varje tecken. Displayen får alltid den paus den behöver.
 
+VIA:n ligger kvar på samma adresser som i steg 11: `VIA_ORB = $8000`, `VIA_ORA = $8001`, `VIA_DDRB = $8002` och `VIA_DDRA = $8003`. Koden startar på `$C000` i EEPROM:ens övre halva.
+
 ??? note "📦 Programmet"
 
     ```asm
     --8<-- "Mega_2560_6502/asm/standalone/program_standalone.asm"
     ```
 
+Länkskriptet i steg 12 använder samma 32 KB-layout som steg 11 — den undre halvan fylls med `$FF` och koden placeras i den övre halvan från `$C000`. Här är steg 11:s länkskript som referens:
+
+??? note "📦 Länkskriptet från steg 11 — program_step11.cfg"
+
+    ```cfg
+    --8<-- "Mega_2560_6502/asm/step11/program_step11.cfg"
+    ```
+
 Programmet byggs med ca65 + ld65 och bränns om i EEPROM:en med steg 10-programmeraren:
 
-``` title="Terminal"
+``` text title="Terminal"
 cd Mega_2560_6502
 ca65 -o asm/standalone/program_standalone.o asm/standalone/program_standalone.asm
 ld65 -C asm/standalone/program_standalone.cfg -o asm/standalone/program_standalone.bin asm/standalone/program_standalone.o
 python3 scripts/upload_eeprom.py asm/standalone/program_standalone.bin /dev/ttyACM1
 ```
 
-Binären är 16 KB och ligger på EEPROM-adress 0 (= CPU `$C000`) med vektorer på `$3FFA` (= `$FFFA`) — samma minneskarta som steg 11. Länkskriptet `program_standalone.cfg` finns i `asm/standalone/`.
+Binären är 32 768 bytes: de första 16 KB (EEPROM `$0000`–`$3FFF`, CPU `$8000`–`$BFFF`) är fyllda med `$FF` och hoppas över automatiskt av `upload_eeprom.py`. Den övre halvan (EEPROM `$4000`–`$7FFF`, CPU `$C000`–`$FFFF`) innehåller koden med start på `$C000` och vektorer på `$FFFA` — samma minneskarta som steg 11. Länkskriptet `program_standalone.cfg` finns i `asm/standalone/`. Programmet kan också byggas automatiskt av `build_asm.py`.
 
 ## Ingen Arduino-kod
 
@@ -131,7 +141,7 @@ Strömmen slås på. Inget att ladda upp, inget att ansluta — datorn bara star
 - Tryck på reset-knappen — datorn startar om utan att strömmen bryts.
 - Koppla bort Arduino helt om den fortfarande sitter i — den behövs inte.
 
-Ingen seriemonitorn längre: LCD:n är datorns enda ansikte utåt. 
+Ingen seriemonitor längre: LCD:n är datorns enda ansikte utåt.
 
 ## Så här felsöker man
 
@@ -139,7 +149,7 @@ Här är några saker man kontrollerar:
 
 - Ingen klocka? Då mäter man oscillatorns ut (pin 8) — en multimeter visar ~2,5 V medel om 16 MHz-pulsen finns. Man kontrollerar VCC (pin 14) och GND (pin 7).
 - Startar CPU:n inte? Då mäter man `PHI2` (pin 37) — ska vara 1 MHz, och `/RESET` (pin 40) — ska vara HÖG efter start. Man kontrollerar reset-RC: 10 kΩ till +5V, 10 µF till GND.
-- Är LCD:n blank? Då måste programmet i EEPROM:en vara rätt version — med delay-loopar. Man bränner om med `program_standalone.bin` (inte hello-programmet från steg 10).
+- Är LCD:n blank? Då måste programmet i EEPROM:en vara rätt version — med delay-loopar. Man bränner om med `program_standalone.bin` (inte `program_step10.bin` från steg 10).
 - Skakig eller felaktig text? Då kontrollerar man avkopplingen (100 nF) vid 74HC393:ns VCC/GND och att `1MR` (pin 2) är GND.
 - Busskrockar? Samma som tidigare: exakt en enhet ska vara aktiv per klockcykel — man mäter chip-selects medan man stegar.
 

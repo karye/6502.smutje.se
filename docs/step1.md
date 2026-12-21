@@ -4,7 +4,7 @@ Det är något speciellt i att hålla en processor i handen och veta att den sna
 
 ## Mål
 
-Alla datorer behöver en puls. ETt hjärtslag som får processorn att ta ett steg i taget. I det här första steget kopplar jag in ström och klocka till **W65C02S**-processorn, eller CPU. CPU:n kommer inte att *göra* något ännu (jag har varken minne eller program), men jag kan verifiera att den lever.
+Alla datorer behöver en puls. Ett hjärtslag som får processorn att ta ett steg i taget. I det här första steget kopplar jag in ström och klocka till **W65C02S**-processorn, eller CPU. CPU:n kommer inte att *göra* något ännu (jag har varken minne eller program), men jag kan verifiera att den lever.
 
 **W65C02S** är en *statisk CMOS-krets*. Det betyder att klockan kan vara hur långsam som helst — till och med stoppas helt — utan att CPU:n tappar sitt interna tillstånd. 
 
@@ -22,7 +22,7 @@ Här är allt som krävs för att väcka CPU:n till liv.
     | 1 | Arduino Mega 2560 | Kontrollenhet |
     | 1 | Lysdiod (röd) | D1 |
     | 1 | 220 Ω motstånd (klock-LED) | R6 |
-    | 5 | 10 kΩ motstånd (pull-up: RDY, IRQB, NMIB, SOB) | R1, R2, R3, R4, R5 |
+    | 5 | 10 kΩ motstånd (pull-up: RDY, IRQB, NMIB, SOB, BE) | R1, R2, R3, R4, R5 |
     | 1 | 100 nF keramisk kondensator (avkoppling CPU) | C1 |
 
 ## W65C02S pinout

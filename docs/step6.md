@@ -71,7 +71,7 @@ Samma hårdvara som steg 5. LCD:n kopplas direkt till Arduino — `RS`→`D5`, E
 
 ## Minneskarta
 
-Minneskatar visar **6502**-processorns 64 KB adressrymd, uppdelad i fyra områden:
+Minneskarta visar **6502**-processorns 64 KB adressrymd, uppdelad i fyra områden:
 
 - **Lila** (`$FFFA`–`$FFFF`): vektorer — processorn läser här efter reset för att veta var programmet börjar
 - **Blå** (`$8000`–`$87FF`): vårt **6502**-program — 9 bytes maskinkod som **Arduino** laddar in från `setup()`
@@ -83,7 +83,7 @@ Minneskatar visar **6502**-processorns 64 KB adressrymd, uppdelad i fyra område
       <div style="min-height:8px;display:flex;align-items:stretch;border-bottom:1px solid #e5e7eb">
         <div style="min-height:8px;width:5rem;padding-right:.75rem;display:flex;flex-direction:column;justify-content:space-between;text-align:right">
           <span style="color:#6b7280">$FFFF</span>
-          <span style="color:#6b7280">$FFFA</small>
+          <span style="color:#6b7280">$FFFA</span>
         </div>
         <div style="min-height:8px;flex:1 1 0%;background-color:#f3e8ff;border-left:1px solid #c4b5fd;border-right:1px solid #c4b5fd;padding-left:.5rem;padding-right:.5rem;display:flex;align-items:center">vectors[6] — NMI, RESET, IRQ</div>
         <div style="width:3.5rem;text-align:right;color:#6b7280;padding-right:.5rem">6 B</div>
@@ -156,7 +156,7 @@ En 6502-instruktion är 1–3 bytes lång. Första byten är alltid *opcode* —
 ??? note "📦 Arduino-kod"
 
     ```cpp
-    --8<-- "Mega_2560_6502/src/step1.inc"
+    --8<-- "Mega_2560_6502/src/step6.inc"
     ```
 
 ### Vad jag ser på LCD:n
@@ -203,6 +203,6 @@ För första gången ser man ett W i loggen! CPU:n *skriver* till adress `$0200`
 
 Här är några saker man kontrollerar:
 
-- Kör CPU:n `NOP` istället? Då har man glömt att ladda det nya programmet. man kontrollerar `write_mem()`-anropen i `setup()`.
+- Kör CPU:n `NOP` istället? Då har man glömt att ladda det nya programmet. Man kontrollerar `write_mem()`-anropen i `setup()`.
 - Hoppar CPU:n till fel adress? Då är `JMP`-adressen fel. `$8002` är `$02 $80` (låg byte först!).
-- Stannar programmet? Då kanske man har en `BRK`-instruktion (`0x00`) någonstans. man dubbelkollar att alla bytes är korrekta.
+- Stannar programmet? Då kanske man har en `BRK`-instruktion (`0x00`) någonstans. Man dubbelkollar att alla bytes är korrekta.

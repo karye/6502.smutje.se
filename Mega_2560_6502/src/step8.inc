@@ -72,12 +72,14 @@ void pulse() {
   Serial.print(rw ? "R" : "W");
   Serial.print(" $");
   Serial.print(a, HEX);
-  if (a >= 0x4000 && !rw) { Serial.print("  <- VIA: "); Serial.print(PINA, HEX); }
-  else if (a >= 0x8000 && rw)  Serial.print("  <- OPCODE");
-  else if (a == 0xFFFC)        Serial.print("  <- RESET-VEKTOR LAG");
+  if (a == 0xFFFC)             Serial.print("  <- RESET-VEKTOR LAG");
   else if (a == 0xFFFD)        Serial.print("  <- RESET-VEKTOR HOG");
+  else if (a >= 0x4000 && !rw) { Serial.print("  <- VIA: "); Serial.print(PINA, HEX); }
+  else if (a >= 0x8000 && rw)  Serial.print("  <- OPCODE");
   Serial.println();
 }
+
+bool free_run = true;
 
 // --- setup() — ladda 6502-program från assembler-bygget ---
 void setup() {
@@ -118,7 +120,23 @@ void setup() {
   for (int i = 0; i < 2000; i++) pulse();
 }
 
-// --- loop() — manuell stegning via knappar ---
+// --- loop() — fri körning som växlar till manuell stegning via knappar ---
 void loop() {
-  pulse();
+  if (!digitalRead(BTN_CLK)) {
+    delay(50); while (!digitalRead(BTN_CLK)); delay(50);
+    if (free_run) {
+      free_run = false;
+      Serial.println("Manuell stegning aktiverad");
+    }
+    pulse();
+  }
+  if (!digitalRead(BTN_INSTR)) {
+    delay(50); while (!digitalRead(BTN_INSTR)); delay(50);
+    if (free_run) {
+      free_run = false;
+      Serial.println("Manuell stegning aktiverad");
+    }
+    do { pulse(); } while (!digitalRead(SYNC));
+  }
+  if (free_run) pulse();
 }
