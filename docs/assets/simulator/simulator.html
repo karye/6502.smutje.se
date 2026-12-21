@@ -149,6 +149,15 @@
             <input type="checkbox" id="chk-ctrl" checked onchange="renderBoard()" class="accent-emerald-500 rounded" />
             <span class="text-slate-300">Styr/LCD</span>
           </label>
+
+          <label class="flex items-center gap-1.5 bg-slate-800/80 px-2.5 py-1 rounded-lg border border-slate-700 cursor-pointer select-none">
+            <input type="checkbox" id="chk-terminal" checked onchange="toggleTerminalVisible(this.checked)" class="accent-emerald-500 rounded" />
+            <span class="text-emerald-300 font-medium">Terminal</span>
+          </label>
+
+          <button id="btn-term-layout" onclick="toggleTerminalLayout()" class="px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium transition" title="Växla mellan terminal bredvid kopplingsdäcket eller fullbredd under">
+            Vy: Bredvid
+          </button>
         </div>
 
         <!-- Interaktiv 6502-klocksimulator direkt på kopplingsdäcket -->
@@ -185,9 +194,49 @@
       <div id="sim-status-bar" class="bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-xs mono flex items-center justify-between gap-2 text-slate-300"></div>
     </div>
 
-    <!-- Kopplingsdäckets Canvas -->
-    <div class="bg-slate-900/60 rounded-2xl border border-slate-800 p-2 sm:p-4 shadow-2xl overflow-x-auto flex justify-center">
-      <div id="board-mount" class="w-full min-w-[1020px] max-w-[1420px]"></div>
+    <!-- Arbetsyta: Kopplingsdäck + Live Seriemonitor / Terminal -->
+    <div id="workspace-grid" class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+      <!-- Kopplingsdäckets Canvas -->
+      <div id="board-col" class="xl:col-span-8 bg-slate-900/60 rounded-2xl border border-slate-800 p-2 sm:p-4 shadow-2xl overflow-x-auto flex justify-center">
+        <div id="board-mount" class="w-full min-w-[680px] max-w-[1420px]"></div>
+      </div>
+
+      <!-- Seriemonitor / Terminal (115200 baud & 1 MHz buss-spårare) -->
+      <section id="terminal-panel" class="xl:col-span-4 bg-slate-950 rounded-2xl border border-slate-800 shadow-2xl overflow-hidden flex flex-col">
+        <div class="bg-slate-900/95 border-b border-slate-800 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span id="term-conn-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+            <div>
+              <div class="flex items-center gap-2">
+                <span id="term-title" class="text-xs font-semibold text-white mono">Seriemonitor</span>
+                <span id="term-port-badge" class="text-[10px] mono px-1.5 py-0.5 rounded bg-slate-800 text-emerald-300 border border-slate-700">/dev/ttyACM0 · 115200 baud</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 text-[11px]">
+            <label class="flex items-center gap-1 text-slate-400 cursor-pointer select-none mr-1">
+              <input type="checkbox" id="chk-autoscroll" checked onchange="termState.autoscroll = this.checked" class="accent-emerald-500 rounded" />
+              <span>Autoscroll</span>
+            </label>
+            <button onclick="copyTerminalLog()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium transition">
+              Kopiera
+            </button>
+            <button onclick="clearTerminalLog()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-medium transition">
+              Töm
+            </button>
+          </div>
+        </div>
+
+        <!-- Själva terminalutmatningen -->
+        <div id="terminal-screen" class="p-3.5 mono text-[11.5px] leading-relaxed h-[520px] overflow-y-auto bg-[#070b14] text-slate-200 space-y-0.5 select-text"></div>
+
+        <!-- Statusfot i terminalen -->
+        <div class="bg-slate-900/90 border-t border-slate-800 px-3.5 py-2 text-[11px] mono text-slate-400 flex items-center justify-between">
+          <span id="term-footer-mode">Arduino Serial.print() aktiv</span>
+          <span id="term-line-count">0 rader</span>
+        </div>
+      </section>
     </div>
 
     <!-- Hål-för-hål-tabell för aktivt steg (kollapsbar snabbreferens) -->
@@ -483,55 +532,381 @@
       xray: false
     };
 
+    let termState = {
+      visible: true,
+      layout: 'split', // 'split' (bredvid på xl) eller 'bottom' (under fullbredd)
+      autoscroll: true,
+      entries: [],     // { html, raw }
+      maxLines: 240
+    };
+
     let sim = {
       running: false,
       timer: null,
-      phi2: false,
-      resetCyclesLeft: 0,
+      phi2: true,
       addr: 0x8000,
       data: 0xEA,
       rw: true,
       sync: true,
-      regX: 0,
-      ram0200: 0,
       pc: 0x8000,
       subCycle: 0,
-      fibIdx: 12,     // 144
-      irqClicks: 3,   // Steg 13 avbrottsräknare
-      spinnerIdx: 0,
-      progPage: 8,    // Steg 10a brännarsida
-      lcdCharIdx: 16
+      resetCyclesLeft: 0,
+      regX: 5,
+      ram0200: 5,
+      fibIdx: 11,
+      progPage: 1,
+      lcdCharIdx: 16,
+      irqClicks: 3,
+      spinnerIdx: 0
     };
 
     function resetSimForStep(stepKey) {
       stopSimAuto();
-      const num = STEP_CONFIG[stepKey].num;
-      sim.phi2 = num === 1 || num >= 12;
-      sim.resetCyclesLeft = 0;
-      sim.regX = 0;
-      sim.ram0200 = 0;
+      sim.phi2 = true;
       sim.rw = true;
       sim.sync = true;
       sim.subCycle = 0;
+      sim.resetCyclesLeft = 0;
+      sim.lcdCharIdx = 16;
 
       if (stepKey === '1') {
-        sim.addr = 0x0000; sim.data = 0x00; sim.sync = false;
-      } else if (num <= 5) {
+        sim.addr = 0x0000; sim.data = 0x00; sim.pc = 0x8000;
+      } else if (stepKey === '2') {
+        sim.addr = 0xFFFC; sim.data = 0x00; sim.pc = 0x8000;
+      } else if (stepKey === '3' || stepKey === '4' || stepKey === '5') {
         sim.addr = 0x8000; sim.data = 0xEA; sim.pc = 0x8000;
       } else if (stepKey === '6') {
-        sim.regX = 5; sim.ram0200 = 5; sim.addr = 0x0200; sim.data = 0x05; sim.rw = false; sim.sync = false; sim.pc = 0x8006;
-      } else if (stepKey === '7' || stepKey === '8' || stepKey === '10b') {
-        sim.addr = 0x4000; sim.data = 0x21; sim.rw = false; sim.lcdCharIdx = 16;
+        sim.regX = 5; sim.ram0200 = 5; sim.addr = 0x0200; sim.data = 0x05; sim.rw = false; sim.pc = 0x8006;
+      } else if (stepKey === '7' || stepKey === '8') {
+        sim.addr = 0x4000; sim.data = 0x3D; sim.rw = false; sim.pc = 0x8018;
       } else if (stepKey === '9') {
-        sim.fibIdx = 12; sim.addr = 0x0002; sim.data = FIB_SEQ[sim.fibIdx]; sim.rw = false;
+        sim.fibIdx = 11; sim.addr = 0x0002; sim.data = FIB_SEQ[11]; sim.rw = false; sim.pc = 0x8020;
       } else if (stepKey === '10a') {
-        sim.progPage = 8; sim.addr = 0x07FF; sim.data = 0x80;
+        sim.progPage = 8; sim.addr = 0x07FF; sim.data = 0x80; sim.rw = false; sim.pc = 0x8000;
+      } else if (stepKey === '10b') {
+        sim.addr = 0x8000; sim.data = 0xA9; sim.rw = true; sim.pc = 0x8000;
       } else if (stepKey === '11' || stepKey === '12') {
-        sim.addr = 0x8000; sim.data = 0x4C; sim.rw = false; sim.pc = 0xC000; sim.lcdCharIdx = 16;
+        sim.addr = 0xC000; sim.data = 0xA9; sim.rw = true; sim.pc = 0xC000;
       } else if (stepKey === '13') {
         sim.irqClicks = 3; sim.spinnerIdx = 3; sim.addr = 0xC024; sim.data = 0xEA; sim.pc = 0xC024;
       }
+      seedTerminalForStep(stepKey);
       updateSimStatusBar();
+    }
+
+    // =========================================================================
+    // 3B. AUTENTISK SERIEMONITOR / TERMINAL-UTMATNING FÖR ALLA STEG (1–13)
+    // =========================================================================
+    function pushTerm(rawText, htmlText = null) {
+      termState.entries.push({
+        raw: rawText,
+        html: htmlText !== null ? htmlText : esc(rawText)
+      });
+      if (termState.entries.length > termState.maxLines) {
+        termState.entries.shift();
+      }
+    }
+
+    function formatBusLine(rw, addr, extraNote = '', rawRegs = false) {
+      const rwStr = rw ? 'R' : 'W';
+      const rwHtml = rw
+        ? `<span class="text-emerald-400 font-bold">R</span>`
+        : `<span class="text-rose-400 font-bold">W</span>`;
+      const addrHex = hex4(addr);
+      let regRaw = '', regHtml = '';
+      if (rawRegs) {
+        const pk = hex2((addr >> 8) & 0xFF), pf = hex2(addr & 0xFF);
+        regRaw = ` [PINK=0x${pk} PINF=0x${pf} RWB=${rw ? 'H' : 'L'}]`;
+        regHtml = ` <span class="text-slate-500">[PINK=0x${pk} PINF=0x${pf} RWB=${rw ? 'H' : 'L'}]</span>`;
+      }
+      const noteRaw = extraNote ? `  ${extraNote}` : '';
+      const noteHtml = extraNote ? `  <span class="text-sky-300">${esc(extraNote)}</span>` : '';
+      return {
+        raw: `${rwStr} $${addrHex}${regRaw}${noteRaw}`,
+        html: `${rwHtml} <span class="text-amber-300">$${addrHex}</span>${regHtml}${noteHtml}`
+      };
+    }
+
+    function pushBusTerm(rw, addr, extraNote = '', rawRegs = false) {
+      const f = formatBusLine(rw, addr, extraNote, rawRegs);
+      pushTerm(f.raw, f.html);
+    }
+
+    function seedTerminalForStep(sk) {
+      termState.entries = [];
+      const num = STEP_CONFIG[sk].num;
+
+      if (sk === '1') {
+        pushTerm('Steg 1 — Klocka och ström', `<span class="text-emerald-300 font-bold">Steg 1 — Klocka och ström</span>`);
+        pushTerm('Lysdioden på PHI2 ska blinka 1 Hz', `<span class="text-slate-300">Lysdioden på PHI2 ska blinka 1 Hz</span>`);
+        pushTerm('[PHI2 = HÖG — D1 klock-LED TÄND]', `<span class="text-red-400">[PHI2 = HÖG — D1 klock-LED TÄND]</span>`);
+      } else if (sk === '2') {
+        pushTerm('Steg 2 — Adressbuss och reset', `<span class="text-emerald-300 font-bold">Steg 2 — Adressbuss och reset</span>`);
+        pushBusTerm(true, 0xFFFC, '← RESET-VEKTOR LÅG');
+        pushBusTerm(true, 0xFFFD, '← RESET-VEKTOR HÖG');
+        pushTerm('[OK] Kabeltest: Reset-vektorn $FFFC -> $FFFD hittades! Alla 16 adresslinjer ser friska ut.',
+          `<span class="text-emerald-400 font-semibold">[OK] Kabeltest: Reset-vektorn $FFFC -&gt; $FFFD hittades! Alla 16 adresslinjer ser friska ut.</span>`);
+        pushTerm('Klar — nu loopar vi:', `<span class="text-slate-400">Klar — nu loopar vi:</span>`);
+        pushBusTerm(true, 0x8000);
+      } else if (sk === '3') {
+        pushTerm('Steg 3 — Databuss och minnesemulering', `<span class="text-emerald-300 font-bold">Steg 3 — Databuss och minnesemulering</span>`);
+        pushBusTerm(true, 0xFFFC, '← $00');
+        pushBusTerm(true, 0xFFFD, '← $80');
+        pushBusTerm(true, 0x8000, '← $EA (NOP)');
+        pushTerm('[OK] Kabeltest: Adressbuss (16 kablar) och databuss (8 kablar) godkända! CPU:n kör NOP från $8000.',
+          `<span class="text-emerald-400 font-semibold">[OK] Kabeltest: Adressbuss (16 kablar) och databuss (8 kablar) godkända! CPU:n kör NOP från $8000.</span>`);
+      } else if (sk === '4') {
+        pushTerm('Steg 4 — Knappstegning', `<span class="text-emerald-300 font-bold">Steg 4 — Knappstegning</span>`);
+        pushTerm('Knapp 1 = klocksteg, Knapp 2 = instruktionssteg', `<span class="text-slate-300">Knapp 1 = klocksteg, Knapp 2 = instruktionssteg</span>`);
+        pushBusTerm(true, 0xFFFC, '← Reset klar, väntar på knapptryck');
+        pushBusTerm(true, 0x8000, '← SYNC=1 (NOP $EA)');
+      } else if (sk === '5') {
+        pushTerm('Steg 5 — LCD-display', `<span class="text-emerald-300 font-bold">Steg 5 — LCD-display</span>`);
+        pushBusTerm(true, 0xFFFC);
+        pushBusTerm(true, 0xFFFD);
+        pushBusTerm(true, 0x8000, '← LCD: A:$8000 D:$EA');
+      } else if (sk === '6') {
+        pushTerm('Steg 6 — Räknarprogram', `<span class="text-emerald-300 font-bold">Steg 6 — Räknarprogram</span>`);
+        pushTerm('Program: LDX #$00 · INX · STX $0200 · JMP $8002', `<span class="text-purple-300">Program: LDX #$00 · INX · STX $0200 · JMP $8002</span>`);
+        pushBusTerm(true, 0xFFFC);
+        pushBusTerm(true, 0xFFFD);
+        pushBusTerm(true, 0x8000, '← LDX #$00 ($A2)');
+        pushBusTerm(true, 0x8002, '← INX ($E8)');
+        pushBusTerm(false, 0x0200, '← RAM[$0200] = $05', false);
+      } else if (sk === '7') {
+        pushTerm('══════ RESET-SEKVENS — CPU lämnar reset ══════', `<span class="text-cyan-300 font-bold">══════ RESET-SEKVENS — CPU lämnar reset ══════</span>`);
+        pushBusTerm(true, 0xFFFC, '← RESET-VEKTOR LÅG', true);
+        pushBusTerm(true, 0xFFFD, '← RESET-VEKTOR HÖG', true);
+        pushTerm('══════ VIA INIT — Sätter portar som utgångar ══════', `<span class="text-amber-300 font-bold">══════ VIA INIT — Sätter portar som utgångar ══════</span>`);
+        pushBusTerm(false, 0x4002, '← VIA: FF (DDRB)', true);
+        pushBusTerm(false, 0x4003, '← VIA: FF (DDRA)', true);
+        pushTerm('══════ HELLO UTSKRIFT — Skriver text via VIA ══════', `<span class="text-emerald-300 font-bold">══════ HELLO UTSKRIFT — Skriver text via VIA ══════</span>`);
+        pushBusTerm(false, 0x4000, "← VIA: 3D ('=')", true);
+      } else if (sk === '8') {
+        pushTerm('Steg 8 — Assembler-bygge med ca65', `<span class="text-emerald-300 font-bold">Steg 8 — Assembler-bygge med ca65</span>`);
+        pushTerm('Programstorlek: 2054 bytes', `<span class="text-slate-300">Programstorlek: 2054 bytes</span>`);
+        pushTerm('Program + vektorer laddat från PROGMEM.', `<span class="text-slate-300">Program + vektorer laddat från PROGMEM.</span>`);
+        pushBusTerm(true, 0xFFFC, '← RESET-VEKTOR LÅG');
+        pushBusTerm(true, 0xFFFD, '← RESET-VEKTOR HÖG');
+        pushBusTerm(false, 0x4002, '← VIA: FF (DDRB)');
+        pushBusTerm(false, 0x4000, "← VIA: 3D ('=')");
+      } else if (sk === '9') {
+        pushTerm('Steg 9 — 62256 SRAM', `<span class="text-emerald-300 font-bold">Steg 9 — 62256 SRAM</span>`);
+        pushTerm('Laddar Fibonacci-program (Zero Page i fysiskt 62256 SRAM)...', `<span class="text-slate-300">Laddar Fibonacci-program (Zero Page i fysiskt 62256 SRAM)...</span>`);
+        pushBusTerm(true, 0xFFFC, '← RESET-VEKTOR LÅG');
+        pushBusTerm(true, 0x0000, '← SRAM (F(n-2))');
+        pushBusTerm(true, 0x0001, '← SRAM (F(n-1))');
+        pushBusTerm(false, 0x0002, '← SRAM (F(n) = 144)');
+        pushBusTerm(false, 0x4000, '← VIA (LCD -> "144")');
+      } else if (sk === '10a') {
+        pushTerm('$ python3 scripts/upload_eeprom.py asm/program_step10.bin /dev/ttyACM1', `<span class="text-amber-300">$ python3 scripts/upload_eeprom.py asm/program_step10.bin /dev/ttyACM1</span>`);
+        pushTerm('AT28C256 EEPROM-programmerare (DATA-polling aktiv)', `<span class="text-purple-300 font-bold">AT28C256 EEPROM-programmerare (DATA-polling aktiv)</span>`);
+        pushTerm('Sida 1/16: Bränner sida 1 (adress $0000)... OK', `<span class="text-slate-300">Sida 1/16: Bränner sida 1 (adress $0000)... </span><span class="text-emerald-400 font-bold">OK</span>`);
+        pushTerm('Sida 8/16: Bränner sida 8 (adress $0700)... OK', `<span class="text-slate-300">Sida 8/16: Bränner sida 8 (adress $0700)... </span><span class="text-emerald-400 font-bold">OK</span>`);
+        pushTerm('Verifierar 32768 bytes... OK (0 avvikelser)', `<span class="text-emerald-400 font-semibold">Verifierar 32768 bytes... OK (0 avvikelser)</span>`);
+      } else if (sk === '10b') {
+        pushTerm('Steg 10 — EEPROM som ROM', `<span class="text-emerald-300 font-bold">Steg 10 — EEPROM som ROM</span>`);
+        pushTerm('Programmet ligger i AT28C256 — inte i Arduino.', `<span class="text-purple-300">Programmet ligger i AT28C256 — inte i Arduino.</span>`);
+        pushBusTerm(true, 0xFFFC, '← RESET-VEKTOR LÅG (EEPROM)');
+        pushBusTerm(true, 0xFFFD, '← RESET-VEKTOR HÖG (EEPROM)');
+        pushBusTerm(true, 0x8000, '← EEPROM');
+        pushBusTerm(false, 0x4000, '← VIA');
+      } else if (sk === '11') {
+        pushTerm('Steg 11 — städad adressrymd', `<span class="text-emerald-300 font-bold">Steg 11 — städad adressrymd</span>`);
+        pushTerm('SRAM 32 KB ($0000-$7FFF), VIA ($8000), EEPROM ($C000+)', `<span class="text-slate-300">SRAM 32 KB ($0000-$7FFF), VIA ($8000), EEPROM ($C000+)</span>`);
+        pushBusTerm(true, 0xFFFC, '← RESET-VEKTOR LÅG (EEPROM)');
+        pushBusTerm(true, 0xFFFD, '← RESET-VEKTOR HÖG (EEPROM)');
+        pushBusTerm(true, 0xC000, '← EEPROM');
+        pushBusTerm(false, 0x0200, '← SRAM (PHI2-synkad /WE)');
+        pushBusTerm(false, 0x8000, "← VIA: 3D ('=')");
+      } else if (sk === '12') {
+        pushTerm('[USB Seriemonitor frånkopplad — Arduino Mega är borttagen i Steg 12!]',
+          `<span class="text-amber-300 font-semibold">[USB Seriemonitor frånkopplad — Arduino Mega är borttagen i Steg 12!]</span>`);
+        pushTerm('[Virtuell Logikanalysator @ 1,000 MHz kristallklocka]:',
+          `<span class="text-slate-400">[Virtuell Logikanalysator @ 1,000 MHz kristallklocka]:</span>`);
+        pushBusTerm(true, 0xFFFC, '← EEPROM ($00)');
+        pushBusTerm(true, 0xFFFD, '← EEPROM ($C0)');
+        pushBusTerm(true, 0xC000, '← EEPROM (delay_ms aktiv för 1 MHz LCD)');
+        pushBusTerm(false, 0x8000, '← VIA ("6502 FRISTAENDE")');
+      } else if (sk === '13') {
+        pushTerm('[Fristående 1,000 MHz — Virtuell Logikanalysator & /IRQ-spårare]:',
+          `<span class="text-rose-300 font-semibold">[Fristående 1,000 MHz — Virtuell Logikanalysator &amp; /IRQ-spårare]:</span>`);
+        pushTerm('Init: VIA_PCR=$00 (CA1 ↓ flank), VIA_IER=$82, CPU CLI aktiv!',
+          `<span class="text-slate-300">Init: VIA_PCR=$00 (CA1 ↓ flank), VIA_IER=$82, CPU CLI aktiv!</span>`);
+        pushTerm('Tips: Klicka direkt på BTN1 (CA1) eller BTN2 (PA7) på Däck 3!',
+          `<span class="text-emerald-300">Tips: Klicka direkt på BTN1 (CA1) eller BTN2 (PA7) på Däck 3!</span>`);
+      }
+
+      renderTerminal();
+    }
+
+    function logCycleToTerminal() {
+      const sk = uiState.stepKey;
+      const num = STEP_CONFIG[sk].num;
+
+      if (sk === '1') {
+        if (sim.phi2) {
+          pushTerm('[PHI2 = HÖG — D1 klock-LED TÄND]', `<span class="text-red-400">[PHI2 = HÖG — D1 klock-LED TÄND]</span>`);
+        } else {
+          pushTerm('[PHI2 = LÅG — D1 klock-LED SLÄCKT]', `<span class="text-slate-500">[PHI2 = LÅG — D1 klock-LED SLÄCKT]</span>`);
+        }
+        renderTerminal();
+        return;
+      }
+
+      if (sk === '10a') {
+        const startAddr = hex4((sim.progPage - 1) * 256);
+        pushTerm(
+          `Sida ${sim.progPage}/16: Bränner sida ${sim.progPage} (adress $${startAddr})... OK`,
+          `<span class="text-slate-300">Sida ${sim.progPage}/16: Bränner sida ${sim.progPage} (adress <span class="text-amber-300">$${startAddr}</span>)... </span><span class="text-emerald-400 font-bold">OK</span>`
+        );
+        renderTerminal();
+        return;
+      }
+
+      // Annotering per steg så att loggen matchar step2.inc .. step11.inc
+      let note = '';
+      if (sim.addr === 0xFFFC) {
+        note = num >= 10 ? '← RESET-VEKTOR LÅG (EEPROM)' : '← RESET-VEKTOR LÅG';
+      } else if (sim.addr === 0xFFFD) {
+        note = num >= 10 ? '← RESET-VEKTOR HÖG (EEPROM)' : '← RESET-VEKTOR HÖG';
+      } else if (sk === '3' || sk === '4') {
+        note = `← $${hex2(sim.data)}${sim.sync ? ' (SYNC=1 Opcode)' : ''}`;
+      } else if (sk === '5') {
+        note = `← LCD A:$${hex4(sim.addr)} D:$${hex2(sim.data)}`;
+      } else if (sk === '6') {
+        if (!sim.rw) note = `← RAM[$0200] = $${hex2(sim.data)} (X=${sim.regX})`;
+        else if (sim.sync) {
+          const mnem = sim.addr === 0x8000 ? 'LDX #$00' : (sim.addr === 0x8002 ? 'INX' : (sim.addr === 0x8003 ? 'STX $0200' : 'JMP $8002'));
+          note = `← $${hex2(sim.data)} (${mnem})`;
+        } else {
+          note = `← $${hex2(sim.data)}`;
+        }
+      } else if (sk === '7') {
+        if (!sim.rw && sim.addr >= 0x4000 && sim.addr < 0x8000) {
+          const ch = (sim.data >= 32 && sim.data <= 126) ? ` ('${String.fromCharCode(sim.data)}')` : '';
+          note = `← VIA: ${hex2(sim.data)}${ch}`;
+        } else if (sim.rw && sim.addr >= 0x8000) {
+          note = '← OPCODE';
+        }
+        pushBusTerm(sim.rw, sim.addr, note, true);
+        renderTerminal();
+        return;
+      } else if (sk === '8') {
+        if (!sim.rw && sim.addr >= 0x4000) note = `← VIA: ${hex2(sim.data)}`;
+        else if (sim.rw && sim.addr >= 0x8000) note = '← OPCODE';
+      } else if (sk === '9') {
+        if (sim.addr <= 0x3FFF) note = `← SRAM (Fib = ${FIB_SEQ[sim.fibIdx]})`;
+        else if (sim.addr >= 0x4000 && sim.addr < 0x8000) note = `← VIA (LCD -> "${FIB_SEQ[sim.fibIdx]}")`;
+      } else if (sk === '10b') {
+        if (sim.addr <= 0x3FFF) note = '← SRAM';
+        else if (sim.addr < 0x8000) note = `← VIA: ${hex2(sim.data)}`;
+        else note = '← EEPROM';
+      } else if (sk === '11' || sk === '12') {
+        if (sim.addr <= 0x7FFF) note = '← SRAM';
+        else if (sim.addr < 0xC000) note = `← VIA: ${hex2(sim.data)}`;
+        else note = '← EEPROM';
+      } else if (sk === '13') {
+        note = `← VIA: '${SPINNER_CHARS[sim.spinnerIdx]}' (Huvudloop @ 1 MHz, Tryck=${sim.irqClicks})`;
+      }
+
+      pushBusTerm(sim.rw, sim.addr, note, false);
+      renderTerminal();
+    }
+
+    function renderTerminal() {
+      const screen = document.getElementById('terminal-screen');
+      if (!screen) return;
+
+      const sk = uiState.stepKey;
+      const standalone = STEP_CONFIG[sk].num >= 12;
+
+      const dot = document.getElementById('term-conn-dot');
+      const title = document.getElementById('term-title');
+      const badge = document.getElementById('term-port-badge');
+      const footerMode = document.getElementById('term-footer-mode');
+      const lineCount = document.getElementById('term-line-count');
+
+      if (standalone) {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+        title.textContent = 'Buss- & IRQ-spårare';
+        badge.textContent = '1,000 MHz Kristall · Utan USB';
+        badge.className = 'text-[10px] mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30';
+        footerMode.textContent = 'Fristående drift (Arduino bortkopplad)';
+      } else {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+        title.textContent = 'Seriemonitor';
+        badge.textContent = sk === '10a' ? '/dev/ttyACM1 · 115200 baud' : '/dev/ttyACM0 · 115200 baud';
+        badge.className = 'text-[10px] mono px-1.5 py-0.5 rounded bg-slate-800 text-emerald-300 border border-slate-700';
+        footerMode.textContent = 'Arduino Mega Serial (115200 baud)';
+      }
+
+      screen.innerHTML = termState.entries.map(e => `<div class="whitespace-pre-wrap break-all">${e.html}</div>`).join('');
+      lineCount.textContent = `${termState.entries.length} rader`;
+
+      if (termState.autoscroll) {
+        screen.scrollTop = screen.scrollHeight;
+      }
+    }
+
+    function toggleTerminalVisible(show) {
+      termState.visible = show;
+      applyWorkspaceLayout();
+    }
+
+    function toggleTerminalLayout() {
+      termState.layout = termState.layout === 'split' ? 'bottom' : 'split';
+      const btn = document.getElementById('btn-term-layout');
+      if (btn) {
+        btn.textContent = termState.layout === 'split' ? 'Vy: Bredvid' : 'Vy: Under';
+      }
+      applyWorkspaceLayout();
+    }
+
+    function applyWorkspaceLayout() {
+      const boardCol = document.getElementById('board-col');
+      const termPanel = document.getElementById('terminal-panel');
+      const termScreen = document.getElementById('terminal-screen');
+      if (!boardCol || !termPanel) return;
+
+      if (!termState.visible) {
+        termPanel.classList.add('hidden');
+        boardCol.className = 'xl:col-span-12 bg-slate-900/60 rounded-2xl border border-slate-800 p-2 sm:p-4 shadow-2xl overflow-x-auto flex justify-center';
+        return;
+      }
+
+      termPanel.classList.remove('hidden');
+      if (termState.layout === 'split') {
+        boardCol.className = 'xl:col-span-8 bg-slate-900/60 rounded-2xl border border-slate-800 p-2 sm:p-4 shadow-2xl overflow-x-auto flex justify-center';
+        termPanel.className = 'xl:col-span-4 bg-slate-950 rounded-2xl border border-slate-800 shadow-2xl overflow-hidden flex flex-col';
+        if (termScreen) termScreen.className = 'p-3.5 mono text-[11.5px] leading-relaxed h-[540px] xl:h-[720px] overflow-y-auto bg-[#070b14] text-slate-200 space-y-0.5 select-text';
+      } else {
+        boardCol.className = 'xl:col-span-12 bg-slate-900/60 rounded-2xl border border-slate-800 p-2 sm:p-4 shadow-2xl overflow-x-auto flex justify-center';
+        termPanel.className = 'xl:col-span-12 bg-slate-950 rounded-2xl border border-slate-800 shadow-2xl overflow-hidden flex flex-col';
+        if (termScreen) termScreen.className = 'p-3.5 mono text-[11.5px] leading-relaxed h-[260px] overflow-y-auto bg-[#070b14] text-slate-200 space-y-0.5 select-text';
+      }
+    }
+
+    function clearTerminalLog() {
+      termState.entries = [];
+      renderTerminal();
+    }
+
+    function copyTerminalLog() {
+      const text = termState.entries.map(e => e.raw).join('\n');
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(`Kopierade ${termState.entries.length} terminalrader till urklipp!`);
+      } catch (err) {
+        showToast('Kunde inte kopiera automatiskt.');
+      }
+      ta.remove();
     }
 
     function triggerIrqButton() {
@@ -540,6 +915,11 @@
       sim.addr = 0xFFFE;
       sim.data = 0x80;
       sim.rw = true;
+      pushTerm(
+        `>>> [BTN1 ↓ CA1] VIA /IRQ = LÅG -> Vektor $FFFE -> irq_handler: INC $00 (Tryck=${sim.irqClicks}) -> STA $800D -> RTI`,
+        `<span class="text-rose-400 font-bold">&gt;&gt;&gt; [BTN1 ↓ CA1]</span> <span class="text-amber-300">VIA /IRQ = LÅG</span> -&gt; Vektor <span class="text-purple-300">$FFFE</span> -&gt; <span class="text-emerald-300">irq_handler: INC $00 (Tryck=${sim.irqClicks}) -&gt; RTI</span>`
+      );
+      renderTerminal();
       renderBoard();
       updateSimStatusBar();
       showToast(`IRQ på VIA CA1! CPU läste $FFFE → irq_handler → Tryck = ${sim.irqClicks} → RTI`);
@@ -551,6 +931,11 @@
       sim.addr = 0x8001;
       sim.data = 0x00;
       sim.rw = true;
+      pushTerm(
+        '>>> [BTN2 ↓ PA7] BIT $8001 detekterade PA7=0 -> Nollställer CLICK_CNT = 0',
+        `<span class="text-sky-400 font-bold">&gt;&gt;&gt; [BTN2 ↓ PA7]</span> BIT $8001 detekterade PA7=0 -&gt; <span class="text-emerald-300">Nollställer CLICK_CNT = 0</span>`
+      );
+      renderTerminal();
       renderBoard();
       updateSimStatusBar();
       showToast('Knapp 2 (VIA PA7 = LÅG): Räknaren nollställd till 0!');
@@ -561,10 +946,13 @@
       const num = STEP_CONFIG[sk].num;
       if (sk === '1') {
         sim.phi2 = !sim.phi2;
+        logCycleToTerminal();
         renderBoard(); updateSimStatusBar(); return;
       }
       if (sk === '10a') {
         sim.progPage = 1; sim.addr = 0x0000;
+        pushTerm('--- Startar om bränning från Sida 1 ($0000) ---', `<span class="text-purple-300">--- Startar om bränning från Sida 1 ($0000) ---</span>`);
+        renderTerminal();
         renderBoard(); updateSimStatusBar();
         showToast('EEPROM-brännare återställd till Sida 1 ($0000)');
         return;
@@ -577,6 +965,9 @@
       sim.pc = num >= 11 ? 0xC000 : 0x8000;
       sim.subCycle = 0;
       sim.phi2 = true;
+      pushTerm(`══════ /RESET LÅG -> HÖG (läser $FFFC/$FFFD -> $${hex4(sim.pc)}) ══════`,
+        `<span class="text-cyan-300 font-bold">══════ /RESET LÅG -&gt; HÖG (läser $FFFC/$FFFD -&gt; $${hex4(sim.pc)}) ══════</span>`);
+      renderTerminal();
       renderBoard();
       updateSimStatusBar();
       showToast(`CPU /RESET: Läser reset-vektor $FFFC/$FFFD → $${hex4(sim.pc)}`);
@@ -660,7 +1051,11 @@
     }
 
     function simStepClock() {
+      if (uiState.stepKey === '4') {
+        pushTerm('[Knapp 1 trycks — 1 klockcykel]', `<span class="text-slate-400">[Knapp 1 trycks — 1 klockcykel]</span>`);
+      }
       advanceOne6502Cycle();
+      logCycleToTerminal();
       renderBoard();
       updateSimStatusBar();
     }
@@ -674,8 +1069,15 @@
         simStepClock();
         return;
       }
+      if (STEP_CONFIG[uiState.stepKey].num >= 4) {
+        pushTerm('[Knapp 2 trycks — kör till nästa SYNC=1]', `<span class="text-purple-300">[Knapp 2 trycks — kör till nästa SYNC=1]</span>`);
+      }
       let guard = 0;
-      do { advanceOne6502Cycle(); guard++; } while (!sim.sync && guard < 10);
+      do {
+        advanceOne6502Cycle();
+        logCycleToTerminal();
+        guard++;
+      } while (!sim.sync && guard < 10);
       renderBoard();
       updateSimStatusBar();
     }
@@ -691,6 +1093,7 @@
         const period = uiState.stepKey === '1' ? 500 : 420;
         sim.timer = setInterval(() => {
           advanceOne6502Cycle();
+          logCycleToTerminal();
           renderBoard();
           updateSimStatusBar();
         }, period);
@@ -1901,6 +2304,7 @@
     const queryStep = new URLSearchParams(window.location.search).get('steg');
     const initialStep = STEP_CONFIG[queryStep] ? queryStep : '7';
     initStepButtons();
+    applyWorkspaceLayout();
     selectStep(initialStep);
   </script>
 </body>
