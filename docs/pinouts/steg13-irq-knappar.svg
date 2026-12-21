@@ -1,0 +1,70 @@
+<svg viewBox="0 0 900 470" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" class="w-full h-auto" role="img" aria-label="Steg 13 knappar och avbrott: Knapp 1 mellan VIA CA1 pin 40 och GND med 10 kΩ pull-up, Knapp 2 mellan VIA PA7 pin 9 och GND med 10 kΩ pull-up, samt VIA /IRQ pin 21 kopplad till CPU /IRQ pin 4 med 10 kΩ pull-up till +5V">
+  <defs>
+    <marker id="arr13" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#b91c1c"/>
+    </marker>
+    <style>
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      .sans { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+      .wire { stroke: #475569; stroke-width: 1.7; fill: none; }
+      .wireRed { stroke: #dc2626; stroke-width: 1.9; fill: none; }
+    </style>
+  </defs>
+
+  <rect x="5" y="5" width="890" height="460" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text class="sans" x="25" y="30" fill="#0f172a" font-size="14" font-weight="bold">Steg 13 — Knappar och hårdvaruavbrott (/IRQ) på den fristående datorn</text>
+
+  <!-- CPU -->
+  <rect x="35" y="90" width="210" height="300" rx="8" fill="#f8fafc" stroke="#475569" stroke-width="2"/>
+  <text class="mono" x="140" y="120" text-anchor="middle" fill="#0f172a" font-size="14" font-weight="bold">W65C02S CPU</text>
+  <text class="sans" x="140" y="138" text-anchor="middle" fill="#64748b" font-size="10">1 MHz · fristående</text>
+  <rect x="55" y="245" width="170" height="28" rx="4" fill="#fee2e2" stroke="#ef4444" stroke-width="1.2"/>
+  <text class="mono" x="140" y="263" text-anchor="middle" fill="#991b1b" font-size="11" font-weight="bold">/IRQ (pin 4)</text>
+  <text class="sans" x="140" y="292" text-anchor="middle" fill="#475569" font-size="9">10 kΩ pull-up från Steg 1 sitter kvar!</text>
+
+  <!-- VIA -->
+  <rect x="350" y="75" width="230" height="330" rx="8" fill="#fef9c3" stroke="#eab308" stroke-width="2"/>
+  <text class="mono" x="465" y="105" text-anchor="middle" fill="#854d0e" font-size="14" font-weight="bold">W65C22 VIA</text>
+  <text class="sans" x="465" y="123" text-anchor="middle" fill="#a16207" font-size="10">$8000–$BFFF</text>
+
+  <rect x="370" y="150" width="190" height="34" rx="4" fill="#ffffff" stroke="#ca8a04" stroke-width="1.2"/>
+  <text class="mono" x="465" y="171" text-anchor="middle" fill="#713f12" font-size="11">CA1 (pin 40) — Knapp 1</text>
+
+  <rect x="370" y="205" width="190" height="34" rx="4" fill="#ffffff" stroke="#ca8a04" stroke-width="1.2"/>
+  <text class="mono" x="465" y="226" text-anchor="middle" fill="#713f12" font-size="11">PA7 (pin 9) — Knapp 2</text>
+
+  <rect x="370" y="280" width="190" height="34" rx="4" fill="#fee2e2" stroke="#ef4444" stroke-width="1.2"/>
+  <text class="mono" x="465" y="301" text-anchor="middle" fill="#991b1b" font-size="11" font-weight="bold">/IRQ (pin 21) — open drain</text>
+
+  <rect x="370" y="345" width="190" height="42" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text class="sans" x="465" y="362" text-anchor="middle" fill="#334155" font-size="9">PCR $800C: CA1-kant</text>
+  <text class="sans" x="465" y="377" text-anchor="middle" fill="#334155" font-size="9">IER $800E: $82 · IFR $800D</text>
+
+  <!-- VIA /IRQ -> CPU /IRQ -->
+  <path class="wireRed" d="M 370 297 L 300 297 L 300 259 L 225 259" marker-end="url(#arr13)"/>
+  <text class="sans" x="238" y="245" fill="#b91c1c" font-size="9" font-weight="bold">VIA /IRQ → CPU /IRQ</text>
+
+  <!-- Pull-up på CPU /IRQ -->
+  <line class="wireRed" x1="140" y1="245" x2="140" y2="175"/>
+  <text class="mono" x="140" y="168" text-anchor="middle" fill="#b91c1c" font-size="9">10 kΩ till +5V</text>
+
+  <!-- Knapp 1 -->
+  <rect x="620" y="140" width="235" height="90" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text class="mono" x="737" y="165" text-anchor="middle" fill="#1e40af" font-size="12" font-weight="bold">Knapp 1 — avbrott</text>
+  <text class="sans" x="737" y="183" text-anchor="middle" fill="#1d4ed8" font-size="10">VIA CA1 (pin 40) → GND</text>
+  <text class="sans" x="737" y="199" text-anchor="middle" fill="#1d4ed8" font-size="10">10 kΩ pull-up från CA1 till +5V</text>
+  <text class="sans" x="737" y="216" text-anchor="middle" fill="#475569" font-size="9">Fallande flank → VIA sätter CA1-flaggan</text>
+  <path class="wireRed" d="M 580 167 L 602 167 L 602 185 L 620 185" marker-end="url(#arr13)"/>
+
+  <!-- Knapp 2 -->
+  <rect x="620" y="275" width="235" height="90" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text class="mono" x="737" y="300" text-anchor="middle" fill="#1e40af" font-size="12" font-weight="bold">Knapp 2 — nollställ</text>
+  <text class="sans" x="737" y="318" text-anchor="middle" fill="#1d4ed8" font-size="10">VIA PA7 (pin 9) → GND</text>
+  <text class="sans" x="737" y="334" text-anchor="middle" fill="#1d4ed8" font-size="10">10 kΩ pull-up från PA7 till +5V</text>
+  <text class="sans" x="737" y="351" text-anchor="middle" fill="#475569" font-size="9">Läses med polling i huvudloopen (DDRA=$7F)</text>
+  <path class="wire" d="M 580 222 L 602 222 L 602 320 L 620 320" marker-end="url(#arr13)"/>
+
+  <!-- Förklaring -->
+  <text class="sans" x="35" y="425" fill="#475569" font-size="10">CPU:ns /IRQ (pin 4) har redan 10 kΩ pull-up till +5V från Steg 1 — den ska sitta kvar eftersom VIA:ns /IRQ är open-drain.</text>
+  <text class="sans" x="35" y="442" fill="#64748b" font-size="9">Knapp 1 ger hårdvaruavbrott (ISR med PHA/PLA och RTI). Knapp 2 visar vanlig portavläsning i huvudloopen.</text>
+</svg>

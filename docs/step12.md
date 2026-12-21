@@ -12,6 +12,10 @@ Hastigheten förändrar en sak: vid **1 MHz** tar varje instruktion bara några 
 
 **1 MHz** är samma fart som original-Apple II:n — snabbt nog att kännas som en riktig dator, långsamt nog att följa med i vad som händer.
 
+!!! abstract "Datorns arkitektur i detta steg"
+
+    **CPU:** W65C02S (Äkta) · **RAM:** 62256 SRAM (Äkta) · **I/O:** W65C22 VIA + LCD (Äkta) · **ROM:** AT28C256 (Äkta) · **Klocka & reset:** 1 MHz kristall + RC (Äkta — 100 % fristående!)
+
 ## Nya komponenter
 
 | Antal | Komponent | Används till |
@@ -27,7 +31,7 @@ Hastigheten förändrar en sak: vid **1 MHz** tar varje instruktion bara några 
 
 Schemat visar klockkedjan: oscillatorn längst till vänster, **74HC393**:an i mitten som delare, och `PHI2` ut till CPU:n. Resten av datorn (SRAM, VIA, EEPROM) är oförändrad från steg 11.
 
-    Schema kommer snart — se klockkedjan och kopplingstabellerna nedan så länge.
+![Steg 12 — Klockdelare (1 MHz) och RC-reset](pinouts/steg12-klocka-reset.svg)
 
 ## Klockkedjan — från 16 MHz till 1 MHz
 
@@ -127,6 +131,14 @@ Binären är 32 768 bytes: de första 16 KB (EEPROM `$0000`–`$3FFF`, CPU `$800
 
 Det här steget har ingen Arduino-kod — Arduino finns inte med på kopplingsdäcket längre. Allt som återstår av den gamla startmotorn är minnet av hur den hjälpte mig: klockan sköter kristallen nu, reset sköter RC-kretsen, och programmet ligger i EEPROM:en.
 
+## Kontrollista innan strömpåslag
+
+- [ ] Arduino är bortkopplad från `PHI2` och `/RESET`
+- [ ] Matningen till kopplingsdäcket är exakt 5,0 V — aldrig 9–12 V direkt på däcket!
+- [ ] `74HC393` `1MR` (pin 2) är kopplad till `GND`
+- [ ] `10 µF` elektrolytkondensatorn på `/RESET` är rättvänd (minus till `GND`)
+- [ ] EEPROM är ombränt med `asm/standalone/program_standalone.bin`
+
 ## Exempel på körning
 
 Strömmen slås på. Inget att ladda upp, inget att ansluta — datorn bara startar. Efter en kort stund (LCD-initieringen) visas:
@@ -143,6 +155,11 @@ Strömmen slås på. Inget att ladda upp, inget att ansluta — datorn bara star
 
 Ingen seriemonitor längre: LCD:n är datorns enda ansikte utåt.
 
+!!! tip "Prova själv!"
+
+    1. Flytta kabeln till `CPU PHI2` på `74HC393` från `1Q3` (pin 6 = 1 MHz) till `1Q2` (pin 5 = 2 MHz) eller `1Q1` (pin 4 = 4 MHz) — kör programmet dubbelt respektive fyra gånger så snabbt, eller hinner LCD-displayen inte längre med? Flytta tillbaka till `1Q3` för stabil 1 MHz!
+    2. Koppla en andra räknarhalva (`2CLK` på `74HC393` pin 13 matad från `1Q3` pin 6) för att dela ner ytterligare ÷16 till 62,5 kHz!
+
 ## Så här felsöker man
 
 Här är några saker man kontrollerar:
@@ -153,3 +170,6 @@ Här är några saker man kontrollerar:
 - Skakig eller felaktig text? Då kontrollerar man avkopplingen (100 nF) vid 74HC393:ns VCC/GND och att `1MR` (pin 2) är GND.
 - Busskrockar? Samma som tidigare: exakt en enhet ska vara aktiv per klockcykel — man mäter chip-selects medan man stegar.
 
+## Vad händer härnäst?
+
+Datorn är helt fristående och kör i 1 MHz — men hittills kan den bara visa text, inte lyssna på mig. I det avslutande **Steg 13** kopplar jag in tryckknappar direkt till VIA-kretsen och väcker processorns hårdvaruavbrott (`/IRQ`)!

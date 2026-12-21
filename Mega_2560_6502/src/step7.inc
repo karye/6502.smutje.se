@@ -1,5 +1,9 @@
 #include <Arduino.h>
 
+// Avkommentera (eller bygg med -DVIA_LED_TEST) för att köra det minimala
+// LED-testet på VIA PB0 innan LCD-displayen kopplas in.
+// #define VIA_LED_TEST
+
 // ==============================================================
 // Steg 7 — VIA + LCD (LCD styrs av 6502 via W65C22 VIA)
 // ==============================================================
@@ -121,6 +125,28 @@ void pulse() {
   Serial.println();
 }
 
+// --- load_led_test() — minimalt program som blinkar en LED på VIA PB0 ---
+// Programmet på 18 bytes sätter DDRB till utgångar och växlar PB0 hög/låg
+// i en oändlig loop. Används för att verifiera CPU, bussar, 74HC00 och VIA
+// innan LCD-displayens tio kablar kopplas in.
+void load_led_test() {
+  uint16_t next = 0x8000;
+  // LDA #$FF ; STA $4002 (DDRB = alla utgångar)
+  write_mem(next++, 0xA9); write_mem(next++, 0xFF);
+  write_mem(next++, 0x8D); write_mem(next++, 0x02); write_mem(next++, 0x40);
+  uint16_t loop = next;
+  // LDA #$01 ; STA $4000 (PB0 hög — LED tänd)
+  write_mem(next++, 0xA9); write_mem(next++, 0x01);
+  write_mem(next++, 0x8D); write_mem(next++, 0x00); write_mem(next++, 0x40);
+  // LDA #$00 ; STA $4000 (PB0 låg — LED släckt)
+  write_mem(next++, 0xA9); write_mem(next++, 0x00);
+  write_mem(next++, 0x8D); write_mem(next++, 0x00); write_mem(next++, 0x40);
+  // JMP loop
+  write_mem(next++, 0x4C);
+  write_mem(next++, loop & 0xFF);
+  write_mem(next++, (loop >> 8) & 0xFF);
+}
+
 // --- setup() — ladda 6502-program och starta CPU ---
 void setup() {
   // CPU i reset från start — avgörande!
@@ -143,6 +169,9 @@ void setup() {
   write_mem(0xFFFC, 0x00);
   write_mem(0xFFFD, 0x80);
 
+#ifdef VIA_LED_TEST
+  load_led_test();
+#else
   // Sekventiell programladdning — next räknas upp automatiskt
   uint16_t next = 0x8000;
 
@@ -261,6 +290,7 @@ void setup() {
   write_mem(next++, 0x4C);                            // JMP
   write_mem(next++, hello_start & 0xFF);               // låg byte
   write_mem(next++, (hello_start >> 8) & 0xFF);        // hög byte
+#endif
 
   // Reset-sekvens
   for (int i = 0; i < 5; i++) pulse();

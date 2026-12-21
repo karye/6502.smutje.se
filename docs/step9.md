@@ -10,6 +10,10 @@ SRAM-chippet tar över adresserna `$0000`–`$3FFF` (16 KB). Det täcker zero pa
 
 Den stora förändringen i koden: Arduinon går *tri-state* (hög impedans) för alla adresser under `$4000`. När CPU:n läser från `$0200` är det SRAM-chippet som lägger ut data på bussen — inte Arduinon. Jag har nu *tre enheter* som delar på databussen: SRAM, VIA och Arduinon.
 
+!!! abstract "Datorns arkitektur i detta steg"
+
+    **CPU:** W65C02S (Äkta) · **I/O:** W65C22 VIA + LCD (Äkta) · **RAM:** 62256 SRAM 16 KB (Äkta — NYTT!) · **ROM:** Arduino · **Klocka:** Arduino
+
 ## Nya komponenter
 
 Ett 62256 SRAM-chip på 32 KB — datorns första riktiga arbetsminne — plus en avkopplingskondensator och kopplingstrådar.
@@ -125,6 +129,8 @@ Här är kopplingarna för CPU, VIA och LCD — oförändrat från steg 7–8.
 ## Minneskarta
 
 Nu har vi tre enheter som svarar på olika adressområden. **SRAM** tar den lägre halvan, **VIA** har sina 16 bytes, och **Arduino** levererar program och vektorer.
+
+VIA:n ligger fortfarande på `$4000` och SRAM:et använder bara halva 62256-chippet. Det är en provisorisk karta — i Steg 11 öppnar jag den övre halvan av SRAM:et med `A14` och flyttar VIA:n till `$8000` så att hela 64 KB får ett jobb.
 
 <div class="memmap">
 
@@ -257,6 +263,14 @@ Från steg 8 känner jag redan `LDA`, `STA`, `JSR`, `RTS`, `LDX`, `INX`, `BEQ` o
 
 Komplett assembler-kod: `Mega_2560_6502/asm/program_fib.asm`. Byggs med `ca65 + ld65 → program_fib.h → inkluderas av step9.inc`.
 
+## Kontrollista innan strömpåslag
+
+- [ ] `62256` `VDD` (pin 28) och `VSS` (pin 14) har `100 nF` avkoppling
+- [ ] `/OE` (pin 22) är kopplad till `GND`
+- [ ] `/WE` (pin 27) är kopplad till `R/W` (pin 34) — vid 500 Hz fungerar direktkopplingen
+- [ ] `/CE` (pin 20) går till `74HC00` pin 11
+- [ ] `A0–A14` är kopplade till rätt adresslinjer
+
 ## Exempel på körning
 
 När jag laddat upp koden körs de två faser efter varandra. Först VIA/LCD-programmet, sedan — efter ett knapptryck — Fibonacci-programmet som använder det fysiska SRAM-chippet.
@@ -308,6 +322,11 @@ Jag trycker på valfri knapp för att gå vidare till Fibonacci:
 
 Varje nytt Fibonacci-tal dyker upp med en kort paus. När talet når 233 (det sista som ryms i en 8-bitars byte) wrappar det tillbaka till 0 och sekvensen börjar om. Under tiden använder 6502-programmet zero page-adresser (`$00`, `$01`, `$02`) för att lagra F(n-2), F(n-1) och F(n) — adresser som nu ligger i det fysiska SRAM-chippet, inte i Arduinons mjukvaruemulerade RAM. I seriemonitor syns dessa som `R $0000` och `W $0002` med `← SRAM`-markering.
 
+!!! tip "Prova själv!"
+
+    1. Öka eller minska fördröjningen i `delay_ms` i `program_fib.asm` (ändra `ldx #5` / `ldy #5` till till exempel `#15`) och se hur takten på Fibonacci-utskriften ändras.
+    2. Ändra startvärdena från `0, 1` till `2, 1` — då beräknar datorn *Lucas-talen* (`2, 1, 3, 4, 7, 11, 18, 29...`) istället för Fibonacci!
+
 ## Så här felsöker man
 
 Här är några saker man kontrollerar:
@@ -316,3 +335,7 @@ Här är några saker man kontrollerar:
 - Databuss-krockar? Då får Arduino INTE sätta `DDRA`=`0xFF` vid SRAM-adresser. Man kontrollerar att `is_sram()` returnerar rätt.
 - Skriver SRAM inte? Då måste `/WE` gå till `R/W` (pin 34). Man kontrollerar att `/CE` är avkodad korrekt via 74HC00.
 - Glitchar på bussen? 62256 är snabbare än Arduino. Man ser till att `/CE` och `/WE` är stabila innan databussen läses.
+
+## Vad händer härnäst?
+
+Nu är både CPU, I/O och RAM äkta kisel — bara programminnet (ROM) emuleras fortfarande av Arduinon. I Steg 10 bränner jag in programmet på ett fysiskt AT28C256 EEPROM.

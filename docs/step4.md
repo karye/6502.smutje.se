@@ -10,6 +10,10 @@ I steg 3 körde CPU:n fritt i en `NOP`-loop — kul att se, men svårt att fels�
 
 **Knapp 2 (instruktionssteg)**: kör klockan tills CPU:n signalerar att en ny instruktion har hämtats. `SYNC`-pinnen (pin 7) går HÖG vid varje opcode fetch. Jag pulserar klockan tills `SYNC` går hög — då vet jag att CPU:n är i början av nästa instruktion.
 
+!!! abstract "Datorns arkitektur i detta steg"
+
+    **CPU:** W65C02S (Äkta) · **Klocka:** Arduino + knappar (enkelstegning via SYNC) · **RAM & ROM:** Arduino · **I/O:** Seriemonitor
+
 ## Nya komponenter
 
 Två tryckknappar och en kopplingstråd för `SYNC` — det är allt. 
@@ -84,6 +88,14 @@ När jag trycker på en mekanisk knapp studsar metallkontakterna mikroskopiskt �
     --8<-- "Mega_2560_6502/src/step4.inc"
     ```
 
+## Kontrollista innan strömpåslag
+
+- [ ] Knapp 1 sitter mellan `D11` och `GND` — inte till `+5V`
+- [ ] Knapp 2 sitter mellan `D12` och `GND`
+- [ ] `SYNC` (CPU pin 7) går till Arduino `D13`
+- [ ] `INPUT_PULLUP` används i koden för båda knapparna
+- [ ] Ingen kortslutning mellan `+5V` och `GND` vid knapparna
+
 ## Exempel på körning
 
 Efter uppladdning har CPU:n precis avslutat sin 5-cyklers reset-sekvens i `setup()` och står nu pausad med stillastående klocka i väntan på första knapptrycket. Jag trycker på Knapp 1, och CPU:n tar ett steg. I seriemonitorn ser jag:
@@ -105,6 +117,11 @@ R $8003
 R $8004
 ```
 
+!!! tip "Prova själv!"
+
+    1. Håll koll på hur många gånger du måste trycka på **Knapp 1** (klocksteg) för att ta dig igenom hela reset-sekvensen fram till `$8000`.
+    2. Jämför ett tryck på **Knapp 2** (`SYNC`-steg) — hur många klockcykler tar en `NOP`-instruktion på W65C02S?
+
 ## Så här felsöker man
 
 Här är några saker jag kontrollerar:
@@ -112,3 +129,7 @@ Här är några saker jag kontrollerar:
 - Gör knapparna inget? Då kontrollerar man att `INPUT_PULLUP` är satt, och att knappen sitter mellan rätt pinne och `GND`.
 - Flera steg per tryck? Då är debounce-tiden (50 ms) för kort. Man ökar till 100 ms.
 - Stannar Knapp 2 aldrig? Då är `SYNC` inte inkopplad eller på fel pinne. Man mäter CPU pin 7 — den ska gå HÖG periodiskt.
+
+## Vad händer härnäst?
+
+Datorn går att styra med fingertopparna, men jag är fortfarande beroende av laptopens seriemonitor för att se vad som händer. I Steg 5 får kopplingsdäcket sin egen skärm.

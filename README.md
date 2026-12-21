@@ -44,30 +44,27 @@ python3 -m venv .venv
 | Antal | Komponent |
 |-------|-----------|
 | 1 | W65C02S (DIP-40) |
-| 1 | Arduino Mega 2560 |
-| 1 | W65C22 VIA (DIP-40) — steg 7 |
-| 1 | 74HC00 (quad NAND) — steg 7 |
-| 1 | 74HC00 (quad NAND) — steg 10 (EEPROM-avkodning; i steg 11 används tre grindar för EEPROM /CE + klocksynkroniserad SRAM /WE) |
-| 1 | 62256 SRAM (DIP-28, 32 KB) — steg 9 |
-| 1 | AT28C256 EEPROM (DIP-28, 32 KB) — steg 10 |
-| 1 | Arduino Mega 2560 (till) — EEPROM-programmerare, steg 10 |
-| 1 | LCD 16×2 eller 20×4 (parallell, t.ex. QC1602A) — steg 5 |
-| 1 | Lysdiod (klockindikering) |
-| 1 | 220 Ω motstånd (LED-strömbegränsning) |
-| 1 | 220 Ω motstånd (LCD-bakgrundsbelysning) |
-| 1 | 10 kΩ potentiometer (LCD-kontrast) |
-| 4 | 10 kΩ motstånd (pull-up: RDY, IRQB, NMIB, SOB) |
-| 1 | 10 kΩ motstånd (pull-up: BE → +5V) |
+| 1 | Arduino Mega 2560 (startmotor, steg 1–11) |
+| 0–1 | Arduino Mega 2560 (extra, valfritt — EEPROM-programmerare i steg 10–13) |
+| 1 | W65C22S VIA (DIP-40) — steg 7–13 |
+| 1 | 74HC00 (quad NAND) — steg 7–13 (en enda krets, tre grindar används i steg 11) |
+| 1 | 62256 SRAM (DIP-28, 32 KB) — steg 9–13 |
+| 1 | AT28C256 EEPROM (DIP-28, 32 KB) — steg 10–13 |
+| 1 | LCD 16×2 eller 20×4 (parallell, t.ex. QC1602A) — steg 5–13 |
+| 1 | 16 MHz kristalloscillator (DIL-14, 5 V) — steg 12–13 |
+| 1 | 74HC393 (dubbel 4-bitars ripple-räknare) — steg 12–13 |
+| 1 | Röd lysdiod (klockindikering) |
 | 8 | 100 Ω motstånd (databuss-skydd) |
-| 1 | 100 nF keramisk kondensator (avkoppling CPU) |
-| 1 | 10 µF elektrolytisk kondensator (strömstabilisering) |
-| 2 | Tryckknappar (klocksteg, instruktionssteg) |
-| 1 | 16 MHz-oscillator (DIL-14) — steg 12 |
-| 1 | 74HC393 (dubbel 4-bitars ripple-räknare) — steg 12 |
-| 1 | Tryckknapp (till) — reset, steg 12 |
-| 1 | 10 kΩ motstånd (till) — reset pull-up, steg 12 |
-| 1 | 10 µF elektrolytisk kondensator (till) — reset-RC, steg 12 |
-| — | Kopplingsdäck + kopplingstråd |
+| 2 | 220 Ω motstånd (LED-strömbegränsning + LCD-bakgrundsbelysning) |
+| 8 | 10 kΩ motstånd (5 CPU pull-ups: RDY, IRQB, NMIB, SOB, BE + 1 reset + 2 VIA-knappar i steg 13) |
+| 1 | 10 kΩ trimpotentiometer (LCD-kontrast) |
+| 6 | 100 nF keramiska kondensatorer (avkoppling, cirka en per IC + marginal) |
+| 2 | 10 µF elektrolytiska kondensatorer (strömstabilisering + reset-RC) |
+| 3 | Taktila tryckknappar (klocksteg, instruktionssteg, reset) |
+| 1 sats | Solid kopplingstråd 22 AWG i minst 5 färger + dupont-kablar |
+| 3–4 | Kopplingsdäck 830 hål (t.ex. BB830) |
+| 1 | 9–12 V DC-nätadapter med centerpositiv 2,1 mm barrelplugg till Arduino Mega |
+| 1 | 5 V reglerad matning för fristående drift i steg 12–13 |
 
 ---
 
@@ -196,9 +193,10 @@ Steg 7–10 använde VIA på $4000 (register speglas i $4000–$7FFF). Steg 9–
 | 7 | W65C22 VIA + 74HC00, LCD via VIA | VIA, 74HC00 |
 | 8 | Assembler-bygge med ca65 | — (samma hårdvara) |
 | 9 | Riktigt RAM (62256 SRAM) | 62256 SRAM |
-| 10 | EEPROM som ROM (AT28C256) | AT28C256 EEPROM, 2:a 74HC00, 2:a Arduino (programmerare) |
+| 10 | EEPROM som ROM (AT28C256) | AT28C256 EEPROM, valfritt 2:a Arduino (programmerare) |
 | 11 | Städad adressrymd | — (omkoppling, ingen ny krets) |
 | 12 | Fristående klocka | 16 MHz-oscillator, 74HC393 |
+| 13 | Knappar och avbrott (`/IRQ`) | Återanvänder 2 knappar + 2 × 10 kΩ pull-up |
 
 ---
 
@@ -332,7 +330,7 @@ Arduinon är endast minnesemulator + klocka — all LCD-logik körs på 6502.
 
 ## Steg 11: SRAM /WE-avkodning
 
-I steg 11 frigörs tre grindar i den andra 74HC00:n. U4A avkodar EEPROM `/CE` (`NAND(A15, A14)`), medan U4B och U4C synkroniserar SRAM:ns `/WE` med `PHI2`:
+I steg 11 används tre av grindarna i den enda 74HC00:n. U4A avkodar EEPROM `/CE` (`NAND(A15, A14)`), medan U4B och U4C synkroniserar SRAM:ns `/WE` med `PHI2`:
 
 | 74HC00 | Koppling | Funktion |
 |--------|----------|----------|

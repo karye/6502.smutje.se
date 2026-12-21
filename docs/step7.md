@@ -16,6 +16,20 @@ En **74HC00** (två NAND-grindar) avkodar adressbussen så att VIA:n hamnar på 
 
 När allt fungerar har jag en dator där CPU:n själv styr I/O via minnesmappade adresser. Arduino är nu bara minnesemulator och klocka — all logik för LCD:n körs på **6502**.
 
+!!! abstract "Datorns arkitektur i detta steg"
+
+    **CPU:** W65C02S (Äkta) · **I/O:** W65C22 VIA + 74HC00 + LCD (Äkta — NYTT!) · **RAM & ROM:** Arduino · **Klocka:** Arduino (500 Hz)
+
+### Vad är nytt i det här steget?
+
+Det här kapitlet är stort, så jag delar upp det i fem hanterbara bitar:
+
+1. VIA-kretsens portar och register — vad `ORB`, `ORA`, `DDRB` och `DDRA` gör.
+2. Adressavkodning med 74HC00 så att VIA:n hamnar på `$4000`.
+3. Ett snabbtest med en lysdiod på PB0 — fem minuters felsökning innan LCD:n kopplas in.
+4. LCD i 8-bitarsläge styrd direkt av VIA:ns portar.
+5. Arduino kliver åt sidan med `is_via()` och svarar inte längre på VIA-adresser.
+
 ## Nya komponenter
 
 De här kretsarna är starten på en riktig datorarkitektur. 
@@ -113,7 +127,22 @@ Här är kopplingarna för U4A + U4B i **74HC00**:an. De avgör när VIAn ska sv
     | 14 | `VCC` | +5V | Strömmatning |
     | 7 | `GND` | GND | Systemjord |
 
-### LCD 16×2 (parallell)
+## Mellansteg: Verifiera VIA med en blinkande lysdiod
+
+Innan de tio LCD-kablarna kopplas in är det klokt att först bevisa att CPU, bussar, 74HC00 och VIA pratar med varandra. Koppla tillfälligt lysdioden + `220 Ω` från Steg 1 mellan **VIA `PB0` (pin 10)** och `GND` (anod mot PB0 via motståndet, katod till GND).
+
+Aktivera sedan LED-testet genom att avkommentera `// #define VIA_LED_TEST` högst upp i `src/step7.inc` (eller bygga med `-DVIA_LED_TEST`). Då laddar `load_led_test()` ett minimalt program på `$8000` som sätter `DDRB` till utgångar och växlar `PB0` hög/låg i en oändlig loop:
+
+```text
+A9 FF 8D 02 40    LDA #$FF ; STA $4002 (DDRB = utgångar)
+A9 01 8D 00 40    LDA #$01 ; STA $4000 (PB0 hög — LED tänd)
+A9 00 8D 00 40    LDA #$00 ; STA $4000 (PB0 låg — LED släckt)
+4C 05 80          JMP $8005 (börja om)
+```
+
+Om lysdioden blinkar när du kör eller stegar med knapparna vet du till 100 % att CPU, bussar, 74HC00 och VIA fungerar! Kommentera bort `#define VIA_LED_TEST` igen och koppla in LCD-displayens kablar.
+
+## Kopplingar — LCD 16×2 (parallell)
 
 Här är kopplingarna för LCD:n, som nu styrs av VIAn istället för Arduino. Datapinnarna `DB0–DB7` går till VIA:ns port B, och kontrollpinnarna `RS` och `E` går till port A. Jag läser aldrig från LCD:n, så `R/W` är alltid LÅG.
 
@@ -134,6 +163,8 @@ Här är kopplingarna för LCD:n, som nu styrs av VIAn istället för Arduino. D
 ## Minneskarta
 
 **6502**-processorn har 16 adresslinjer = 64 KB adressrymd. Arduinon svarar på adresser där den har data, och tri-statar vid **VIA**-adresser så den fysiska kretsen kan svara.
+
+Just nu är det en medvetet enkel provisorisk karta: VIA:n ligger på `$4000` och Arduino svarar som ROM på `$8000` och uppåt. När SRAM:et och EEPROM:et kommer in i Steg 9–10 blir det trångt, och i Steg 11 städar jag upp hela adressrymden till en klassisk 64 KB-layout utan extra kretsar.
 
 <div class="memmap">
 
@@ -289,6 +320,14 @@ Komplett Arduino-kod för steg 7:
     --8<-- "Mega_2560_6502/src/step7.inc"
     ```
 
+## Kontrollista innan strömpåslag
+
+- [ ] VIA är rättvänd: på W65C22 är `VDD` pin **20** och `VSS` pin **1** — tvärtom mot W65C02S!
+- [ ] `74HC00` har `VCC` (pin 14) och `GND` (pin 7)
+- [ ] VIA `CS1` (pin 24) är kopplad till `+5V` och `/CS2` (pin 23) enligt schemat
+- [ ] `100 nF` avkoppling sitter vid VIA
+- [ ] LCD `RS`/`E` och `DB0–DB7` sitter på rätt VIA-pinnar
+
 ## Exempel på körning
 
 När jag laddat upp koden och öppnar seriemonitor ser jag programmet genomlöpa alla faser. Samtidigt vaknar LCD-displayen till liv, styrd helt av 6502-processorn via VIA-kretsen:
@@ -333,6 +372,11 @@ Varje `W $4000` eller `W $4001` är CPU:n som skriver till VIA:ns register — A
 
 När programmet når slutet hoppar det tillbaka till början och skriver om alltihop. Clear display, skriv text, clear display — i en oändlig loop. Datorn är nu självförsörjande: CPU:n styr I/O, Arduino levererar bara programkoden och klockan.
 
+!!! tip "Prova själv!"
+
+    1. Ändra strängarna `line1` och `line2` i `setup()` till ditt eget namn eller ett meddelande.
+    2. Byt ut LCD-kommandot `$0C` (*Display ON, cursor OFF*) mot `$0F` (*Display ON, cursor ON, blink ON*) i initieringssekvensen — ser du den klassiska blinkande 70-talsmarkören efter texten?
+
 ## Så här felsöker man
 
 Här är några saker man kontrollerar:
@@ -361,3 +405,7 @@ Serial.print(" D8="); Serial.print(digitalRead(8));
 - 74HC00 VCC/GND glömt
 - Arduino driver databussen vid VIA-adresser — koden måste sätta `DDRA`=`0x00`
 - Spänningsfall — mät `VDD` vid CPU, VIA och 74HC00 (alla >4.8V)
+
+## Vad händer härnäst?
+
+Att bygga program genom att mata in råa hex-bytes i `setup()` fungerar, men blir snabbt ohanterligt. I Steg 8 byter jag ut sifferkoderna mot riktig 6502-assembler med `ca65`.

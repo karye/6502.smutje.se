@@ -8,6 +8,10 @@ Datorn fungerar — men all feedback går via seriemonitorn på en laptop. Nu ko
 
 LCD:n kopplas i *4-bitars parallellt läge* till Arduino. Det innebär att jag skickar data 4 bitar i taget via pinnar `D7–D10`. Arduino-biblioteket `LiquidCrystal` sköter all kommunikation — jag behöver bara tala om vilka pinnar som används.
 
+!!! abstract "Datorns arkitektur i detta steg"
+
+    **CPU:** W65C02S (Äkta) · **Klocka:** Arduino + knappar · **RAM & ROM:** Arduino · **I/O:** LCD 16×2 (via Arduino debug)
+
 ## Nya komponenter
 
 En 16×2 LCD-display, en 10 kΩ-potentiometer för kontrast och ett 220Ω-motstånd för bakgrundsbelysningen. 
@@ -110,6 +114,14 @@ I koden: `#include <LiquidCrystal.h>`, LCD-objektet, och `lcd.print()`-anropen i
     --8<-- "Mega_2560_6502/src/step5.inc"
     ```
 
+## Kontrollista innan strömpåslag
+
+- [ ] LCD `R/W` (pin 5) är kopplad till `GND`
+- [ ] `DB4–DB7` (LCD pin 11–14) går till Arduino `D10–D7` i omvänd ordning
+- [ ] `220 Ω` sitter i serie till bakgrundsbelysningen (pin 15)
+- [ ] Kontrastpotentiometerns mittben går till `VO` (pin 3)
+- [ ] `lcd.begin(16, 2)` anropas i `setup()`
+
 ## Exempel på körning
 
 Direkt efter uppladdning visar både seriemonitor och LCD-displayen att allt är redo:
@@ -149,6 +161,11 @@ Samma information på båda ställena — adress (`$8001`) och data (`$EA`, `NOP
 
 Datorn har blivit fristående. Jag kan koppla bort USB-kabeln (om Arduino drivs via DC-adaptern) och fortfarande stega genom programmet och se allt på LCD:n. Seriemonitor är praktisk för att logga och felsöka, men displayen på kopplingsdäcket gör datorn till en egen, komplett enhet. 
 
+!!! tip "Prova själv!"
+
+    1. Lägg till utskrift av `R` (läs) eller `W` (skriv) uppe i högra hörnet på LCD-rad 0 i `pulse()` baserat på `rw`-variabeln.
+    2. Koppla loss USB-kabeln och driv Arduinon enbart via DC-adaptern — stega med knapparna och se hur datorn arbetar helt utan laptop!
+
 ## Så här felsöker man
 
 Här är några saker man kontrollerar:
@@ -157,3 +174,7 @@ Här är några saker man kontrollerar:
 - Svarta rutor på första raden? Då är LCD:n i 8-bitarsläge men får ingen data. Man kontrollerar att `lcd.begin(16,2)` körs.
 - Förvrängda tecken? Då är datapinnarna i fel ordning. Man provar `LiquidCrystal lcd(5, 6, 7, 8, 9, 10)` om displayen har rak ordning.
 - Ingen bakgrundsbelysning? Då kontrollerar man 220Ω till A (pin 15) och `GND` till K (pin 16).
+
+## Vad händer härnäst?
+
+All infrastruktur är klar, men processorn gör fortfarande ingenting mer än `NOP`. I Steg 6 är det dags att skriva mitt allra första riktiga 6502-program i maskinkod.

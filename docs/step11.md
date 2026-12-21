@@ -12,6 +12,10 @@ Resultatet är en adressrymd utan dött utrymme: RAM längst ner, I/O i ett fön
 
 Detta är den väg som *Steve Wozniak* använde i Apple II och som *Ben Eater* visade i sin klassiska 6502-serie.
 
+!!! abstract "Datorns arkitektur i detta steg"
+
+    **CPU:** W65C02S (Äkta) · **RAM:** 62256 SRAM 32 KB (Äkta — full storlek!) · **I/O:** W65C22 VIA (`$8000`) · **ROM:** AT28C256 (`$C000`) · **Klocka:** Arduino
+
 ## Nya komponenter
 
 Inga nya kretsar! Det här steget handlar om att *omkoppla det jag redan har*. Jag använder tre av grindarna i en enda **74HC00**: en för EEPROM-avkodningen (`NAND(A15, A14)`) och två för att synkronisera SRAM:ns skrivsignal med `PHI2`. Dessutom en extra kopplingstråd för SRAM:ns `A14` och en för EEPROM:ets `A14`.
@@ -26,7 +30,7 @@ Inga nya kretsar! Det här steget handlar om att *omkoppla det jag redan har*. J
 
 Schemat visar den städade bussen: SRAM tar nedre halvan, VIA mitten och EEPROM toppen — varje enhet på sin egen tydliga region.
 
-    Schema kommer snart — se avkodningstabellerna nedan så länge.
+![Steg 11 — Adressavkodning och klocksynkroniserat SRAM](pinouts/steg11-adressavkodning.svg)
 
 ## Adressavkodning
 
@@ -175,6 +179,14 @@ python3 scripts/upload_eeprom.py asm/step11/program_step11.bin /dev/ttyACM1
 
 Koden läggs i `$C000`–`$FFFF` (ROM, 16 KB) och reset-vektorn ligger som alltid på `$FFFA`–`$FFFF`. Resultatet är en 32 768 bytes stor EEPROM-bild, klar att brännas direkt från EEPROM-adress 0.
 
+## Kontrollista innan strömpåslag
+
+- [ ] `SRAM A14` (pin 1) och `EEPROM A14` (pin 1) är anslutna till `CPU A14`
+- [ ] `SRAM /CE` (pin 20) är direkt kopplad till `CPU A15`
+- [ ] `VIA CS1` (pin 24) till `A15` och `VIA /CS2` (pin 23) till `A14`
+- [ ] `SRAM /WE` (pin 27) går via den klocksynkroniserade `74HC00`-utgången (pin 8)
+- [ ] EEPROM är ombränt med `asm/step11/program_step11.bin`
+
 ## Exempel på körning
 
 När jag laddat upp koden och startat datorn ser jag i seriemonitorn att enheterna svarar på sina nya adresser:
@@ -209,6 +221,11 @@ Samma program som steg 8–10, men VIA:n adresseras nu på `$8000` istället fö
 
 Lägg märke till skillnaden mot steg 10: SRAM-skrivningar kan nu ske var som helst i `$0000`–`$7FFF`, VIA:n svarar på `$8000` och EEPROM på `$C000`. Bussloggen visar tydligt vilken enhet som pratar.
 
+!!! tip "Prova själv!"
+
+    1. Skriv och läs en testbyte högt uppe i den nyöppnade övre halvan av SRAM, till exempel på adress `$6000` (som tidigare låg död i Steg 9–10!), och verifiera i seriemonitorn att `← SRAM` svarar.
+    2. Mät på `74HC00` pin 8 (`SRAM /WE`) medan du stegar en skrivinstruktion och se hur skrivpulsen bara aktiveras när `PHI2` är HÖG.
+
 ## Så här felsöker man
 
 Här är några saker man kontrollerar:
@@ -219,3 +236,6 @@ Här är några saker man kontrollerar:
 - Busskrockar? Då kan två enheter svara samtidigt om avkodningen är fel. Man mäter `/CE` och `/CS2` medan CPU:n läser — exakt en ska vara LÅG.
 - Kraschar programmet vid `$8000`? Då placerade länkskriptet kod i VIA-fönstret. Man kontrollerar `asm/step11/program_step11.cfg` — ROM ska börja på `$C000`, inte tidigare.
 
+## Vad händer härnäst?
+
+Nu återstår bara en enda tråd till Arduinon som datorn faktiskt behöver: klockpulsen på `PHI2` (och reset). I Steg 12 ersätter jag Arduinon med en 1 MHz kristallklocka och gör datorn helt fristående.

@@ -15,6 +15,10 @@ Arbetsflödet blir:
 1. Resultatet (`program_hello.bin`) konverteras till en C-header (`program_hello.h`)
 1. `setup()` läser `PROGRAM[]` och laddar in i minnesemulatorn
 
+!!! abstract "Datorns arkitektur i detta steg"
+
+    **CPU:** W65C02S (Äkta) · **I/O:** W65C22 VIA + LCD (Äkta) · **Verktygskedja:** ca65-assembler (NYTT!) · **RAM & ROM:** Arduino · **Klocka:** Arduino
+
 ## Nya verktyg
 
 Ingen ny hårdvara — bara mjukvara. Dessa två program installerar jag en gång, sedan bara rullar det på.
@@ -177,6 +181,14 @@ Hela kedjan styrs av `scripts/build_asm.py`, en pre-build hook som PlatformIO an
     
 </div>
 
+## Kontrollista innan uppladdning
+
+- [ ] `ca65`, `ld65` och Python 3 är installerade
+- [ ] `program_hello.asm` har `.org $8000` och reset-vektorn på `$FFFA`
+- [ ] `platformio.ini` har `extra_scripts = pre:scripts/build_asm.py`
+- [ ] `program_hello.h` genereras och inkluderas av `step8.inc`
+- [ ] `pio run -e step8 -t upload -t monitor` ger 2054 bytes och inga byggfel
+
 ## Exempel på körning
 
 När jag bygger och laddar upp ser jag byggkedjan arbeta i terminalen:
@@ -217,6 +229,11 @@ Seriemonitorn visar samma VIA- och LCD-aktivitet som i steg 7 — men med en avg
 
 Jag gör ett test: jag ändrar texten i `line1:` från "= 6502 VIA LCD =" till "Hej varlden!" och kör `pio run -e step8 -t upload -t monitor` igen. Hela kedjan körs om — ca65, ld65, bin2h, kompilering, uppladdning — och LCD:n visar min nya text. Iterationstiden är sekunder, inte minuter.
 
+!!! tip "Prova själv!"
+
+    1. Skriv en egen liten subrutin `lcd_bang:` i `program_hello.asm` som laddar `'!'` (`lda #'!'`) och anropar `jsr lcd_data` tre gånger innan den avslutar med `rts`, och anropa den med `jsr lcd_bang` efter rad 2.
+    2. Kolla på den genererade `src/program_hello.h` för att se hur `ca65` översatte dina instruktioner till hex-bytes!
+
 ## Så här felsöker man
 
 Här är några saker man kontrollerar:
@@ -233,3 +250,7 @@ pio run -e step8
 
 - "No such file: program.h"? Då måste första bygget generera den. Man kör två gånger om det krävs.
 - Gör CPU:n inget? Då kontrollerar man att `write_mem()`-loopen faktiskt kopierar `PROGRAM[]` till `program[]`. Man loggar med `Serial.print()`.
+
+## Vad händer härnäst?
+
+Processorn styr nu sin egen I/O med kod skriven i riktig assembler, men arbetsminnet (stacken och variablerna) bor fortfarande inuti Arduinon. I Steg 9 kopplar jag in ett äkta 62256 SRAM-chip.

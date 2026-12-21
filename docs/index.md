@@ -101,3 +101,94 @@ Arduino-koden fungerar som datorns "startmotor" och minnesemulator. Mjukvaran ä
 2. **`loop()` — Huvudloop (snurrar för evigt):** Håller klocktakten (500 Hz eller manuell knappstegning) och anropar `pulse()` om och om igen.
 3. **`pulse()` — Klockpuls & minnesemulering (en cykel):** Genererar klocksignalen (PHI2), läser CPU:ns adressbuss, svarar med rätt byte på databussen (PORTA) och loggar resultatet till seriemonitorn.
 
+## Resan i 13 steg — vad jag bygger och lär mig
+
+Hela resan från en blinkande lysdiod till en fristående 1 MHz-dator med hårdvaruavbrott. Varje steg bygger vidare på det förra och avvecklar successivt Arduinons roll som startmotor.
+
+| Steg | Fokus | Ny hårdvara | Vad du lär dig |
+|---|---|---|---|
+| Steg 1 | Ström och klocka | W65C02S, LED, motstånd, 100 nF | Statisk CMOS, pull-up-motstånd, avkoppling, 1 Hz klockpuls |
+| Steg 2 | Adressbuss och reset | 17 kopplingstrådar | 16-bitars adressrymd, hexadecimala adresser, reset-vektorn `$FFFC`/`$FFFD`, Arduinons portregister |
+| Steg 3 | Databuss och minne | 8 × 100 Ω motstånd, 1 tråd | Dubbelriktad databuss, `R/W`, tri-state, minnesemulering, `NOP` (`$EA`) + automatisk kabeltest |
+| Steg 4 | Manuell stegning | 2 tryckknappar, 1 tråd | `SYNC`-signalen, skillnaden mellan klockcykel och instruktion, kontaktstuds (debounce) |
+| Steg 5 | LCD-display | LCD 16×2, 10 kΩ pot, 220 Ω | HD44780 i 4-bitarsläge, fristående buss-debugger på kopplingsdäcket |
+| Steg 6 | Eget 6502-program | Ingen ny hårdvara | Maskinkod (opcode + operand), little-endian, X-registret, minnesskrivning (`STX`) |
+| Steg 7 | VIA + LCD, styrd av 6502 | W65C22 VIA, 74HC00, 100 nF | Minnesmappad I/O, datariktningsregister (`DDR`), adressavkodning med NAND, 8-bitars LCD-styrning |
+| Steg 8 | Assembler med ca65 | Endast mjukvara: `cc65` | Riktig 6502-assembler, labels, subrutiner (`JSR`/`RTS`), stacken, automatisk byggkedja i PlatformIO |
+| Steg 9 | Riktigt RAM (62256) | 62256 SRAM, 100 nF | Fysiskt arbetsminne, zero page (`$00–$FF`), carry-aritmetik (`ADC`/`SBC`), Fibonacci i 8 bitar |
+| Steg 10 | EEPROM som ROM | AT28C256 EEPROM, 100 nF | Icke-flyktigt ROM, EEPROM-bränning och sidverifiering över serieporten |
+| Steg 11 | Städad adressrymd | Omkoppling, inga nya kretsar | Klassisk 64 KB-minneskarta (32 KB RAM, 16 KB I/O, 16 KB ROM) + `PHI2`-synkroniserad skrivsignal |
+| Steg 12 | Fristående klocka | 16 MHz-oscillator, 74HC393, RC-reset | Frekvensdelning (÷16 → 1 MHz), power-on-reset med RC-krets, mjukvaru-delays vid 1 MHz |
+| Steg 13 | Knappar och avbrott (`/IRQ`) | Återanvänder 2 knappar + 2 × 10 kΩ | Hårdvaruavbrott (`/IRQ`), interrupt service routine (ISR), `CLI`/`RTI`, interaktiv dator |
+
+## Inköpslista (BOM) — allt du behöver
+
+Här är en samlad inköpslista för hela bygget. Den viktigaste förenklingen jämfört med äldre varianter av projektet är att det bara behövs **en enda 74HC00**: i Steg 10 återanvänds den befintliga `NOT A15`-signalen från pin 3, och i Steg 11–13 används tre av chippets fyra grindar.
+
+!!! tip "Har du redan en Arduino Mega 2560?"
+
+    Det går utmärkt att klara hela projektet med **en** Arduino Mega 2560. En extra Arduino gör EEPROM-bränningen i Steg 10–13 smidigare, men du kan också flytta över din Arduino till ett litet programmeringskopplingsdäck när EEPROM:et ska brännas.
+
+### Integrerade kretsar och moduler
+
+| Antal | Komponent | Används i |
+|---|---|---|
+| 1 | W65C02S (DIP-40) | Steg 1–13 |
+| 1 | W65C22S VIA (DIP-40) | Steg 7–13 |
+| 1 | 62256 SRAM, 32 KB (DIP-28) | Steg 9–13 |
+| 1 | AT28C256 EEPROM, 32 KB (DIP-28) | Steg 10–13 |
+| 1 | 74HC00, quad NAND (DIP-14) | Steg 7–13 |
+| 1 | 74HC393, dubbel 4-bitars ripple-räknare (DIP-14) | Steg 12–13 |
+| 1 | 16 MHz kristalloscillator, DIL-14, 5 V | Steg 12–13 |
+| 1 | LCD 16×2 med HD44780, 5 V | Steg 5–13 |
+| 1 | Arduino Mega 2560 | Steg 1–11 (startmotor) |
+| 0–1 | Arduino Mega 2560 (extra, valfritt) | Steg 10–13 (EEPROM-programmerare) |
+
+### Motstånd, kondensatorer och knappar
+
+| Antal | Komponent | Används till |
+|---|---|---|
+| 8 | 100 Ω motstånd | Databuss-skydd `D0–D7` |
+| 2 | 220 Ω motstånd | Klock-LED och LCD-bakgrundsbelysning |
+| 8 | 10 kΩ motstånd | 5 CPU pull-ups (`RDY`, `/IRQ`, `/NMI`, `BE`, `/SO`) + reset pull-up + 2 VIA-knappar i Steg 13 |
+| 1 | 10 kΩ trimpotentiometer | LCD-kontrast |
+| 1 | Röd lysdiod | Klockindikering |
+| 6 | 100 nF keramiska kondensatorer | Avkoppling, cirka en per IC + marginal |
+| 2 | 10 µF elektrolytkondensatorer | Strömskena + reset-RC i Steg 12 |
+| 3 | Taktila tryckknappar för kopplingsdäck | Klocksteg, instruktionssteg och reset |
+
+### Kopplingsdäck, kablage och ström
+
+| Antal | Komponent | Not |
+|---|---|---|
+| 3–4 | Fullstora kopplingsdäck, 830 hål (t.ex. BB830) | Se kvarterskartan i Steg 1 |
+| 1 sats | Solid kopplingstråd 22 AWG / 0,6 mm i minst 5 färger | Röd, svart, gul/orange, blå, grön/vit |
+| 1 sats | Dupont-kablar hane–hane | Från kopplingsdäck till Arduino Mega |
+| 1 | 9–12 V DC-nätadapter med centerpositiv 2,1 mm barrelplugg | Till Arduino Mega |
+| 1 | 5 V reglerad matning | För fristående drift i Steg 12–13 |
+
+## Verktyg och programvara
+
+### Fysiska verktyg
+
+- En enkel **digital multimeter** för att mäta 5 V och kontinuitet.
+- Avbitare och skaltång om du kapar egen 22 AWG-tråd.
+- En liten plattång eller IC-utdragare för att flytta AT28C256 i Steg 10–13 utan att böja benen.
+
+### Programvara
+
+Allt är gratis och plattformsoberoende:
+
+1. **VS Code** med tillägget **PlatformIO IDE** — kompilerar och laddar upp Arduino-koden i Steg 1–11.
+2. **Python 3** med paketet `pyserial` (`pip install pyserial`) — används för EEPROM-uppladdning i Steg 10–13.
+3. **cc65** (`ca65` och `ld65`) — 6502-assembler och länkare som används från Steg 8 och framåt.
+
+```bash
+# Linux (Debian/Ubuntu)
+sudo apt install cc65
+
+# macOS
+brew install cc65
+```
+
+Windows-binärer finns på [cc65.github.io](https://cc65.github.io).

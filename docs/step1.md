@@ -10,6 +10,10 @@ Alla datorer behöver en puls. Ett hjärtslag som får processorn att ta ett ste
 
 En lysdiod kopplas till klocklinjen. När dioden blinkar vet jag att klockpulsen når fram. Med en multimeter mäter jag också att CPU:n får `5V` mellan `VDD` och `VSS`.
 
+!!! abstract "Datorns arkitektur i detta steg"
+
+    **CPU:** W65C02S (Äkta — i reset) · **Klocka:** Arduino (1 Hz) · **Adress/Data:** Ej inkopplat · **RAM/ROM/I/O:** Ej inkopplat
+
 ## Komponenter för detta steg
 
 Här är allt som krävs för att väcka CPU:n till liv.
@@ -36,6 +40,33 @@ Här är alla pinnar på **W65C02S**-processorn.
 Här är alla pinnar på **Arduino Mega 2560**.
 
 ![Arduino Mega 2560 pinout](pinouts/arduino-mega.svg)
+
+## Planera kopplingsdäcket från start
+
+![Kvarterskarta över kopplingsdäcken](pinouts/breadboard-layout.svg)
+
+Det vanligaste nybörjarfelet är att sätta W65C02S mitt på ett enda kopplingsdäck i Steg 1 och sedan upptäcka i Steg 9–12 att det inte finns plats för SRAM, EEPROM, VIA och oscillator. Genom att redan nu snäppa ihop tre 830-håls kopplingsdäck och placera processorn på det översta däcket slipper jag riva och bygga om datorn när resten av kretsarna tillkommer.
+
+Kvarterskartan visar hur jag reserverar plats från start:
+
+- **Däck 1 — Puls och hjärna:** W65C02S CPU (40 pin) placeras här redan i Steg 1. Till vänster sparas plats åt Steg 12:s 16 MHz-oscillator, 74HC393 och reset-krets.
+- **Däck 2 — Minne och logik:** 62256 SRAM (Steg 9), AT28C256 EEPROM (Steg 10) och 74HC00 (Steg 7–11).
+- **Däck 3 — I/O och skärm:** W65C22 VIA (Steg 7), LCD 16×2 med kontrastpotentiometer samt knappar (Steg 4 och 13).
+- **Till höger:** Arduino Mega 2560, startmotorn som kopplas bort i Steg 12.
+
+!!! warning "Se upp för delade strömskenor på kopplingsdäcket!"
+
+    Många långa kopplingsdäck har ett osynligt avbrott mitt på de långa röda (`+5V`) och blå/svarta (`GND`) skenorna — ofta syns ett litet mellanrum i den tryckta färgade linjen. Om du inte sätter små korta byglar över mitten får halva datorn ingen ström. Sätt byglar över mitten på alla skenor och mät med multimetern att `+5V` och `GND` når hela vägen från vänster till höger innan du slår på strömmen.
+
+??? tip "Tips: Färgkoda dina kablar från dag ett"
+
+    | Färg | Signal |
+    |---|---|
+    | Röd | `+5V` (`VDD` / `VCC`) |
+    | Svart eller mörkblå | `GND` (`VSS`) |
+    | Gul eller orange | Adressbuss (`A0–A15`) |
+    | Blå | Databuss (`D0–D7`) |
+    | Grön eller vit | Kontrollsignaler (`PHI2`, `R/W`, `/RESET`, `SYNC`, `/CE`, `/WE`) |
 
 ## Kopplingsschema
 
@@ -91,6 +122,14 @@ När jag laddat upp koden och öppnar seriemonitorn ser jag texten "Steg 1 — K
     --8<-- "Mega_2560_6502/src/step1.inc"
     ```
 
+## Kontrollista innan strömpåslag
+
+- [ ] Halvmånen (jackmarkeringen) på W65C02S pekar åt vänster/uppåt enligt schemat
+- [ ] Mät med multimetern: det är **inte** kortslutning mellan `+5V` och `GND`
+- [ ] `100 nF`-kondensatorn sitter så nära pin 8 (`VDD`) och pin 21 (`VSS`) som möjligt
+- [ ] Alla fem pull-up-motstånd (`10 kΩ`) sitter på `RDY`, `/IRQ`, `/NMI`, `BE` och `/SO`
+- [ ] Lysdioden sitter i rätt polaritet med `220 Ω` i serie
+
 ## Exempel på körning
 
 När jag öppnar seriemonitorn i **VS Code** eller **PlatformIO** ser jag:
@@ -102,6 +141,11 @@ Lysdioden på PHI2 ska blinka 1 Hz
 
 Jag provar att ändra `CLOCK_HZ` från `1` till `10` och laddar upp igen. Dioden blinkar nu tio gånger per sekund — för snabbt för att urskilja enskilda pulser, men jag ser att den lyser svagare eftersom den är släckt halva tiden. Det här är samma princip som senare steg använder när klockan körs i 500 Hz — då syns inte blinkandet alls, men processorn jobbar för fullt.
 
+!!! tip "Prova själv!"
+
+    1. Ändra `CLOCK_HZ` från `1` till `5` respektive `50` — vid vilken frekvens slutar ögat se enskilda blinkningar?
+    2. Mät spänningen på `PHI2` (pin 37) med multimetern vid 1 Hz (pendlar 0 V / 5 V) jämfört med 50 Hz (visar cirka 2,5 V medelvärde — ett knep vi använder för att mäta snabba klockor senare!).
+
 ## Så här felsöker man
 
 Här är några saker att kontrollera om koden inte beter sig som förväntat:
@@ -111,3 +155,6 @@ Här är några saker att kontrollera om koden inte beter sig som förväntat:
 - Spänningen under 4.8V? Då använder man en 12V DC-adapter i Arduinons barrel-jack. USB-portar ger ofta för låg spänning.
 - man glömmer inte avkopplingskondensatorn! 100nF keramisk mellan `VDD` och `VSS`, så nära CPU:n som möjligt. Utan den kan CPU:n bete sig oberäkneligt.
 
+## Vad händer härnäst?
+
+Processorn har puls och ström, men ligger låst i reset och har ingenstans att vända sig. I nästa steg kopplar jag in de 16 adresslinjerna och släpper reset för att höra processorns allra första fråga.

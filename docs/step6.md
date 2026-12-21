@@ -16,6 +16,10 @@ Jag skriver en enkel räknare: öka X-registret från 0 till 255, spara värdet 
 
 Jag skriver in dessa bytes direkt i Arduinons minnesarray, och CPU:n exekverar dem som ett riktigt program.
 
+!!! abstract "Datorns arkitektur i detta steg"
+
+    **CPU:** W65C02S (Äkta — kör eget program!) · **Klocka:** Arduino + knappar · **RAM & ROM:** Arduino · **I/O:** LCD 16×2 (via Arduino)
+
 ## Nya komponenter
 
 Inga nya komponenter — samma koppling som steg 5. 
@@ -163,6 +167,14 @@ En 6502-instruktion är 1–3 bytes lång. Första byten är alltid *opcode* —
 
 När programmet körs kan jag med Knapp 2 (instruktionssteg) följa programflödet: `$8000` (`LDX`) → `$8002` (`INX`) → `$8003` (`STX`) → `$8006` (`JMP`) → `$8002` (`INX` igen). Varje varv genom loopen ökar värdet på adress `$0200` — och jag kan se det på LCD:ns rad 1 som `D:$01`, `D:$02`, `D:$03`… hela vägen upp till `D:$FF` (255). Sedan wrappar X-registret till 0 och loopen börjar om.
 
+## Kontrollista innan uppladdning
+
+- [ ] Programmet på `$8000` är inmatat byte för byte utan hopp
+- [ ] Reset-vektorn `$FFFC`/`$FFFD` pekar på `$8000`
+- [ ] `STX $0200` skriver till rätt adress och `INX` räknar uppåt
+- [ ] LCD-koden visar rätt rad och inga gamla tecken ligger kvar
+- [ ] Koden är uppladdad med `pio run -e step6 -t upload -t monitor`
+
 ## Exempel på körning
 
 När jag laddat upp koden och trycker på Knapp 2 (instruktionssteg) ser jag programmet rulla genom adresserna — både i seriemonitor och på LCD-displayen:
@@ -199,6 +211,11 @@ Adress `$0200` håller räknarens värde. Efter 5 varv genom loopen visar `D:$05
 
 För första gången ser man ett W i loggen! CPU:n *skriver* till adress `$0200` — det är `STX $0200` som sparar X-registrets värde. På LCD:ns rad 1 ser man `D:$01`, `D:$02`, `D:$03`… räknaren ökar för varje varv. När den når `D:$FF` (255) wrappar den till `D:$00` — X-registret är bara 8 bitar brett.
 
+!!! tip "Prova själv!"
+
+    1. Byt ut `INX` (`0xE8` — räkna uppåt) mot `DEX` (`0xCA` — räkna nedåt) på adress `$8002` — vad visar adress `$0200` efter första steget från `0`? (`$FF` = 255!)
+    2. Lägg in en extra `INX` (`0xE8`) precis före `STX $0200` (och justera efterföljande adresser med `+1`) så att datorn räknar `0, 2, 4, 6...`.
+
 ## Så här felsöker man
 
 Här är några saker man kontrollerar:
@@ -206,3 +223,7 @@ Här är några saker man kontrollerar:
 - Kör CPU:n `NOP` istället? Då har man glömt att ladda det nya programmet. Man kontrollerar `write_mem()`-anropen i `setup()`.
 - Hoppar CPU:n till fel adress? Då är `JMP`-adressen fel. `$8002` är `$02 $80` (låg byte först!).
 - Stannar programmet? Då kanske man har en `BRK`-instruktion (`0x00`) någonstans. Man dubbelkollar att alla bytes är korrekta.
+
+## Vad händer härnäst?
+
+Hittills har Arduinon skött LCD-displayen åt processorn. I Steg 7 tar jag det stora klivet in i riktig datorarkitektur: jag kopplar in I/O-kretsen W65C22 VIA och låter 6502-processorn själv styra skärmen.

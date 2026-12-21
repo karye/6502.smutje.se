@@ -4,6 +4,7 @@
 #   asm/program_hello.o            → asm/program_step10.bin (steg 10, 32 KB)
 #   asm/step11/program_step11.asm  → asm/step11/program_step11.bin (steg 11, 32 KB)
 #   asm/standalone/program_standalone.asm → asm/standalone/program_standalone.bin (steg 12, 32 KB)
+#   asm/step13/program_irq.asm           → asm/step13/program_irq.bin (steg 13, 32 KB)
 # Inkluderas via platformio.ini: extra_scripts = pre:scripts/build_asm.py
 
 Import("env")
@@ -21,6 +22,7 @@ EXPECTED_EEPROM_BINS = {
     "program_step10": 32768,
     "program_step11": 32768,
     "program_standalone": 32768,
+    "program_irq": 32768,
 }
 
 
@@ -108,6 +110,7 @@ def build_asm(target, source, env):
     extra_targets = [
         ("step11", "program_step11"),
         ("standalone", "program_standalone"),
+        ("step13", "program_irq"),
     ]
     for subdir, base in extra_targets:
         sub_dir = os.path.join(asm_dir, subdir)
