@@ -215,21 +215,44 @@
           </div>
 
           <div class="flex items-center gap-1.5 text-[11px]">
-            <label class="flex items-center gap-1 text-slate-400 cursor-pointer select-none mr-1">
-              <input type="checkbox" id="chk-autoscroll" checked onchange="termState.autoscroll = this.checked" class="accent-emerald-500 rounded" />
-              <span>Autoscroll</span>
-            </label>
-            <button onclick="copyTerminalLog()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium transition">
-              Kopiera
-            </button>
-            <button onclick="clearTerminalLog()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-medium transition">
-              Töm
-            </button>
+            <div id="serial-header-controls" class="flex items-center gap-1.5">
+              <label class="flex items-center gap-1 text-slate-400 cursor-pointer select-none mr-1">
+                <input type="checkbox" id="chk-autoscroll" checked onchange="termState.autoscroll = this.checked" class="accent-emerald-500 rounded" />
+                <span>Autoscroll</span>
+              </label>
+              <button onclick="copyTerminalLog()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium transition">
+                Kopiera
+              </button>
+              <button onclick="clearTerminalLog()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-medium transition">
+                Töm
+              </button>
+            </div>
+            <div id="code-header-controls" class="hidden items-center gap-1.5">
+              <select id="code-file-select" onchange="renderCodeViewer()" class="max-w-[190px] bg-slate-800 border border-slate-700 rounded px-2 py-1 text-[11px] mono text-slate-200">
+              </select>
+              <button onclick="copySelectedCode()" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition">
+                Kopiera kod
+              </button>
+            </div>
           </div>
+        </div>
+
+        <div class="bg-slate-900/80 border-b border-slate-800 px-3.5 py-1.5 flex items-center gap-1.5">
+          <button id="tab-serial" onclick="switchTerminalTab('serial')" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-600 text-white transition">
+            Seriemonitor
+          </button>
+          <button id="tab-code" onclick="switchTerminalTab('code')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-300 hover:text-white transition">
+            Kod
+          </button>
         </div>
 
         <!-- Själva terminalutmatningen -->
         <div id="terminal-screen" class="p-3.5 mono text-[11.5px] leading-relaxed h-[520px] overflow-y-auto bg-[#070b14] text-slate-200 space-y-0.5 select-text"></div>
+
+        <!-- Kodvy för aktuellt steg -->
+        <div id="code-panel" class="hidden h-[520px] overflow-auto bg-[#070b14] p-3.5 mono text-[11.5px] leading-relaxed text-slate-200 select-text">
+          <pre id="code-viewer" class="whitespace-pre"></pre>
+        </div>
 
         <!-- Statusfot i terminalen -->
         <div class="bg-slate-900/90 border-t border-slate-800 px-3.5 py-2 text-[11px] mono text-slate-400 flex items-center justify-between">
@@ -265,6 +288,7 @@
   <!-- Toast -->
   <div id="toast" class="fixed bottom-5 right-5 bg-emerald-600 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xl opacity-0 pointer-events-none transition-opacity duration-200 z-50"></div>
 
+  <script src="code-data.js"></script>
   <script>
     // =========================================================================
     // 1. ÄKTA FYSISK 1:1-SKALA: 1 PITCH (2,54 mm / 0,1") = 12.2 PX I BÅDE X & Y
@@ -542,6 +566,7 @@
     let termState = {
       visible: true,
       layout: 'split', // 'split' (bredvid på xl) eller 'bottom' (under fullbredd)
+      tab: 'serial',   // 'serial' eller 'code'
       autoscroll: true,
       entries: [],     // { html, raw }
       maxLines: 240
@@ -598,6 +623,7 @@
         sim.irqClicks = 3; sim.spinnerIdx = 3; sim.addr = 0xC024; sim.data = 0xEA; sim.pc = 0xC024;
       }
       seedTerminalForStep(stepKey);
+      updateCodeFilesForStep();
       updateSimStatusBar();
     }
 
@@ -822,6 +848,7 @@
     }
 
     function renderTerminal() {
+      if (termState.tab === 'code') return;
       const screen = document.getElementById('terminal-screen');
       if (!screen) return;
 
@@ -854,6 +881,101 @@
       if (termState.autoscroll) {
         screen.scrollTop = screen.scrollHeight;
       }
+    }
+
+    function getStepCodeFiles() {
+      return (window.SIMULATOR_CODE && window.SIMULATOR_CODE[uiState.stepKey]) || [];
+    }
+
+    function updateCodeFilesForStep() {
+      const sel = document.getElementById('code-file-select');
+      if (!sel) return;
+      const files = getStepCodeFiles();
+      sel.innerHTML = files.map((f, i) => `<option value="${i}">${esc(f.name)}</option>`).join('');
+      renderCodeViewer();
+    }
+
+    function renderCodeViewer() {
+      const files = getStepCodeFiles();
+      const sel = document.getElementById('code-file-select');
+      const viewer = document.getElementById('code-viewer');
+      const footerMode = document.getElementById('term-footer-mode');
+      const lineCount = document.getElementById('term-line-count');
+      if (!viewer) return;
+      if (!files.length) {
+        viewer.textContent = 'Ingen kod tillgänglig för detta steg.';
+        if (footerMode) footerMode.textContent = 'Ingen kod';
+        if (lineCount) lineCount.textContent = '0 rader';
+        return;
+      }
+      const idx = Math.max(0, Math.min(files.length - 1, parseInt(sel?.value || '0', 10) || 0));
+      const file = files[idx];
+      viewer.textContent = file.code;
+      if (footerMode) footerMode.textContent = `${file.name} · ${file.lang}`;
+      if (lineCount) lineCount.textContent = `${file.code.split('\n').length} rader`;
+    }
+
+    function switchTerminalTab(tab) {
+      termState.tab = tab;
+      const isCode = tab === 'code';
+      document.getElementById('terminal-screen').classList.toggle('hidden', isCode);
+      document.getElementById('code-panel').classList.toggle('hidden', !isCode);
+
+      const serialControls = document.getElementById('serial-header-controls');
+      const codeControls = document.getElementById('code-header-controls');
+      serialControls.classList.toggle('hidden', isCode);
+      codeControls.classList.toggle('hidden', !isCode);
+      codeControls.classList.toggle('flex', !isCode);
+
+      const activeCls = 'px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-600 text-white transition';
+      const inactiveCls = 'px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-300 hover:text-white transition';
+      document.getElementById('tab-serial').className = isCode ? inactiveCls : activeCls;
+      document.getElementById('tab-code').className = isCode ? activeCls : inactiveCls;
+
+      if (isCode) {
+        const dot = document.getElementById('term-conn-dot');
+        const title = document.getElementById('term-title');
+        const badge = document.getElementById('term-port-badge');
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-sky-400';
+        title.textContent = 'Kod';
+        badge.textContent = 'Arduino & 6502-assembler';
+        badge.className = 'text-[10px] mono px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30';
+        renderCodeViewer();
+      } else {
+        renderTerminal();
+      }
+    }
+
+    function copyTextToClipboard(text, okMessage) {
+      const fallback = () => {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(okMessage);
+        } catch (e) {
+          showToast('Kunde inte kopiera');
+        }
+        ta.remove();
+      };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => showToast(okMessage)).catch(fallback);
+      } else {
+        fallback();
+      }
+    }
+
+    function copySelectedCode() {
+      const files = getStepCodeFiles();
+      const sel = document.getElementById('code-file-select');
+      if (!files.length) return;
+      const idx = Math.max(0, Math.min(files.length - 1, parseInt(sel?.value || '0', 10) || 0));
+      const file = files[idx];
+      copyTextToClipboard(file.code, `Kopierade ${file.name}`);
     }
 
     function toggleTerminalVisible(show) {
