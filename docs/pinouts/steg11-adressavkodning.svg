@@ -1,103 +1,111 @@
-<svg viewBox="0 0 920 520" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" class="w-full h-auto" role="img" aria-label="Steg 11 adressavkodning: W65C02S kopplad till en 74HC00 med tre NAND-grindar som styr SRAM, VIA och AT28C256 EEPROM samt klocksynkroniserar SRAM /WE">
-  <defs>
-    <marker id="arr11" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
-    </marker>
-    <marker id="arrRed11" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="#dc2626"/>
-    </marker>
-    <style>
-      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
-      .sans { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-      .wire { stroke: #475569; stroke-width: 1.6; fill: none; }
-      .wireRed { stroke: #dc2626; stroke-width: 1.8; fill: none; }
-    </style>
-  </defs>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 520" role="img" aria-label="Steg 11 adressavkodning och klocksynkroniserad SRAM-skrivning med en enda 74HC00">
+  <rect width="940" height="520" rx="10" fill="#ffffff"/>
+  <text x="28" y="34" fill="#0f172a" font-family="sans-serif" font-size="15.5" font-weight="700">Steg 11 — Städad 64 KB adressrymd + PHI2-synkroniserad SRAM /WE (1 st 74HC00)</text>
+  <text x="28" y="53" fill="#64748b" font-family="sans-serif" font-size="11.5">Tre av fyra NAND-grindar i ett enda 74HC00-chip ger både 64 KB-avkodning och glappfri 1 MHz SRAM-skrivning.</text>
 
-  <rect x="5" y="5" width="910" height="510" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
-  <text class="sans" x="25" y="30" fill="#0f172a" font-size="14" font-weight="bold">Steg 11 — adressavkodning och klocksynkroniserad SRAM-skrivning</text>
+  <!-- VÄNSTER: W65C02S CPU -->
+  <rect x="28" y="80" width="186" height="390" rx="8" fill="#f8fafc" stroke="#334155" stroke-width="2.2"/>
+  <rect x="29" y="81" width="184" height="32" rx="7" fill="#e2e8f0"/>
+  <text x="121" y="102" text-anchor="middle" fill="#0f172a" font-family="monospace" font-size="13" font-weight="700">W65C02S CPU</text>
 
-  <!-- CPU -->
-  <rect x="25" y="145" width="190" height="210" rx="8" fill="#f8fafc" stroke="#475569" stroke-width="2"/>
-  <text class="mono" x="120" y="177" text-anchor="middle" fill="#0f172a" font-size="15" font-weight="bold">W65C02S CPU</text>
-  <text class="sans" x="120" y="195" text-anchor="middle" fill="#64748b" font-size="10">64 KB adressrymd</text>
-  <rect x="40" y="215" width="160" height="24" rx="4" fill="#e2e8f0"/>
-  <text class="mono" x="120" y="231" text-anchor="middle" fill="#1e293b" font-size="11">A15 (pin 25)</text>
-  <rect x="40" y="247" width="160" height="24" rx="4" fill="#e2e8f0"/>
-  <text class="mono" x="120" y="263" text-anchor="middle" fill="#1e293b" font-size="11">A14 (pin 24)</text>
-  <rect x="40" y="279" width="160" height="24" rx="4" fill="#e2e8f0"/>
-  <text class="mono" x="120" y="295" text-anchor="middle" fill="#1e293b" font-size="11">R/W (pin 34)</text>
-  <rect x="40" y="311" width="160" height="24" rx="4" fill="#e2e8f0"/>
-  <text class="mono" x="120" y="327" text-anchor="middle" fill="#1e293b" font-size="11">PHI2 (pin 37)</text>
+  <!-- CPU Utgångar -->
+  <text x="202" y="144" text-anchor="end" fill="#b45309" font-family="monospace" font-size="11.5" font-weight="700">A15 (pin 25)</text>
+  <text x="202" y="204" text-anchor="end" fill="#b45309" font-family="monospace" font-size="11.5" font-weight="700">A14 (pin 24)</text>
+  <text x="202" y="314" text-anchor="end" fill="#15803d" font-family="monospace" font-size="11.5" font-weight="700">R/W (pin 34)</text>
+  <text x="202" y="384" text-anchor="end" fill="#15803d" font-family="monospace" font-size="11.5" font-weight="700">PHI2 (pin 37)</text>
 
-  <!-- 74HC00 -->
-  <rect x="295" y="80" width="235" height="380" rx="8" fill="#fef9c3" stroke="#eab308" stroke-width="2"/>
-  <text class="mono" x="412" y="110" text-anchor="middle" fill="#854d0e" font-size="14" font-weight="bold">74HC00 — en enda krets</text>
-  <text class="sans" x="412" y="126" text-anchor="middle" fill="#a16207" font-size="10">VCC pin 14 = +5V · GND pin 7 · U4D oanvänd</text>
+  <!-- MITTEN: 74HC00 (3 av 4 grindar) -->
+  <rect x="320" y="110" width="248" height="330" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+  <rect x="321" y="111" width="246" height="30" rx="7" fill="#fef3c7"/>
+  <text x="444" y="131" text-anchor="middle" fill="#78350f" font-family="monospace" font-size="12" font-weight="700">74HC00 (3 av 4 grindar)</text>
+  <text x="444" y="428" text-anchor="middle" fill="#92400e" font-family="monospace" font-size="9.8">Pin 14 = +5V (+100nF) · Pin 7 = GND</text>
 
-  <!-- U4A -->
-  <rect x="315" y="145" width="195" height="72" rx="6" fill="#ffffff" stroke="#ca8a04" stroke-width="1.5"/>
-  <text class="mono" x="330" y="166" fill="#854d0e" font-size="11" font-weight="bold">U4A — NAND(A15, A14)</text>
-  <text class="sans" x="330" y="184" fill="#334155" font-size="10">pin 1 = A15 · pin 2 = A14</text>
-  <text class="sans" x="330" y="202" fill="#b91c1c" font-size="10" font-weight="bold">ut pin 3 = EEPROM /CE</text>
+  <!-- Grind U4A: NAND(A15, A14) -> EEPROM /CE -->
+  <path d="M 405 156 L 427 156 A 20 20 0 0 1 427 196 L 405 196 Z" fill="#ffffff" stroke="#d97706" stroke-width="2"/>
+  <circle cx="451" cy="176" r="4" fill="#ffffff" stroke="#d97706" stroke-width="2"/>
+  <text x="424" y="180" text-anchor="middle" fill="#78350f" font-family="monospace" font-size="10" font-weight="700">U4A</text>
+  <text x="399" y="164" text-anchor="end" fill="#64748b" font-family="monospace" font-size="9.5">pin 1</text>
+  <text x="399" y="193" text-anchor="end" fill="#64748b" font-family="monospace" font-size="9.5">pin 2</text>
+  <text x="460" y="170" fill="#78350f" font-family="monospace" font-size="9.5" font-weight="700">pin 3</text>
 
-  <!-- U4B -->
-  <rect x="315" y="235" width="195" height="72" rx="6" fill="#ffffff" stroke="#ca8a04" stroke-width="1.5"/>
-  <text class="mono" x="330" y="256" fill="#854d0e" font-size="11" font-weight="bold">U4B — inverterare</text>
-  <text class="sans" x="330" y="274" fill="#334155" font-size="10">pin 4 och 5 = R/W (ihop)</text>
-  <text class="sans" x="330" y="292" fill="#b91c1c" font-size="10" font-weight="bold">ut pin 6 = NOT R/W → U4C</text>
+  <!-- Grind U4B: NOT(R/W) -->
+  <path d="M 380 290 L 402 290 A 20 20 0 0 1 402 330 L 380 330 Z" fill="#ffffff" stroke="#d97706" stroke-width="2"/>
+  <circle cx="426" cy="310" r="4" fill="#ffffff" stroke="#d97706" stroke-width="2"/>
+  <text x="399" y="314" text-anchor="middle" fill="#78350f" font-family="monospace" font-size="10" font-weight="700">U4B</text>
+  <text x="374" y="302" text-anchor="end" fill="#64748b" font-family="monospace" font-size="9.5">pin 4,5</text>
+  <text x="434" y="304" fill="#78350f" font-family="monospace" font-size="9.5" font-weight="700">pin 6 (R̄/W)</text>
 
-  <!-- U4C -->
-  <rect x="315" y="325" width="195" height="72" rx="6" fill="#ffffff" stroke="#ca8a04" stroke-width="1.5"/>
-  <text class="mono" x="330" y="346" fill="#854d0e" font-size="11" font-weight="bold">U4C — NAND(NOT R/W, PHI2)</text>
-  <text class="sans" x="330" y="364" fill="#334155" font-size="10">pin 9 = U4B pin 6 · pin 10 = PHI2</text>
-  <text class="sans" x="330" y="382" fill="#b91c1c" font-size="10" font-weight="bold">ut pin 8 → SRAM /WE (pin 27)</text>
+  <!-- Grind U4C: NAND(NOT R/W, PHI2) -> SRAM /WE -->
+  <path d="M 468 352 L 490 352 A 20 20 0 0 1 490 392 L 468 392 Z" fill="#ffffff" stroke="#d97706" stroke-width="2"/>
+  <circle cx="514" cy="372" r="4" fill="#ffffff" stroke="#d97706" stroke-width="2"/>
+  <text x="487" y="376" text-anchor="middle" fill="#78350f" font-family="monospace" font-size="10" font-weight="700">U4C</text>
+  <text x="463" y="361" text-anchor="end" fill="#64748b" font-family="monospace" font-size="9.5">pin 9</text>
+  <text x="463" y="389" text-anchor="end" fill="#64748b" font-family="monospace" font-size="9.5">pin 10</text>
+  <text x="522" y="366" fill="#78350f" font-family="monospace" font-size="9.5" font-weight="700">pin 8</text>
 
-  <!-- Kopplingar CPU -> 74HC00 -->
-  <path class="wire" d="M 200 227 L 315 227"/>
-  <text class="sans" x="245" y="220" fill="#475569" font-size="9">A15</text>
-  <path class="wire" d="M 200 259 L 250 259 L 250 274 L 315 274"/>
-  <text class="sans" x="250" y="252" fill="#475569" font-size="9">A14 (till U4A pin 2)</text>
-  <path class="wire" d="M 200 291 L 305 291 L 305 271 L 315 271"/>
-  <path class="wire" d="M 200 323 L 290 323 L 290 355 L 315 355"/>
-  <text class="sans" x="245" y="316" fill="#475569" font-size="9">PHI2</text>
-  <path class="wire" d="M 510 271 L 540 271 L 540 355 L 510 355" opacity="0"/>
+  <!-- HÖGER TOPP: AT28C256 EEPROM ($C000-$FFFF) -->
+  <rect x="646" y="74" width="266" height="122" rx="8" fill="#faf5ff" stroke="#9333ea" stroke-width="2.1"/>
+  <rect x="647" y="75" width="264" height="28" rx="7" fill="#f3e8ff"/>
+  <text x="779" y="94" text-anchor="middle" fill="#581c87" font-family="monospace" font-size="12" font-weight="700">AT28C256 EEPROM ($C000–$FFFF)</text>
+  <text x="658" y="124" fill="#581c87" font-family="monospace" font-size="10.5" font-weight="700">/CE (pin 20) ← NAND(A15, A14)</text>
+  <text x="658" y="146" fill="#334155" font-family="monospace" font-size="10.5">A14 (pin 1)  ← CPU A14 (övre 16 KB)</text>
+  <text x="658" y="168" fill="#64748b" font-family="monospace" font-size="10">/OE (pin 22) = GND · /WE (pin 27) = +5V</text>
 
-  <!-- Minnen och I/O -->
-  <!-- SRAM -->
-  <rect x="650" y="35" width="235" height="145" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="2"/>
-  <text class="mono" x="767" y="63" text-anchor="middle" fill="#166534" font-size="13" font-weight="bold">62256 SRAM</text>
-  <text class="sans" x="767" y="80" text-anchor="middle" fill="#15803d" font-size="10">$0000–$7FFF · 32 KB (hela chippet)</text>
-  <text class="sans" x="667" y="106" fill="#14532d" font-size="10">/CE (pin 20) ← CPU A15 direkt</text>
-  <text class="sans" x="667" y="124" fill="#14532d" font-size="10">A14 (pin 1) ← CPU A14</text>
-  <text class="sans" x="667" y="142" fill="#14532d" font-size="10">/WE (pin 27) ← U4C pin 8 (synkad med PHI2)</text>
-  <text class="sans" x="667" y="160" fill="#14532d" font-size="10">/OE (pin 22) → GND</text>
+  <!-- HÖGER MITTEN: W65C22S VIA ($8000-$BFFF) -->
+  <rect x="646" y="216" width="266" height="114" rx="8" fill="#fefce8" stroke="#ca8a04" stroke-width="2.1"/>
+  <rect x="647" y="217" width="264" height="28" rx="7" fill="#fef9c3"/>
+  <text x="779" y="236" text-anchor="middle" fill="#713f12" font-family="monospace" font-size="12" font-weight="700">W65C22S VIA ($8000–$BFFF)</text>
+  <text x="658" y="266" fill="#713f12" font-family="monospace" font-size="10.5" font-weight="700">CS1  (pin 24) ← CPU A15 direkt (HÖG)</text>
+  <text x="658" y="288" fill="#713f12" font-family="monospace" font-size="10.5" font-weight="700">/CS2 (pin 23) ← CPU A14 direkt (LÅG)</text>
+  <text x="658" y="310" fill="#64748b" font-family="monospace" font-size="10">Inga externa logikgrindar behövs!</text>
 
-  <!-- VIA -->
-  <rect x="650" y="195" width="235" height="118" rx="8" fill="#fef9c3" stroke="#eab308" stroke-width="2"/>
-  <text class="mono" x="767" y="223" text-anchor="middle" fill="#854d0e" font-size="13" font-weight="bold">W65C22 VIA</text>
-  <text class="sans" x="767" y="240" text-anchor="middle" fill="#a16207" font-size="10">$8000–$BFFF · 16 KB I/O-fönster</text>
-  <text class="sans" x="667" y="266" fill="#713f12" font-size="10">CS1 (pin 24) ← CPU A15 direkt (aktivt hög)</text>
-  <text class="sans" x="667" y="284" fill="#713f12" font-size="10">/CS2 (pin 23) ← CPU A14 direkt (aktivt låg)</text>
-  <text class="sans" x="667" y="302" fill="#713f12" font-size="10">RS0–RS3 ← CPU A0–A3 (registerval)</text>
+  <!-- HÖGER BOTTEN: 62256 SRAM ($0000-$7FFF) -->
+  <rect x="646" y="350" width="266" height="132" rx="8" fill="#f0fdf4" stroke="#16a34a" stroke-width="2.1"/>
+  <rect x="647" y="351" width="264" height="28" rx="7" fill="#dcfce7"/>
+  <text x="779" y="370" text-anchor="middle" fill="#14532d" font-family="monospace" font-size="12" font-weight="700">62256 SRAM ($0000–$7FFF · 32 KB)</text>
+  <text x="658" y="398" fill="#15803d" font-family="monospace" font-size="10.5" font-weight="700">/WE (pin 27) ← U4C pin 8 (PHI2-synkad!)</text>
+  <text x="658" y="420" fill="#14532d" font-family="monospace" font-size="10.5" font-weight="700">/CE (pin 20) ← CPU A15 direkt (LÅG)</text>
+  <text x="658" y="442" fill="#334155" font-family="monospace" font-size="10.5">A14 (pin 1)  ← CPU A14 (alla 32 KB!)</text>
+  <text x="658" y="464" fill="#64748b" font-family="monospace" font-size="10">/OE (pin 22) = GND</text>
 
-  <!-- EEPROM -->
-  <rect x="650" y="328" width="235" height="132" rx="8" fill="#f3e8ff" stroke="#a855f7" stroke-width="2"/>
-  <text class="mono" x="767" y="356" text-anchor="middle" fill="#6b21a8" font-size="13" font-weight="bold">AT28C256 EEPROM</text>
-  <text class="sans" x="767" y="373" text-anchor="middle" fill="#7e22ce" font-size="10">$C000–$FFFF · 16 KB ROM</text>
-  <text class="sans" x="667" y="399" fill="#581c87" font-size="10">/CE (pin 20) ← U4A pin 3 (NAND A15,A14)</text>
-  <text class="sans" x="667" y="417" fill="#581c87" font-size="10">A14 (pin 1) ← CPU A14 (läser övre halvan)</text>
-  <text class="sans" x="667" y="435" fill="#581c87" font-size="10">/OE (pin 22) → GND · /WE (pin 27) → +5V</text>
+  <!-- LEDNINGAR (korsningsfria stammar vid x=250 för A15 och x=280 för A14) -->
+  <!-- A15 (y=140) -> U4A pin 1 (y=166), VIA CS1 (y=262) och SRAM /CE (y=416) -->
+  <line x1="214" y1="140" x2="250" y2="140" stroke="#d97706" stroke-width="2.2"/>
+  <line x1="250" y1="140" x2="250" y2="455" stroke="#d97706" stroke-width="2.2"/>
+  <circle cx="250" cy="166" r="3.2" fill="#d97706"/>
+  <line x1="250" y1="166" x2="405" y2="166" stroke="#d97706" stroke-width="2"/>
+  <!-- A15 grenar runt 74HC00 till VIA CS1 och SRAM /CE via x=602 -->
+  <polyline points="250,92 602,92 602,416 646,416" fill="none" stroke="#d97706" stroke-width="2"/>
+  <line x1="250" y1="92" x2="250" y2="140" stroke="#d97706" stroke-width="2.2"/>
+  <circle cx="250" cy="140" r="3.2" fill="#d97706"/>
+  <circle cx="602" cy="262" r="3.2" fill="#d97706"/>
+  <line x1="602" y1="262" x2="646" y2="262" stroke="#d97706" stroke-width="2"/>
 
-  <!-- Långa ledningar från mitten till höger med etiketter -->
-  <path class="wireRed" d="M 510 184 L 610 184 L 610 90 L 650 90"/>
-  <text class="sans" x="520" y="177" fill="#b91c1c" font-size="9" font-weight="bold">U4A pin 3 → EEPROM /CE</text>
-  <path class="wireRed" d="M 510 371 L 600 371 L 600 142 L 650 142"/>
-  <text class="sans" x="520" y="386" fill="#b91c1c" font-size="9" font-weight="bold">U4C pin 8 → SRAM /WE</text>
-  <path class="wire" d="M 200 227 L 570 227 L 570 160 L 650 160"/>
-  <path class="wire" d="M 200 227 L 590 227 L 590 300 L 650 300"/>
+  <!-- A14 (y=200) -> U4A pin 2 (y=186), EEPROM A14 (y=142), VIA /CS2 (y=284), SRAM A14 (y=438) -->
+  <line x1="214" y1="200" x2="282" y2="200" stroke="#ea580c" stroke-width="2"/>
+  <polyline points="282,186 405,186" fill="none" stroke="#ea580c" stroke-width="2"/>
+  <polyline points="282,200 282,102 622,102 622,438 646,438" fill="none" stroke="#ea580c" stroke-width="1.8" stroke-dasharray="5,3"/>
+  <circle cx="282" cy="186" r="3" fill="#ea580c"/>
+  <circle cx="622" cy="142" r="3" fill="#ea580c"/>
+  <line x1="622" y1="142" x2="646" y2="142" stroke="#ea580c" stroke-width="1.8"/>
+  <circle cx="622" cy="284" r="3" fill="#ea580c"/>
+  <line x1="622" y1="284" x2="646" y2="284" stroke="#ea580c" stroke-width="1.8"/>
 
-  <!-- Förklaring -->
-  <text class="sans" x="25" y="475" fill="#475569" font-size="10">SRAM /WE går LÅG endast när R/W = LÅG och PHI2 = HÖG — därför blir skrivningarna stabila vid 1 MHz i Steg 12.</text>
-  <text class="sans" x="25" y="493" fill="#64748b" font-size="9">Färger: grön = SRAM, gul = VIA/I/O, lila = EEPROM/ROM. A15 och A14 är delade bussar till alla tre enheterna.</text>
+  <!-- U4A ut pin 3 -> EEPROM /CE (y=120) -->
+  <polyline points="455,176 582,176 582,120 646,120" fill="none" stroke="#9333ea" stroke-width="2.2"/>
+
+  <!-- R/W (y=310) -> U4B pin 4 & 5 -->
+  <line x1="214" y1="310" x2="365" y2="310" stroke="#16a34a" stroke-width="2"/>
+  <polyline points="365,300 380,300" fill="none" stroke="#16a34a" stroke-width="2"/>
+  <polyline points="365,300 365,320 380,320" fill="none" stroke="#16a34a" stroke-width="2"/>
+  <circle cx="365" cy="310" r="3" fill="#16a34a"/>
+
+  <!-- U4B pin 6 -> U4C pin 9 -->
+  <polyline points="430,310 452,310 452,362 468,362" fill="none" stroke="#16a34a" stroke-width="2"/>
+
+  <!-- PHI2 (y=380) -> U4C pin 10 -->
+  <line x1="214" y1="382" x2="468" y2="382" stroke="#16a34a" stroke-width="2.1"/>
+
+  <!-- U4C pin 8 -> SRAM /WE (y=394) -->
+  <polyline points="518,372 582,372 582,394 646,394" fill="none" stroke="#15803d" stroke-width="2.4"/>
 </svg>

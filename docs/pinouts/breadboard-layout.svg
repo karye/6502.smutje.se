@@ -1,106 +1,227 @@
-<svg viewBox="0 0 820 420" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" class="w-full h-auto" role="img" aria-label="Kvarterskarta över tre kopplingsdäck med W65C02S på det översta, SRAM, EEPROM och 74HC00 på det mellersta, VIA och LCD på det nedersta samt Arduino Mega 2560 till höger">
-  <defs>
-    <style>
-      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
-      .sans { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-      .hole { fill: #cbd5e1; }
-      .rail-red { stroke: #ef4444; stroke-width: 2; }
-      .rail-blue { stroke: #3b82f6; stroke-width: 2; }
-      .jumper-red { stroke: #dc2626; stroke-width: 3; fill: none; }
-      .jumper-black { stroke: #111827; stroke-width: 3; fill: none; }
-    </style>
-  </defs>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 565" role="img" aria-label="Kvarterskarta över tre sammankopplade 830-håls kopplingsdäck och Arduino Mega 2560">
+<rect width="940" height="565" rx="10" fill="#ffffff"/>
+<text x="374" y="24" text-anchor="middle" fill="#b91c1c" font-family="sans-serif" font-size="11.5" font-weight="700">Byglar över mittavbrottet (rad 30–31) på både +5V och GND</text>
+<line x1="374" y1="28" x2="374" y2="41" stroke="#b91c1c" stroke-width="1.3" stroke-dasharray="3,2"/>
 
-  <rect x="5" y="5" width="810" height="410" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+          <!-- Kopplingsdäck 1 ytterram -->
+          <rect x="92" y="42" width="564" height="138" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+          <!-- Avskiljningslinjer för strömskenor + mittskåra -->
+          <line x1="102" y1="70" x2="646" y2="70" stroke="#e2e8f0" stroke-width="1.2"/>
+          <line x1="102" y1="152" x2="646" y2="152" stroke="#e2e8f0" stroke-width="1.2"/>
+          <rect x="106" y="118" width="536" height="6" rx="3" fill="#e2e8f0"/>
 
-  <!-- ================= DÄCK 1: PULS & HJÄRNA ================= -->
-  <rect x="30" y="28" width="540" height="102" rx="6" fill="#f3f4f6" stroke="#9ca3af" stroke-width="1.5"/>
-  <line class="rail-red" x1="45" y1="42" x2="555" y2="42"/>
-  <line class="rail-blue" x1="45" y1="52" x2="555" y2="52"/>
-  <line class="rail-blue" x1="45" y1="108" x2="555" y2="108"/>
-  <line class="rail-red" x1="45" y1="118" x2="555" y2="118"/>
-  <!-- mittavbrott med byglar -->
-  <rect x="292" y="38" width="16" height="18" fill="#f3f4f6"/>
-  <rect x="292" y="104" width="16" height="18" fill="#f3f4f6"/>
-  <path class="jumper-red" d="M 290 42 Q 300 30 310 42"/>
-  <path class="jumper-black" d="M 290 118 Q 300 130 310 118"/>
-  <text class="sans" x="300" y="24" text-anchor="middle" fill="#b91c1c" font-size="8" font-weight="bold">bygel över mittavbrott</text>
-  <!-- hålrader -->
-  <g class="hole">
-    <circle cx="70" cy="72" r="2"/><circle cx="90" cy="72" r="2"/><circle cx="110" cy="72" r="2"/><circle cx="130" cy="72" r="2"/><circle cx="150" cy="72" r="2"/><circle cx="170" cy="72" r="2"/><circle cx="190" cy="72" r="2"/><circle cx="210" cy="72" r="2"/><circle cx="230" cy="72" r="2"/><circle cx="250" cy="72" r="2"/><circle cx="270" cy="72" r="2"/><circle cx="290" cy="72" r="2"/><circle cx="310" cy="72" r="2"/><circle cx="330" cy="72" r="2"/><circle cx="350" cy="72" r="2"/><circle cx="370" cy="72" r="2"/><circle cx="390" cy="72" r="2"/><circle cx="410" cy="72" r="2"/><circle cx="430" cy="72" r="2"/><circle cx="450" cy="72" r="2"/><circle cx="470" cy="72" r="2"/><circle cx="490" cy="72" r="2"/><circle cx="510" cy="72" r="2"/><circle cx="530" cy="72" r="2"/><circle cx="550" cy="72" r="2"/>
-  </g>
-  <text class="mono" x="45" y="86" fill="#475569" font-size="10" font-weight="bold">DÄCK 1 — Puls &amp; hjärna</text>
-  <!-- Steg 12-område -->
-  <rect x="48" y="90" width="170" height="26" rx="5" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.2" stroke-dasharray="4 3"/>
-  <text class="sans" x="133" y="107" text-anchor="middle" fill="#4b5563" font-size="9">Steg 12: 16 MHz + 74HC393 + reset</text>
-  <!-- CPU -->
-  <rect x="245" y="72" width="250" height="46" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
-  <text class="mono" x="370" y="92" text-anchor="middle" fill="#1e40af" font-size="12" font-weight="bold">W65C02S CPU (40 pin)</text>
-  <text class="sans" x="370" y="107" text-anchor="middle" fill="#1d4ed8" font-size="9">Placeras här redan i Steg 1</text>
+          <!-- Övre strömskena (+5V & GND) med mittavbrott -->
+          <line x1="110" y1="54" x2="362" y2="54" stroke="#ef4444" stroke-width="2.2"/>
+          <line x1="386" y1="54" x2="638" y2="54" stroke="#ef4444" stroke-width="2.2"/>
+          <line x1="110" y1="64" x2="362" y2="64" stroke="#2563eb" stroke-width="2.2"/>
+          <line x1="386" y1="64" x2="638" y2="64" stroke="#2563eb" stroke-width="2.2"/>
+          <!-- Byglar över övre mittavbrottet -->
+          <path d="M 363 54 C 366 47, 382 47, 385 54" fill="none" stroke="#dc2626" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M 363 64 C 366 70, 382 70, 385 64" fill="none" stroke="#1d4ed8" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="363" cy="54" r="2.2" fill="#dc2626"/><circle cx="385" cy="54" r="2.2" fill="#dc2626"/>
+          <circle cx="363" cy="64" r="2.2" fill="#1d4ed8"/><circle cx="385" cy="64" r="2.2" fill="#1d4ed8"/>
 
-  <!-- ================= DÄCK 2: MINNE & LOGIK ================= -->
-  <rect x="30" y="150" width="540" height="102" rx="6" fill="#f3f4f6" stroke="#9ca3af" stroke-width="1.5"/>
-  <line class="rail-red" x1="45" y1="164" x2="555" y2="164"/>
-  <line class="rail-blue" x1="45" y1="174" x2="555" y2="174"/>
-  <line class="rail-blue" x1="45" y1="230" x2="555" y2="230"/>
-  <line class="rail-red" x1="45" y1="240" x2="555" y2="240"/>
-  <rect x="292" y="160" width="16" height="18" fill="#f3f4f6"/>
-  <rect x="292" y="226" width="16" height="18" fill="#f3f4f6"/>
-  <path class="jumper-red" d="M 290 164 Q 300 152 310 164"/>
-  <path class="jumper-black" d="M 290 240 Q 300 252 310 240"/>
-  <text class="mono" x="45" y="208" fill="#475569" font-size="10" font-weight="bold">DÄCK 2 — Minne &amp; logik</text>
-  <!-- SRAM -->
-  <rect x="48" y="190" width="165" height="44" rx="6" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
-  <text class="mono" x="130" y="209" text-anchor="middle" fill="#166534" font-size="10" font-weight="bold">62256 SRAM (28 pin)</text>
-  <text class="sans" x="130" y="224" text-anchor="middle" fill="#15803d" font-size="9">Steg 9</text>
-  <!-- EEPROM -->
-  <rect x="223" y="190" width="165" height="44" rx="6" fill="#f3e8ff" stroke="#a855f7" stroke-width="1.5"/>
-  <text class="mono" x="305" y="209" text-anchor="middle" fill="#6b21a8" font-size="10" font-weight="bold">AT28C256 EEPROM (28 pin)</text>
-  <text class="sans" x="305" y="224" text-anchor="middle" fill="#7e22ce" font-size="9">Steg 10</text>
-  <!-- 74HC00 -->
-  <rect x="398" y="190" width="155" height="44" rx="6" fill="#fef9c3" stroke="#eab308" stroke-width="1.5"/>
-  <text class="mono" x="475" y="209" text-anchor="middle" fill="#854d0e" font-size="10" font-weight="bold">74HC00 NAND (14 pin)</text>
-  <text class="sans" x="475" y="224" text-anchor="middle" fill="#a16207" font-size="9">Steg 7 + 10 + 11</text>
+          <!-- Undre strömskena (+5V & GND) med mittavbrott -->
+          <line x1="110" y1="158" x2="362" y2="158" stroke="#ef4444" stroke-width="2.2"/>
+          <line x1="386" y1="158" x2="638" y2="158" stroke="#ef4444" stroke-width="2.2"/>
+          <line x1="110" y1="168" x2="362" y2="168" stroke="#2563eb" stroke-width="2.2"/>
+          <line x1="386" y1="168" x2="638" y2="168" stroke="#2563eb" stroke-width="2.2"/>
+          <!-- Byglar över undre mittavbrottet -->
+          <path d="M 363 158 C 366 152, 382 152, 385 158" fill="none" stroke="#dc2626" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M 363 168 C 366 175, 382 175, 385 168" fill="none" stroke="#1d4ed8" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="363" cy="158" r="2.2" fill="#dc2626"/><circle cx="385" cy="158" r="2.2" fill="#dc2626"/>
+          <circle cx="363" cy="168" r="2.2" fill="#1d4ed8"/><circle cx="385" cy="168" r="2.2" fill="#1d4ed8"/>
 
-  <!-- ================= DÄCK 3: I/O & SKÄRM ================= -->
-  <rect x="30" y="272" width="540" height="102" rx="6" fill="#f3f4f6" stroke="#9ca3af" stroke-width="1.5"/>
-  <line class="rail-red" x1="45" y1="286" x2="555" y2="286"/>
-  <line class="rail-blue" x1="45" y1="296" x2="555" y2="296"/>
-  <line class="rail-blue" x1="45" y1="352" x2="555" y2="352"/>
-  <line class="rail-red" x1="45" y1="362" x2="555" y2="362"/>
-  <rect x="292" y="282" width="16" height="18" fill="#f3f4f6"/>
-  <rect x="292" y="348" width="16" height="18" fill="#f3f4f6"/>
-  <path class="jumper-red" d="M 290 286 Q 300 274 310 286"/>
-  <path class="jumper-black" d="M 290 362 Q 300 374 310 362"/>
-  <text class="mono" x="45" y="330" fill="#475569" font-size="10" font-weight="bold">DÄCK 3 — I/O &amp; skärm</text>
-  <!-- VIA -->
-  <rect x="48" y="312" width="210" height="44" rx="6" fill="#fef9c3" stroke="#eab308" stroke-width="1.5"/>
-  <text class="mono" x="153" y="331" text-anchor="middle" fill="#854d0e" font-size="10" font-weight="bold">W65C22 VIA (40 pin)</text>
-  <text class="sans" x="153" y="346" text-anchor="middle" fill="#a16207" font-size="9">Steg 7</text>
-  <!-- LCD + knappar -->
-  <rect x="273" y="312" width="250" height="44" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
-  <text class="mono" x="398" y="331" text-anchor="middle" fill="#1e40af" font-size="10" font-weight="bold">LCD 16×2 + pot + knappar</text>
-  <text class="sans" x="398" y="346" text-anchor="middle" fill="#1d4ed8" font-size="9">Steg 4, 5, 7, 13</text>
+          <!-- + / - markeringar -->
+          <text x="101" y="57" fill="#dc2626" font-family="monospace" font-size="9.5" font-weight="700">+</text>
+          <text x="101" y="67" fill="#1d4ed8" font-family="monospace" font-size="10" font-weight="700">−</text>
+          <text x="101" y="161" fill="#dc2626" font-family="monospace" font-size="9.5" font-weight="700">+</text>
+          <text x="101" y="171" fill="#1d4ed8" font-family="monospace" font-size="10" font-weight="700">−</text>
 
-  <!-- ================= STRÖMBYGLAR MELLAN DÄCKEN ================= -->
-  <path class="jumper-red" d="M 18 42 L 18 164"/>
-  <path class="jumper-black" d="M 18 118 L 18 240"/>
-  <path class="jumper-red" d="M 18 164 L 18 286"/>
-  <path class="jumper-black" d="M 18 240 L 18 362"/>
-  <text class="sans" x="12" y="205" text-anchor="middle" fill="#b91c1c" font-size="8" font-weight="bold" transform="rotate(-90 12 205)">+5V / GND mellan däcken</text>
+          <!-- Dedikerad DÄCK-rubrik i fri zon (dy=43) OVANFÖR alla kretsar! -->
+          <text x="110" y="85" fill="#334155" font-family="monospace" font-size="11.5" font-weight="700">DÄCK 1 — Puls &amp; hjärna (överst)</text>
+        
 
-  <!-- ================= ARDUINO TILL HÖGER ================= -->
-  <rect x="620" y="72" width="175" height="255" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="2" stroke-dasharray="7 4"/>
-  <text class="mono" x="707" y="120" text-anchor="middle" fill="#1e40af" font-size="14" font-weight="bold">Arduino Mega</text>
-  <text class="mono" x="707" y="138" text-anchor="middle" fill="#1e40af" font-size="14" font-weight="bold">2560</text>
-  <text class="sans" x="707" y="166" text-anchor="middle" fill="#2563eb" font-size="10" font-weight="bold">Startmotorn</text>
-  <text class="sans" x="707" y="184" text-anchor="middle" fill="#475569" font-size="9">Klocka, reset och serielogg</text>
-  <text class="sans" x="707" y="200" text-anchor="middle" fill="#475569" font-size="9">i Steg 1–11</text>
-  <line x1="620" y1="235" x2="580" y2="235" stroke="#3b82f6" stroke-width="1.5" stroke-dasharray="4 3"/>
-  <text class="sans" x="680" y="252" text-anchor="middle" fill="#1d4ed8" font-size="9">PHI2 · R/W · RESET</text>
-  <text class="sans" x="680" y="266" text-anchor="middle" fill="#475569" font-size="9">kopplas loss i Steg 12</text>
-  <text class="sans" x="707" y="305" text-anchor="middle" fill="#64748b" font-size="9">Streckad kontur =</text>
-  <text class="sans" x="707" y="319" text-anchor="middle" fill="#64748b" font-size="9">fasas ut steg för steg</text>
+          <!-- Kopplingsdäck 2 ytterram -->
+          <rect x="92" y="198" width="564" height="138" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+          <!-- Avskiljningslinjer för strömskenor + mittskåra -->
+          <line x1="102" y1="226" x2="646" y2="226" stroke="#e2e8f0" stroke-width="1.2"/>
+          <line x1="102" y1="308" x2="646" y2="308" stroke="#e2e8f0" stroke-width="1.2"/>
+          <rect x="106" y="274" width="536" height="6" rx="3" fill="#e2e8f0"/>
 
-  <text class="sans" x="30" y="398" fill="#64748b" font-size="9">Röda och svarta byglar mellan däcken ger gemensam +5V och GND. Kom ihåg byglarna över mittavbrottet på varje däck!</text>
+          <!-- Övre strömskena (+5V & GND) med mittavbrott -->
+          <line x1="110" y1="210" x2="362" y2="210" stroke="#ef4444" stroke-width="2.2"/>
+          <line x1="386" y1="210" x2="638" y2="210" stroke="#ef4444" stroke-width="2.2"/>
+          <line x1="110" y1="220" x2="362" y2="220" stroke="#2563eb" stroke-width="2.2"/>
+          <line x1="386" y1="220" x2="638" y2="220" stroke="#2563eb" stroke-width="2.2"/>
+          <!-- Byglar över övre mittavbrottet -->
+          <path d="M 363 210 C 366 203, 382 203, 385 210" fill="none" stroke="#dc2626" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M 363 220 C 366 226, 382 226, 385 220" fill="none" stroke="#1d4ed8" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="363" cy="210" r="2.2" fill="#dc2626"/><circle cx="385" cy="210" r="2.2" fill="#dc2626"/>
+          <circle cx="363" cy="220" r="2.2" fill="#1d4ed8"/><circle cx="385" cy="220" r="2.2" fill="#1d4ed8"/>
+
+          <!-- Undre strömskena (+5V & GND) med mittavbrott -->
+          <line x1="110" y1="314" x2="362" y2="314" stroke="#ef4444" stroke-width="2.2"/>
+          <line x1="386" y1="314" x2="638" y2="314" stroke="#ef4444" stroke-width="2.2"/>
+          <line x1="110" y1="324" x2="362" y2="324" stroke="#2563eb" stroke-width="2.2"/>
+          <line x1="386" y1="324" x2="638" y2="324" stroke="#2563eb" stroke-width="2.2"/>
+          <!-- Byglar över undre mittavbrottet -->
+          <path d="M 363 314 C 366 308, 382 308, 385 314" fill="none" stroke="#dc2626" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M 363 324 C 366 331, 382 331, 385 324" fill="none" stroke="#1d4ed8" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="363" cy="314" r="2.2" fill="#dc2626"/><circle cx="385" cy="314" r="2.2" fill="#dc2626"/>
+          <circle cx="363" cy="324" r="2.2" fill="#1d4ed8"/><circle cx="385" cy="324" r="2.2" fill="#1d4ed8"/>
+
+          <!-- + / - markeringar -->
+          <text x="101" y="213" fill="#dc2626" font-family="monospace" font-size="9.5" font-weight="700">+</text>
+          <text x="101" y="223" fill="#1d4ed8" font-family="monospace" font-size="10" font-weight="700">−</text>
+          <text x="101" y="317" fill="#dc2626" font-family="monospace" font-size="9.5" font-weight="700">+</text>
+          <text x="101" y="327" fill="#1d4ed8" font-family="monospace" font-size="10" font-weight="700">−</text>
+
+          <!-- Dedikerad DÄCK-rubrik i fri zon (dy=43) OVANFÖR alla kretsar! -->
+          <text x="110" y="241" fill="#334155" font-family="monospace" font-size="11.5" font-weight="700">DÄCK 2 — Minne &amp; adressavkodning (mitten)</text>
+        
+
+          <!-- Kopplingsdäck 3 ytterram -->
+          <rect x="92" y="354" width="564" height="138" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+          <!-- Avskiljningslinjer för strömskenor + mittskåra -->
+          <line x1="102" y1="382" x2="646" y2="382" stroke="#e2e8f0" stroke-width="1.2"/>
+          <line x1="102" y1="464" x2="646" y2="464" stroke="#e2e8f0" stroke-width="1.2"/>
+          <rect x="106" y="430" width="536" height="6" rx="3" fill="#e2e8f0"/>
+
+          <!-- Övre strömskena (+5V & GND) med mittavbrott -->
+          <line x1="110" y1="366" x2="362" y2="366" stroke="#ef4444" stroke-width="2.2"/>
+          <line x1="386" y1="366" x2="638" y2="366" stroke="#ef4444" stroke-width="2.2"/>
+          <line x1="110" y1="376" x2="362" y2="376" stroke="#2563eb" stroke-width="2.2"/>
+          <line x1="386" y1="376" x2="638" y2="376" stroke="#2563eb" stroke-width="2.2"/>
+          <!-- Byglar över övre mittavbrottet -->
+          <path d="M 363 366 C 366 359, 382 359, 385 366" fill="none" stroke="#dc2626" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M 363 376 C 366 382, 382 382, 385 376" fill="none" stroke="#1d4ed8" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="363" cy="366" r="2.2" fill="#dc2626"/><circle cx="385" cy="366" r="2.2" fill="#dc2626"/>
+          <circle cx="363" cy="376" r="2.2" fill="#1d4ed8"/><circle cx="385" cy="376" r="2.2" fill="#1d4ed8"/>
+
+          <!-- Undre strömskena (+5V & GND) med mittavbrott -->
+          <line x1="110" y1="470" x2="362" y2="470" stroke="#ef4444" stroke-width="2.2"/>
+          <line x1="386" y1="470" x2="638" y2="470" stroke="#ef4444" stroke-width="2.2"/>
+          <line x1="110" y1="480" x2="362" y2="480" stroke="#2563eb" stroke-width="2.2"/>
+          <line x1="386" y1="480" x2="638" y2="480" stroke="#2563eb" stroke-width="2.2"/>
+          <!-- Byglar över undre mittavbrottet -->
+          <path d="M 363 470 C 366 464, 382 464, 385 470" fill="none" stroke="#dc2626" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M 363 480 C 366 487, 382 487, 385 480" fill="none" stroke="#1d4ed8" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="363" cy="470" r="2.2" fill="#dc2626"/><circle cx="385" cy="470" r="2.2" fill="#dc2626"/>
+          <circle cx="363" cy="480" r="2.2" fill="#1d4ed8"/><circle cx="385" cy="480" r="2.2" fill="#1d4ed8"/>
+
+          <!-- + / - markeringar -->
+          <text x="101" y="369" fill="#dc2626" font-family="monospace" font-size="9.5" font-weight="700">+</text>
+          <text x="101" y="379" fill="#1d4ed8" font-family="monospace" font-size="10" font-weight="700">−</text>
+          <text x="101" y="473" fill="#dc2626" font-family="monospace" font-size="9.5" font-weight="700">+</text>
+          <text x="101" y="483" fill="#1d4ed8" font-family="monospace" font-size="10" font-weight="700">−</text>
+
+          <!-- Dedikerad DÄCK-rubrik i fri zon (dy=43) OVANFÖR alla kretsar! -->
+          <text x="110" y="397" fill="#334155" font-family="monospace" font-size="11.5" font-weight="700">DÄCK 3 — I/O, skärm &amp; knappar (nederst)</text>
+        
+
+        <!-- Vertikal +5V matningsstam mellan alla 3 däck -->
+        <line x1="44" y1="54" x2="44" y2="470" stroke="#dc2626" stroke-width="2.6" stroke-linecap="round"/>
+        <!-- Vertikal GND matningsstam mellan alla 3 däck -->
+        <line x1="62" y1="64" x2="62" y2="480" stroke="#1d4ed8" stroke-width="2.6" stroke-linecap="round"/>
+      
+
+          <line x1="44" y1="54" x2="110" y2="54" stroke="#dc2626" stroke-width="2"/>
+          <line x1="44" y1="158" x2="110" y2="158" stroke="#dc2626" stroke-width="2"/>
+          <circle cx="44" cy="54" r="3" fill="#dc2626"/>
+          <circle cx="44" cy="158" r="3" fill="#dc2626"/>
+
+          <line x1="62" y1="64" x2="110" y2="64" stroke="#1d4ed8" stroke-width="2"/>
+          <line x1="62" y1="168" x2="110" y2="168" stroke="#1d4ed8" stroke-width="2"/>
+          <circle cx="62" cy="64" r="3" fill="#1d4ed8"/>
+          <circle cx="62" cy="168" r="3" fill="#1d4ed8"/>
+        
+
+          <line x1="44" y1="210" x2="110" y2="210" stroke="#dc2626" stroke-width="2"/>
+          <line x1="44" y1="314" x2="110" y2="314" stroke="#dc2626" stroke-width="2"/>
+          <circle cx="44" cy="210" r="3" fill="#dc2626"/>
+          <circle cx="44" cy="314" r="3" fill="#dc2626"/>
+
+          <line x1="62" y1="220" x2="110" y2="220" stroke="#1d4ed8" stroke-width="2"/>
+          <line x1="62" y1="324" x2="110" y2="324" stroke="#1d4ed8" stroke-width="2"/>
+          <circle cx="62" cy="220" r="3" fill="#1d4ed8"/>
+          <circle cx="62" cy="324" r="3" fill="#1d4ed8"/>
+        
+
+          <line x1="44" y1="366" x2="110" y2="366" stroke="#dc2626" stroke-width="2"/>
+          <line x1="44" y1="470" x2="110" y2="470" stroke="#dc2626" stroke-width="2"/>
+          <circle cx="44" cy="366" r="3" fill="#dc2626"/>
+          <circle cx="44" cy="470" r="3" fill="#dc2626"/>
+
+          <line x1="62" y1="376" x2="110" y2="376" stroke="#1d4ed8" stroke-width="2"/>
+          <line x1="62" y1="480" x2="110" y2="480" stroke="#1d4ed8" stroke-width="2"/>
+          <circle cx="62" cy="376" r="3" fill="#1d4ed8"/>
+          <circle cx="62" cy="480" r="3" fill="#1d4ed8"/>
+        
+<text x="24" y="268" text-anchor="middle" fill="#b91c1c" font-family="sans-serif" font-size="11" font-weight="700" transform="rotate(-90 24 268)">+5V (röd) &amp; GND (blå) mellan däcken</text>
+
+          <rect x="110" y="93" width="212" height="54" rx="7" fill="#f8fafc" stroke="#64748b" stroke-width="2" stroke-dasharray="6,4"/>
+          
+          <text x="216" y="116" text-anchor="middle" fill="#475569" font-family="monospace" font-size="12.5" font-weight="700">16 MHz + 74HC393 + RC</text>
+          <text x="216" y="134" text-anchor="middle" fill="#475569" font-family="sans-serif" font-size="10.8">Reservera för Steg 12</text>
+        
+
+          <rect x="340" y="93" width="288" height="54" rx="7" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+          <path d="M 340 114 A 6 6 0 0 1 340 126" fill="none" stroke="#2563eb" stroke-width="1.8"/>
+          <text x="484" y="116" text-anchor="middle" fill="#1e3a8a" font-family="monospace" font-size="12.5" font-weight="700">W65C02S CPU (40 pin)</text>
+          <text x="484" y="134" text-anchor="middle" fill="#1e3a8a" font-family="sans-serif" font-size="10.8">Placeras här redan i Steg 1!</text>
+        
+
+          <rect x="110" y="249" width="174" height="54" rx="7" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+          <path d="M 110 270 A 6 6 0 0 1 110 282" fill="none" stroke="#16a34a" stroke-width="1.8"/>
+          <text x="197" y="272" text-anchor="middle" fill="#14532d" font-family="monospace" font-size="12.5" font-weight="700">62256 SRAM (28p)</text>
+          <text x="197" y="290" text-anchor="middle" fill="#14532d" font-family="sans-serif" font-size="10.8">Steg 9 + 11 (32 KB)</text>
+        
+
+          <rect x="296" y="249" width="178" height="54" rx="7" fill="#f3e8ff" stroke="#9333ea" stroke-width="2"/>
+          <path d="M 296 270 A 6 6 0 0 1 296 282" fill="none" stroke="#9333ea" stroke-width="1.8"/>
+          <text x="385" y="272" text-anchor="middle" fill="#581c87" font-family="monospace" font-size="12.5" font-weight="700">AT28C256 ROM (28p)</text>
+          <text x="385" y="290" text-anchor="middle" fill="#581c87" font-family="sans-serif" font-size="10.8">Steg 10 + 11 (EEPROM)</text>
+        
+
+          <rect x="486" y="249" width="148" height="54" rx="7" fill="#fef9c3" stroke="#ca8a04" stroke-width="2"/>
+          <path d="M 486 270 A 6 6 0 0 1 486 282" fill="none" stroke="#ca8a04" stroke-width="1.8"/>
+          <text x="560" y="272" text-anchor="middle" fill="#713f12" font-family="monospace" font-size="12.5" font-weight="700">74HC00 (14p)</text>
+          <text x="560" y="290" text-anchor="middle" fill="#713f12" font-family="sans-serif" font-size="10.8">Steg 7–11 (NAND)</text>
+        
+
+          <rect x="110" y="405" width="232" height="54" rx="7" fill="#fef9c3" stroke="#d97706" stroke-width="2"/>
+          <path d="M 110 426 A 6 6 0 0 1 110 438" fill="none" stroke="#d97706" stroke-width="1.8"/>
+          <text x="226" y="428" text-anchor="middle" fill="#78350f" font-family="monospace" font-size="12.5" font-weight="700">W65C22S VIA (40 pin)</text>
+          <text x="226" y="446" text-anchor="middle" fill="#78350f" font-family="sans-serif" font-size="10.8">Steg 7 (I/O-portar &amp; /IRQ)</text>
+        
+
+          <rect x="356" y="405" width="278" height="54" rx="7" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+          <path d="M 356 426 A 6 6 0 0 1 356 438" fill="none" stroke="#0284c7" stroke-width="1.8"/>
+          <text x="495" y="428" text-anchor="middle" fill="#0c4a6e" font-family="monospace" font-size="12.5" font-weight="700">LCD 16×2 + Pot + Knappar</text>
+          <text x="495" y="446" text-anchor="middle" fill="#0c4a6e" font-family="sans-serif" font-size="10.8">Steg 4, 5, 7 och 13</text>
+        
+
+        <rect x="708" y="86" width="208" height="356" rx="12" fill="#eff6ff" stroke="#3b82f6" stroke-width="2.4" stroke-dasharray="8,5"/>
+        <text x="812" y="130" text-anchor="middle" fill="#1e3a8a" font-family="monospace" font-size="16" font-weight="700">Arduino Mega</text>
+        <text x="812" y="152" text-anchor="middle" fill="#1e3a8a" font-family="monospace" font-size="16" font-weight="700">2560</text>
+        <text x="812" y="184" text-anchor="middle" fill="#2563eb" font-family="sans-serif" font-size="13" font-weight="700">Startmotorn</text>
+        <text x="812" y="208" text-anchor="middle" fill="#475569" font-family="sans-serif" font-size="11.2">Klocka, reset, minne &amp; logg</text>
+        <text x="812" y="226" text-anchor="middle" fill="#475569" font-family="sans-serif" font-size="11.2">under Steg 1–11</text>
+
+        <rect x="726" y="254" width="172" height="82" rx="7" fill="#ffffff" stroke="#93c5fd" stroke-width="1.4"/>
+        <text x="812" y="276" text-anchor="middle" fill="#b45309" font-family="monospace" font-size="10.5" font-weight="700">A0–A15 (PORTF / PORTK)</text>
+        <text x="812" y="297" text-anchor="middle" fill="#1d4ed8" font-family="monospace" font-size="10.5" font-weight="700">D0–D7  (PORTA via 100Ω)</text>
+        <text x="812" y="318" text-anchor="middle" fill="#15803d" font-family="monospace" font-size="10.5" font-weight="700">PHI2 · R/W · /RESET</text>
+
+        <text x="812" y="378" text-anchor="middle" fill="#64748b" font-family="sans-serif" font-size="10.8">Streckad kontur = fasas ut</text>
+        <text x="812" y="396" text-anchor="middle" fill="#64748b" font-family="sans-serif" font-size="10.8">och kopplas loss helt</text>
+        <text x="812" y="414" text-anchor="middle" fill="#1e40af" font-family="sans-serif" font-size="11" font-weight="700">i Steg 12 (1 MHz kristall)!</text>
+
+        <!-- Streckade anslutningspilar mellan däcken och Arduinon -->
+        <line x1="656" y1="120" x2="708" y2="120" stroke="#3b82f6" stroke-width="2" stroke-dasharray="5,4"/>
+        <line x1="656" y1="276" x2="708" y2="276" stroke="#3b82f6" stroke-width="2" stroke-dasharray="5,4"/>
+        <line x1="656" y1="432" x2="708" y2="432" stroke="#3b82f6" stroke-width="2" stroke-dasharray="5,4"/>
+      
+<text x="92" y="534" fill="#475569" font-family="sans-serif" font-size="12">Tips: Snäpp ihop tre 830-håls kopplingsdäck redan i Steg 1, bygla alla mittavbrott och mät 5,0 V i alla fyra hörnen!</text>
 </svg>
