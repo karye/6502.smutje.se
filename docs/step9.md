@@ -37,7 +37,7 @@ Alla fyra grindar används nu: U4A+U4B för VIA (steg 7), U4C+U4D för SRAM (ste
 ## Kopplingsschema
 
 SRAM-chippet delar adress- och databuss med CPU, VIA och Arduinon. Tre kontrollsignaler avgör vem som pratar.
-![Steg 9 — SRAM 62256](schematics/steg-9.png)
+![Steg 9 — SRAM 62256](schematics/steg-9.svg)
 
 ## Kopplingar
 

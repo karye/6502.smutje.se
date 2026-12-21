@@ -26,7 +26,7 @@ Det här steget kräver inga nya elektroniska komponenter bara kopplingstrådar.
 
 Schemat visar den nya kopplingen: 16 adresslinjer som löper från CPU:ns `A0–A15` till Arduinons analoga portar `A0–A15`, plus reset-signalen från `D4` till `/RESET`. Allt annat är oförändrat från steg 1.
 
-![Steg 2 — adressbuss och reset](schematics/steg-2.png)
+![Steg 2 — adressbuss och reset](schematics/steg-2.svg)
 
 ## Kopplingar
 

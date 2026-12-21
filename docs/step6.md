@@ -71,7 +71,7 @@ Samma fysiska koppling som steg 5 — ingenting har flyttats.
 
 Samma hårdvara som steg 5. LCD:n kopplas direkt till Arduino — `RS`→`D5`, E→`D6`, `DB4–DB7`→`D10`,`D9`,`D8`,`D7` (omvänd ordning).
 
-![Steg 6 — LCD kopplad till Arduino](schematics/steg-6.png)
+![Steg 6 — LCD kopplad till Arduino](schematics/steg-6.svg)
 
 ## Minneskarta
 

@@ -72,7 +72,7 @@ Kvarterskartan visar hur jag reserverar plats från start:
 
 Så här ser det kompletta kopplingsschemat ut när allt ligger på kopplingsdäcket: CPU:n till vänster, Arduino till höger, lysdiod och pull-up-motstånd på sina platser. 
 
-![Steg 1 — Ström och klocka](schematics/steg-1.png)
+![Steg 1 — Ström och klocka](schematics/steg-1.svg)
 
 ## Kopplingar
 

@@ -55,7 +55,7 @@ LCD:ns *fallande flank* är den sista pusselbiten: displayen läser databussen i
 
 Schemat visar hur fyra kretsar nu delar på adress- och databussen: CPU, Arduino, VIA och **74HC00**. VIAn får sin klocka, `R/W` och reset från CPU:n, medan **74HC00**:ns utsignal till `/CS2` avgör när VIAn får prata. LCD:n har flyttat från Arduino till VIA:ns portar.
 
-![Steg 7 — VIA + LCD](schematics/steg-7.png)
+![Steg 7 — VIA + LCD](schematics/steg-7.svg)
 
 ## W65C22 VIA — pinout
 

@@ -27,7 +27,7 @@ Två tryckknappar och en kopplingstråd för `SYNC` — det är allt.
 
 Schemat visar de två tryckknapparna: en mellan Arduino `D11` och `GND` för klocksteg, en mellan `D12` och `GND` för instruktionssteg. Dessutom löper `SYNC`-signalen från CPU pin 7 till Arduino `D13`. Allt annat är oförändrat från steg 3.
 
-![Steg 4 — manuell stegning](schematics/steg-4.png)
+![Steg 4 — manuell stegning](schematics/steg-4.svg)
 
 ## Kopplingar
 

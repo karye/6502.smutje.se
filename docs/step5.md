@@ -26,7 +26,7 @@ En 16×2 LCD-display, en 10 kΩ-potentiometer för kontrast och ett 220Ω-motst�
 
 Schemat visar LCD-displayen ansluten i 4-bitarsläge: `RS` till `D5`, E till `D6`, och datapinnarna `DB4–DB7` till `D10`, `D9`, `D8`, `D7` i omvänd ordning. 
 
-![Steg 5 — LCD-display](schematics/steg-5.png)
+![Steg 5 — LCD-display](schematics/steg-5.svg)
 
 ## LCD 16×2 — pinout
 

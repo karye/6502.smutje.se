@@ -35,13 +35,13 @@ En **AT28C256** EEPROM på 32 KB blir datorns ROM, en extra Arduino Mega agerar 
 
 Den andra Arduino Mega kopplas 1:1 till AT28C256. Här finns inga andra kretsar — bara Arduino, EEPROM, och 100Ω skyddsmotstånd på databussen. När bränningen är klar kopplas allt isär.
 
-![Steg 10 — EEPROM-programmerare](schematics/steg-10-1.png)
+![Steg 10 — EEPROM-programmerare](schematics/steg-10-1.svg)
 
 ## Kopplingsschema — datorn med EEPROM
 
 EEPROM:et sitter nu på datorns adress- och databuss tillsammans med SRAM, VIA och Arduino. Den befintliga 74HC00:n från Steg 7/9 har redan `NOT A15` på pin 3 — dra en tråd därifrån till EEPROM:ets `/CE` (pin 20) så aktiveras EEPROM:et vid `$8000–$FFFF`. Det går förstås också bra med en separat inverterare om man föredrar det, som ritat i översiktsschemat.
 
-![Steg 10 — datorn med EEPROM](schematics/steg-10-2.png)
+![Steg 10 — datorn med EEPROM](schematics/steg-10-2.svg)
 
 ## Kopplingar
 

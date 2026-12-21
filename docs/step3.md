@@ -29,7 +29,7 @@ Databussen är den första känsliga kretskopplingen i projektet: åtta 100Ω-mo
 
 Nu är datorn komplett i grunden: adressbuss från steg 2, databuss `D0–D7` via 100Ω-skydd till Arduino `D22–D29`, och `R/W`-signalen från CPU pin 34 till Arduino `D3`. 
 
-![Steg 3 — databuss och minne](schematics/steg-3.png)
+![Steg 3 — databuss och minne](schematics/steg-3.svg)
 
 ## Kopplingar
 
