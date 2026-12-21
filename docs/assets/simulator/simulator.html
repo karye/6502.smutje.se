@@ -68,7 +68,89 @@
     svg .xray-strip.strip-active {
       opacity: 0.92 !important;
     }
+
+    /* Ljust färgtema */
+    html[data-theme="light"] {
+      color-scheme: light;
+    }
+    html[data-theme="dark"] {
+      color-scheme: dark;
+    }
+    html[data-theme="light"] body {
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+    html[data-theme="light"] header {
+      background-color: rgba(255, 255, 255, 0.95) !important;
+      border-color: #cbd5e1 !important;
+    }
+    html[data-theme="light"] header h1 {
+      color: #0f172a !important;
+    }
+    html[data-theme="light"] [class*="bg-slate-950"],
+    html[data-theme="light"] [class*="bg-slate-900"] {
+      background-color: #ffffff !important;
+    }
+    html[data-theme="light"] [class*="bg-slate-800"] {
+      background-color: #e2e8f0 !important;
+    }
+    html[data-theme="light"] [class*="bg-slate-700"] {
+      background-color: #cbd5e1 !important;
+    }
+    html[data-theme="light"] [class*="bg-slate-600"] {
+      background-color: #94a3b8 !important;
+    }
+    html[data-theme="light"] [class*="border-slate-800"],
+    html[data-theme="light"] [class*="border-slate-700"] {
+      border-color: #cbd5e1 !important;
+    }
+    html[data-theme="light"] [class*="text-slate-100"],
+    html[data-theme="light"] [class*="text-slate-200"],
+    html[data-theme="light"] [class*="text-slate-300"] {
+      color: #1e293b !important;
+    }
+    html[data-theme="light"] [class*="text-slate-400"],
+    html[data-theme="light"] [class*="text-slate-500"] {
+      color: #475569 !important;
+    }
+    html[data-theme="light"] [class*="text-emerald-"] {
+      color: #047857 !important;
+    }
+    html[data-theme="light"] [class*="text-amber-"] {
+      color: #b45309 !important;
+    }
+    html[data-theme="light"] [class*="text-sky-"] {
+      color: #0369a1 !important;
+    }
+    html[data-theme="light"] [class*="text-purple-"] {
+      color: #7e22ce !important;
+    }
+    html[data-theme="light"] [class*="text-red-"] {
+      color: #b91c1c !important;
+    }
+    html[data-theme="light"] [class*="text-rose-"] {
+      color: #be123c !important;
+    }
+    html[data-theme="light"] #terminal-screen,
+    html[data-theme="light"] #code-panel {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+    }
+    html[data-theme="light"] #inspector-bar .text-white,
+    html[data-theme="light"] #term-title {
+      color: #0f172a !important;
+    }
   </style>
+  <script>
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem('bb-sim-theme'); } catch (e) {}
+      var theme = (saved === 'light' || saved === 'dark')
+        ? saved
+        : ((window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark');
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
 
@@ -92,6 +174,9 @@
 
         <!-- Exportknappar -->
         <div class="flex items-center gap-2">
+          <button id="btn-theme-toggle" onclick="toggleTheme()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition" title="Växla mellan mörkt och ljust tema">
+            ☀️ Ljust tema
+          </button>
           <button onclick="stepDelta(-1)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition">
             &larr; Föregående
           </button>
@@ -548,6 +633,70 @@
     // =========================================================================
     const FIB_SEQ = [0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233];
     const SPINNER_CHARS = ['|', '/', '-', '*'];
+
+    const THEME_STORAGE_KEY = 'bb-sim-theme';
+
+    function getStoredTheme() {
+      try {
+        const saved = localStorage.getItem(THEME_STORAGE_KEY);
+        if (saved === 'light' || saved === 'dark') return saved;
+      } catch (e) {}
+      return (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
+    }
+
+    function updateThemeButton() {
+      const btn = document.getElementById('btn-theme-toggle');
+      if (!btn) return;
+      const isLight = document.documentElement.dataset.theme === 'light';
+      btn.textContent = isLight ? '🌙 Mörkt tema' : '☀️ Ljust tema';
+    }
+
+    function applyTheme(theme, persist = true, rerender = true) {
+      const normalized = theme === 'light' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = normalized;
+      if (persist) {
+        try { localStorage.setItem(THEME_STORAGE_KEY, normalized); } catch (e) {}
+      }
+      updateThemeButton();
+      if (rerender) renderBoard();
+    }
+
+    function toggleTheme() {
+      applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
+    }
+
+    function svgThemePalette() {
+      const light = document.documentElement.dataset.theme === 'light';
+      return light ? {
+        bg: '#f8fafc',
+        title: '#0f172a',
+        desc: '#475569',
+        standCardBg: '#ffffff',
+        standInnerBg: '#f1f5f9',
+        standInnerStroke: '#94a3b8',
+        standTitle: '#065f46',
+        standText: '#0f172a',
+        standMuted: '#475569',
+        standGreen: '#166534',
+        standAmber: '#92400e',
+        standPurple: '#6b21a8',
+        standRose: '#9f1239'
+      } : {
+        bg: '#0f172a',
+        title: '#f8fafc',
+        desc: '#94a3b8',
+        standCardBg: '#0f172a',
+        standInnerBg: '#1e293b',
+        standInnerStroke: '#334155',
+        standTitle: '#34d399',
+        standText: '#f8fafc',
+        standMuted: '#94a3b8',
+        standGreen: '#86efac',
+        standAmber: '#fcd34d',
+        standPurple: '#d8b4fe',
+        standRose: '#fda4af'
+      };
+    }
 
     let uiState = {
       stepKey: '1',
@@ -1717,6 +1866,7 @@
 
     function svgDefsAndHeader(stepKey, H) {
       const cfg = STEP_CONFIG[stepKey];
+      const pal = svgThemePalette();
       return `
         <defs>
           <linearGradient id="bbBodyGrad" x1="0" y1="0" x2="0" y2="1">
@@ -1744,9 +1894,9 @@
           .xray-strip.strip-active { opacity: 0.92 !important; }
           .only-new-step .net-item[data-new="false"] { opacity: 0.20; }
         </style>
-        <rect width="${GEOM.W}" height="${H}" rx="14" fill="#0f172a"/>
-        <text x="48" y="29" fill="#f8fafc" font-family="Inter, sans-serif" font-size="15" font-weight="700">${esc(cfg.title)}</text>
-        <text x="48" y="46" fill="#94a3b8" font-family="Inter, sans-serif" font-size="10.8">${esc(cfg.desc)}</text>
+        <rect width="${GEOM.W}" height="${H}" rx="14" fill="${pal.bg}"/>
+        <text x="48" y="29" fill="${pal.title}" font-family="Inter, sans-serif" font-size="15" font-weight="700">${esc(cfg.title)}</text>
+        <text x="48" y="46" fill="${pal.desc}" font-family="Inter, sans-serif" font-size="10.8">${esc(cfg.desc)}</text>
       `;
     }
 
@@ -1788,25 +1938,26 @@
       if (!standalone) {
         s.push(drawRealisticArduinoMega(socks, GEOM.ardY));
       } else {
+        const pal = svgThemePalette();
         s.push(`
           <g transform="translate(${GEOM.ardX}, ${GEOM.ardY})">
-            <rect width="${GEOM.ardW}" height="340" rx="14" fill="#0f172a" stroke="#10b981" stroke-width="2" stroke-dasharray="7,5"/>
-            <text x="${GEOM.ardW / 2}" y="42" text-anchor="middle" fill="#34d399" font-family="Inter, sans-serif" font-size="13.5" font-weight="700">100 % FRISTÅENDE DATOR!</text>
-            <text x="${GEOM.ardW / 2}" y="64" text-anchor="middle" fill="#94a3b8" font-family="Inter, sans-serif" font-size="10.5">Arduino Mega 2560 är bortkopplad.</text>
-            <rect x="18" y="84" width="${GEOM.ardW - 36}" height="232" rx="9" fill="#1e293b" stroke="#334155" stroke-width="1.2"/>
-            <text x="30" y="108" fill="#f8fafc" font-family="monospace" font-size="10" font-weight="700">AKTIV HÅRDVARA (1,000 MHz):</text>
-            <text x="30" y="132" fill="#86efac" font-family="monospace" font-size="9.2">• Klocka: 16 MHz ÷ 16 (74HC393)</text>
-            <text x="30" y="152" fill="#86efac" font-family="monospace" font-size="9.2">• Reset:  10 kΩ + 10 µF + Knapp</text>
-            <text x="30" y="172" fill="#fcd34d" font-family="monospace" font-size="9.2">• CPU:    W65C02S (0,600" DIP-40)</text>
-            <text x="30" y="192" fill="#6ee7b7" font-family="monospace" font-size="9.2">• RAM:    62256 32 KB ($0000)</text>
-            <text x="30" y="212" fill="#fde047" font-family="monospace" font-size="9.2">• I/O:    W65C22 VIA  ($8000)</text>
-            <text x="30" y="232" fill="#d8b4fe" font-family="monospace" font-size="9.2">• ROM:    AT28C256    ($C000)</text>
+            <rect width="${GEOM.ardW}" height="340" rx="14" fill="${pal.standCardBg}" stroke="#10b981" stroke-width="2" stroke-dasharray="7,5"/>
+            <text x="${GEOM.ardW / 2}" y="42" text-anchor="middle" fill="${pal.standTitle}" font-family="Inter, sans-serif" font-size="13.5" font-weight="700">100 % FRISTÅENDE DATOR!</text>
+            <text x="${GEOM.ardW / 2}" y="64" text-anchor="middle" fill="${pal.standMuted}" font-family="Inter, sans-serif" font-size="10.5">Arduino Mega 2560 är bortkopplad.</text>
+            <rect x="18" y="84" width="${GEOM.ardW - 36}" height="232" rx="9" fill="${pal.standInnerBg}" stroke="${pal.standInnerStroke}" stroke-width="1.2"/>
+            <text x="30" y="108" fill="${pal.standText}" font-family="monospace" font-size="10" font-weight="700">AKTIV HÅRDVARA (1,000 MHz):</text>
+            <text x="30" y="132" fill="${pal.standGreen}" font-family="monospace" font-size="9.2">• Klocka: 16 MHz ÷ 16 (74HC393)</text>
+            <text x="30" y="152" fill="${pal.standGreen}" font-family="monospace" font-size="9.2">• Reset:  10 kΩ + 10 µF + Knapp</text>
+            <text x="30" y="172" fill="${pal.standAmber}" font-family="monospace" font-size="9.2">• CPU:    W65C02S (0,600" DIP-40)</text>
+            <text x="30" y="192" fill="${pal.standGreen}" font-family="monospace" font-size="9.2">• RAM:    62256 32 KB ($0000)</text>
+            <text x="30" y="212" fill="${pal.standAmber}" font-family="monospace" font-size="9.2">• I/O:    W65C22 VIA  ($8000)</text>
+            <text x="30" y="232" fill="${pal.standPurple}" font-family="monospace" font-size="9.2">• ROM:    AT28C256    ($C000)</text>
             ${hasIrq
-              ? `<text x="30" y="262" fill="#fda4af" font-family="monospace" font-size="9.2" font-weight="700">• /IRQ:   VIA(21) → CPU(4) AKTIV!</text>
-                 <text x="30" y="282" fill="#cbd5e1" font-family="sans-serif" font-size="9">Klicka direkt på BTN1 eller BTN2</text>
-                 <text x="30" y="297" fill="#cbd5e1" font-family="sans-serif" font-size="9">på Däck 3 för att testa avbrott!</text>`
-              : `<text x="30" y="266" fill="#94a3b8" font-family="sans-serif" font-size="9.2">Matas med stabil 5,0 V DC direkt</text>
-                 <text x="30" y="282" fill="#94a3b8" font-family="sans-serif" font-size="9.2">på kopplingsdäckets strömskenor.</text>`}
+              ? `<text x="30" y="262" fill="${pal.standRose}" font-family="monospace" font-size="9.2" font-weight="700">• /IRQ:   VIA(21) → CPU(4) AKTIV!</text>
+                 <text x="30" y="282" fill="${pal.standMuted}" font-family="sans-serif" font-size="9">Klicka direkt på BTN1 eller BTN2</text>
+                 <text x="30" y="297" fill="${pal.standMuted}" font-family="sans-serif" font-size="9">på Däck 3 för att testa avbrott!</text>`
+              : `<text x="30" y="266" fill="${pal.standMuted}" font-family="sans-serif" font-size="9.2">Matas med stabil 5,0 V DC direkt</text>
+                 <text x="30" y="282" fill="${pal.standMuted}" font-family="sans-serif" font-size="9.2">på kopplingsdäckets strömskenor.</text>`}
           </g>
         `);
       }
@@ -2439,8 +2590,20 @@
     const queryStep = new URLSearchParams(window.location.search).get('steg');
     const initialStep = STEP_CONFIG[queryStep] ? queryStep : '1';
     initStepButtons();
+    applyTheme(getStoredTheme(), false, false);
     applyWorkspaceLayout();
     selectStep(initialStep);
+
+    if (window.matchMedia) {
+      const themeQuery = window.matchMedia('(prefers-color-scheme: light)');
+      const onSystemThemeChange = (e) => {
+        let saved = null;
+        try { saved = localStorage.getItem(THEME_STORAGE_KEY); } catch (err) {}
+        if (!saved) applyTheme(e.matches ? 'light' : 'dark', false);
+      };
+      if (themeQuery.addEventListener) themeQuery.addEventListener('change', onSystemThemeChange);
+      else if (themeQuery.addListener) themeQuery.addListener(onSystemThemeChange);
+    }
   </script>
 </body>
 </html>
