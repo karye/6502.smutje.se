@@ -116,10 +116,10 @@
           <!-- Kabelstil -->
           <div class="flex items-center gap-1 bg-slate-800/80 px-2 py-1 rounded-lg border border-slate-700">
             <span class="text-slate-400 mr-1">Kabelstil:</span>
-            <button id="style-curved" onclick="setWireStyle('curved')" class="px-2 py-0.5 rounded font-semibold bg-emerald-600 text-white transition">
+            <button id="style-curved" onclick="setWireStyle('curved')" class="px-2 py-0.5 rounded font-medium text-slate-300 hover:text-white transition">
               3D Dupont
             </button>
-            <button id="style-flat" onclick="setWireStyle('flat')" class="px-2 py-0.5 rounded font-medium text-slate-300 hover:text-white transition">
+            <button id="style-flat" onclick="setWireStyle('flat')" class="px-2 py-0.5 rounded font-semibold bg-emerald-600 text-white transition">
               Bockad 22 AWG
             </button>
           </div>
@@ -526,8 +526,8 @@
     const SPINNER_CHARS = ['|', '/', '-', '*'];
 
     let uiState = {
-      stepKey: '6',
-      wireStyle: 'curved',
+      stepKey: '1',
+      wireStyle: 'flat',
       onlyNew: false,
       xray: false
     };
@@ -2302,7 +2302,7 @@
     }
 
     const queryStep = new URLSearchParams(window.location.search).get('steg');
-    const initialStep = STEP_CONFIG[queryStep] ? queryStep : '7';
+    const initialStep = STEP_CONFIG[queryStep] ? queryStep : '1';
     initStepButtons();
     applyWorkspaceLayout();
     selectStep(initialStep);
