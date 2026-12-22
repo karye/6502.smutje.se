@@ -1347,10 +1347,9 @@
 
       termPanel.classList.remove('hidden');
       if (termState.layout === 'split') {
-        // Läsläget får bredare spalt: 7/5 vid xl och 6/6 vid 2xl.
-        const wideText = termState.tab === 'text';
-        boardCol.className = (wideText ? 'xl:col-span-7 2xl:col-span-6 ' : 'xl:col-span-8 ') + boardBase;
-        termPanel.className = (wideText ? 'xl:col-span-5 2xl:col-span-6 ' : 'xl:col-span-4 ') + panelBase;
+        // Samma kolumnbredd oavsett flik (Seriemonitor, Kod, Stegbeskrivning).
+        boardCol.className = 'xl:col-span-8 ' + boardBase;
+        termPanel.className = 'xl:col-span-4 ' + panelBase;
       } else {
         boardCol.className = 'xl:col-span-12 ' + boardBase;
         termPanel.className = 'xl:col-span-12 ' + panelBase;
