@@ -255,6 +255,26 @@
         max-height: 1000px;
       }
     }
+
+    /* Dölj sidhuvud (maximera innehållet) */
+    body.header-hidden #top-header { display: none; }
+
+    /* Kopplingsdäckets vy med zoom och panorering */
+    #board-viewport {
+      overflow: auto;
+      border-radius: 0.75rem;
+    }
+    #board-viewport.zoomed { max-height: 78vh; }
+    @media (min-width: 1280px) {
+      #workspace-grid[data-layout="split"] #board-viewport.zoomed {
+        max-height: calc(100vh - 19rem);
+        min-height: 600px;
+      }
+    }
+    #board-viewport.zoomable { cursor: grab; }
+    #board-viewport.dragging { cursor: grabbing; user-select: none; }
+    #board-mount { margin-left: auto; margin-right: auto; }
+    #board-zoom-level { min-width: 3.6rem; text-align: center; }
   </style>
   <script>
     (function () {
@@ -270,7 +290,7 @@
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
 
   <!-- Toppmeny -->
-  <header class="border-b border-slate-800 bg-slate-900/95 backdrop-blur sticky top-0 z-30">
+  <header id="top-header" class="border-b border-slate-800 bg-slate-900/95 backdrop-blur sticky top-0 z-30">
     <div class="max-w-[1460px] 2xl:max-w-[1800px] min-[2100px]:max-w-[calc(100vw_-_4rem)] mx-auto px-4 py-3 flex flex-col gap-2.5">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
@@ -289,6 +309,9 @@
 
         <!-- Exportknappar -->
         <div class="flex items-center gap-2">
+          <button id="btn-hide-header" onclick="setHeaderHidden(true)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition" title="Dölj sidhuvudet och maximera arbetsytan (H)">
+            &#10530; Dölj sidhuvud
+          </button>
           <button id="btn-theme-toggle" onclick="toggleTheme()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition" title="Växla mellan mörkt och ljust tema">
             ☀️ Ljust tema
           </button>
@@ -380,6 +403,11 @@
     </div>
   </header>
 
+  <!-- Flytande knapp som visas när sidhuvudet är dolt -->
+  <button id="btn-show-header" onclick="setHeaderHidden(false)" class="hidden fixed top-3 right-4 z-40 px-3 py-1.5 rounded-lg bg-slate-800/95 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 shadow-xl transition" title="Visa sidhuvudet igen (H)">
+    &#10529; Visa sidhuvud
+  </button>
+
   <!-- Huvudyta -->
   <main class="flex-1 max-w-[1460px] 2xl:max-w-[1800px] min-[2100px]:max-w-[calc(100vw_-_4rem)] w-full mx-auto px-4 py-4 flex flex-col gap-3">
 
@@ -397,8 +425,17 @@
     <!-- Arbetsyta: Kopplingsdäck + Live Seriemonitor / Terminal -->
     <div id="workspace-grid" class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
       <!-- Kopplingsdäckets Canvas -->
-      <div id="board-col" class="xl:col-span-8 bg-slate-900/60 rounded-2xl border border-slate-800 p-2 sm:p-4 shadow-2xl overflow-x-auto flex justify-center">
-        <div id="board-mount" class="w-full min-w-[680px] max-w-[1420px]"></div>
+      <div id="board-col" class="xl:col-span-8 bg-slate-900/60 rounded-2xl border border-slate-800 p-2 sm:p-4 shadow-2xl flex flex-col gap-2">
+        <div class="flex flex-wrap items-center justify-end gap-1.5 text-[11px]">
+          <span class="text-slate-500 mr-auto hidden sm:inline">Ctrl + rullhjul zoomar · dra för att panorera</span>
+          <button type="button" onclick="zoomBoardBy(-0.25)" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold transition" title="Zooma ut" aria-label="Zooma ut">&minus;</button>
+          <button type="button" id="board-zoom-level" onclick="resetBoardZoom()" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 mono font-medium transition" title="Återställ zoom till 100 %">100 %</button>
+          <button type="button" onclick="zoomBoardBy(0.25)" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold transition" title="Zooma in" aria-label="Zooma in">+</button>
+          <button type="button" onclick="resetBoardZoom()" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-medium transition" title="Anpassa kopplingsdäcket till bredden (100 %)">Anpassa</button>
+        </div>
+        <div id="board-viewport">
+          <div id="board-mount" class="w-full min-w-[680px]"></div>
+        </div>
       </div>
 
       <!-- Seriemonitor / Terminal (115200 baud & 1 MHz buss-spårare) -->
@@ -829,7 +866,8 @@
       stepKey: '1',
       wireStyle: 'flat',
       onlyNew: false,
-      xray: false
+      xray: false,
+      zoom: 1
     };
 
     function svgStateClasses() {
@@ -1335,9 +1373,11 @@
       const termPanel = document.getElementById('terminal-panel');
       if (!boardCol || !termPanel) return;
 
-      const boardBase = 'bg-slate-900/60 rounded-2xl border border-slate-800 p-2 sm:p-4 shadow-2xl overflow-x-auto flex justify-center';
+      const boardBase = 'bg-slate-900/60 rounded-2xl border border-slate-800 p-2 sm:p-4 shadow-2xl flex flex-col gap-2';
       const panelBase = 'bg-slate-950 rounded-2xl border border-slate-800 shadow-2xl overflow-hidden flex flex-col';
       termPanel.dataset.layout = termState.layout;
+      const grid = document.getElementById('workspace-grid');
+      if (grid) grid.dataset.layout = termState.layout;
 
       if (!termState.visible) {
         termPanel.classList.add('hidden');
@@ -1354,6 +1394,119 @@
         boardCol.className = 'xl:col-span-12 ' + boardBase;
         termPanel.className = 'xl:col-span-12 ' + panelBase;
       }
+    }
+
+    // =========================================================================
+    // DÖLJ SIDHUVUD
+    // =========================================================================
+    const HEADER_STORAGE_KEY = 'bb-sim-header';
+
+    function applyHeaderHidden(hidden, persist = true) {
+      document.body.classList.toggle('header-hidden', hidden);
+      const showBtn = document.getElementById('btn-show-header');
+      if (showBtn) showBtn.classList.toggle('hidden', !hidden);
+      if (persist) {
+        try { localStorage.setItem(HEADER_STORAGE_KEY, hidden ? 'hidden' : 'shown'); } catch (e) {}
+      }
+    }
+
+    function setHeaderHidden(hidden) {
+      applyHeaderHidden(hidden);
+    }
+
+    function toggleHeaderHidden() {
+      applyHeaderHidden(!document.body.classList.contains('header-hidden'));
+    }
+
+    // =========================================================================
+    // ZOOM OCH PANORERING PÅ KOPPLINGSDÄCKET
+    // =========================================================================
+    const BOARD_ZOOM_MIN = 1;
+    const BOARD_ZOOM_MAX = 4;
+    const BOARD_ZOOM_STEP = 0.25;
+    let boardDraggedAt = 0;
+
+    function boardViewport() { return document.getElementById('board-viewport'); }
+    function boardMount() { return document.getElementById('board-mount'); }
+
+    function applyBoardZoom(nextZoom, anchor = null) {
+      const vp = boardViewport(), mount = boardMount();
+      if (!vp || !mount) return;
+      const next = Math.min(BOARD_ZOOM_MAX, Math.max(BOARD_ZOOM_MIN, Math.round(nextZoom * 100) / 100));
+      const relX = anchor ? anchor.x : vp.clientWidth / 2;
+      const relY = anchor ? anchor.y : vp.clientHeight / 2;
+      const fracX = (vp.scrollLeft + relX) / Math.max(1, vp.scrollWidth);
+      const fracY = (vp.scrollTop + relY) / Math.max(1, vp.scrollHeight);
+      uiState.zoom = next;
+      mount.style.width = (next * 100) + '%';
+      vp.classList.toggle('zoomed', next > 1.0001);
+      vp.classList.toggle('zoomable', next > 1.0001);
+      const level = document.getElementById('board-zoom-level');
+      if (level) level.textContent = Math.round(next * 100) + ' %';
+      if (next <= 1.0001) {
+        vp.scrollLeft = 0;
+        vp.scrollTop = 0;
+      } else {
+        vp.scrollLeft = Math.max(0, fracX * vp.scrollWidth - relX);
+        vp.scrollTop = Math.max(0, fracY * vp.scrollHeight - relY);
+      }
+    }
+
+    function zoomBoardBy(delta, anchor = null) {
+      applyBoardZoom(uiState.zoom + delta, anchor);
+    }
+
+    function resetBoardZoom() {
+      applyBoardZoom(1, null);
+    }
+
+    function initBoardZoom() {
+      const vp = boardViewport();
+      if (!vp) return;
+
+      vp.addEventListener('wheel', (e) => {
+        if (!e.ctrlKey) return;
+        e.preventDefault();
+        const rect = vp.getBoundingClientRect();
+        zoomBoardBy(e.deltaY < 0 ? BOARD_ZOOM_STEP : -BOARD_ZOOM_STEP,
+          { x: e.clientX - rect.left, y: e.clientY - rect.top });
+      }, { passive: false });
+
+      let drag = null;
+      vp.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (uiState.zoom <= 1.0001) return;
+        drag = { id: e.pointerId, x: e.clientX, y: e.clientY, left: vp.scrollLeft, top: vp.scrollTop, moved: false };
+      });
+      vp.addEventListener('pointermove', (e) => {
+        if (!drag || e.pointerId !== drag.id) return;
+        const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (!drag.moved) {
+          if (Math.hypot(dx, dy) < 4) return;
+          drag.moved = true;
+          vp.classList.add('dragging');
+          try { vp.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+        vp.scrollLeft = drag.left - dx;
+        vp.scrollTop = drag.top - dy;
+      });
+      const endDrag = (e) => {
+        if (!drag || (e && e.pointerId !== drag.id)) return;
+        const moved = drag.moved;
+        drag = null;
+        vp.classList.remove('dragging');
+        if (moved) boardDraggedAt = Date.now();
+      };
+      vp.addEventListener('pointerup', endDrag);
+      vp.addEventListener('pointercancel', endDrag);
+
+      // Ett släpp efter panorering ska inte räknas som klick på en komponent.
+      vp.addEventListener('click', (e) => {
+        if (Date.now() - boardDraggedAt < 200) {
+          e.stopPropagation();
+          e.preventDefault();
+        }
+      }, true);
     }
 
     function clearTerminalLog() {
@@ -2785,6 +2938,18 @@
     initStepButtons();
     applyTheme(getStoredTheme(), false, false);
     applyWorkspaceLayout();
+    initBoardZoom();
+    (function initHeaderPreference() {
+      let saved = null;
+      try { saved = localStorage.getItem(HEADER_STORAGE_KEY); } catch (e) {}
+      applyHeaderHidden(saved === 'hidden', false);
+    })();
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+      if (e.key === 'h' || e.key === 'H') toggleHeaderHidden();
+    });
     selectStep(initialStep);
 
     if (window.matchMedia) {
