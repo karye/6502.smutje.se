@@ -28,7 +28,19 @@ OUT = DOCS / "assets" / "simulator" / "steps-data.js"
 # Steg som har en genererad beskrivning i simulatorn (utökas stegvis).
 STEP_SOURCES = {
     "1": "step1.md",
+    "2": "step2.md",
+    "3": "step3.md",
+    "4": "step4.md",
+    "5": "step5.md",
+    "6": "step6.md",
     "7": "step7.md",
+    "8": "step8.md",
+    "9": "step9.md",
+    "10a": "step10.md",
+    "10b": "step10.md",
+    "11": "step11.md",
+    "12": "step12.md",
+    "13": "step13.md",
 }
 
 # Alla simulatorsteg -> stegsida, för länken "Öppna hela stegsidan".
@@ -55,9 +67,14 @@ INCLUDED_SECTIONS = (
     "Planera kopplingsdäcket",
     "Så här fungerar",
     "Mellansteg",
-    "Kontrollista innan strömpåslag",
+    "Så här använder man det",
+    "Adressavkodning",
+    "Klockkedjan",
+    "Polling vs. avbrott",
+    "Kontrollista innan",
     "Så här felsöker man",
     "Vad händer härnäst?",
+    "Sammanfattning — resan",
 )
 
 MARKDOWN_EXTENSIONS = [
