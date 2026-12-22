@@ -140,6 +140,100 @@
     html[data-theme="light"] #term-title {
       color: #0f172a !important;
     }
+
+    /* Stegbeskrivning (läsläge) – typografi för genererad markdown */
+    #text-panel.prose-sim > :first-child { margin-top: 0; }
+    #text-panel.prose-sim > :last-child { margin-bottom: 0; }
+    #text-panel.prose-sim h2 {
+      font-size: 0.95rem; font-weight: 700; color: #a7f3d0;
+      margin: 1.4rem 0 0.55rem; padding-bottom: 0.3rem;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.18); letter-spacing: -0.01em;
+    }
+    #text-panel.prose-sim h3 { font-size: 0.84rem; font-weight: 700; color: #e2e8f0; margin: 1.05rem 0 0.35rem; }
+    #text-panel.prose-sim p { margin: 0.55rem 0; }
+    #text-panel.prose-sim ul, #text-panel.prose-sim ol { margin: 0.5rem 0; padding-left: 1.25rem; }
+    #text-panel.prose-sim ul { list-style: disc; }
+    #text-panel.prose-sim ol { list-style: decimal; }
+    #text-panel.prose-sim li { margin: 0.25rem 0; }
+    #text-panel.prose-sim strong { color: #f8fafc; font-weight: 600; }
+    #text-panel.prose-sim a { color: #34d399; text-decoration: underline; text-underline-offset: 2px; }
+    #text-panel.prose-sim code {
+      font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 0.76rem;
+      background: rgba(148, 163, 184, 0.16); color: #fde68a; padding: 0.05rem 0.28rem; border-radius: 0.3rem;
+    }
+    #text-panel.prose-sim pre {
+      background: rgba(2, 6, 23, 0.7); border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 0.5rem; padding: 0.65rem 0.8rem; overflow-x: auto; margin: 0.7rem 0;
+    }
+    #text-panel.prose-sim pre code { background: transparent; color: inherit; padding: 0; font-size: 0.74rem; }
+    #text-panel.prose-sim table { width: 100%; border-collapse: collapse; margin: 0.7rem 0; font-size: 0.76rem; }
+    #text-panel.prose-sim th, #text-panel.prose-sim td {
+      text-align: left; padding: 0.28rem 0.5rem; border-bottom: 1px solid rgba(148, 163, 184, 0.16); vertical-align: top;
+    }
+    #text-panel.prose-sim th { color: #cbd5e1; font-weight: 600; }
+    #text-panel.prose-sim .admonition {
+      margin: 0.85rem 0; padding: 0.65rem 0.85rem; border-radius: 0.6rem;
+      border: 1px solid rgba(148, 163, 184, 0.2); border-left: 3px solid #34d399; background: rgba(30, 41, 59, 0.55);
+    }
+    #text-panel.prose-sim .admonition-title { margin: 0 0 0.3rem; font-size: 0.76rem; font-weight: 700; color: #6ee7b7; }
+    #text-panel.prose-sim .admonition.warning { border-left-color: #f59e0b; }
+    #text-panel.prose-sim .admonition.warning .admonition-title { color: #fcd34d; }
+    #text-panel.prose-sim .admonition.tip, #text-panel.prose-sim .admonition.note, #text-panel.prose-sim .admonition.info { border-left-color: #38bdf8; }
+    #text-panel.prose-sim .admonition.tip .admonition-title,
+    #text-panel.prose-sim .admonition.note .admonition-title,
+    #text-panel.prose-sim .admonition.info .admonition-title { color: #7dd3fc; }
+    #text-panel.prose-sim .admonition.abstract, #text-panel.prose-sim .admonition.question { border-left-color: #a78bfa; }
+    #text-panel.prose-sim .admonition.abstract .admonition-title,
+    #text-panel.prose-sim .admonition.question .admonition-title { color: #c4b5fd; }
+    #text-panel.prose-sim .admonition.danger, #text-panel.prose-sim .admonition.example { border-left-color: #fb7185; }
+    #text-panel.prose-sim .admonition.danger .admonition-title,
+    #text-panel.prose-sim .admonition.example .admonition-title { color: #fda4af; }
+    #text-panel.prose-sim details {
+      margin: 0.8rem 0; padding: 0.55rem 0.8rem; border-radius: 0.6rem;
+      border: 1px solid rgba(148, 163, 184, 0.2); background: rgba(30, 41, 59, 0.4);
+    }
+    #text-panel.prose-sim details > summary { cursor: pointer; font-weight: 600; color: #cbd5e1; font-size: 0.8rem; }
+    #text-panel.prose-sim ul.task-list { list-style: none; padding-left: 0; }
+    #text-panel.prose-sim li.task-list-item { display: flex; align-items: flex-start; gap: 0.45rem; margin: 0.35rem 0; }
+    #text-panel.prose-sim label.task-list-control { display: inline-flex; align-items: center; margin-top: 0.12rem; flex-shrink: 0; }
+    #text-panel.prose-sim label.task-list-control input[type="checkbox"] {
+      accent-color: #10b981; width: 0.85rem; height: 0.85rem; cursor: pointer;
+    }
+    #text-panel.prose-sim .task-list-indicator { display: none; }
+    #text-panel.prose-sim .sim-text-empty { padding: 0.5rem 0.1rem; }
+    #text-panel.prose-sim .sim-text-empty-title { font-weight: 600; color: #e2e8f0; }
+    #text-panel.prose-sim .sim-text-empty p { margin: 0.45rem 0; color: #94a3b8; font-size: 0.82rem; }
+
+    /* Ljust tema för stegbeskrivningen */
+    html[data-theme="light"] #text-panel {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+    }
+    html[data-theme="light"] #text-panel.prose-sim h2 { color: #047857; border-bottom-color: rgba(15, 23, 42, 0.12); }
+    html[data-theme="light"] #text-panel.prose-sim h3 { color: #0f172a; }
+    html[data-theme="light"] #text-panel.prose-sim strong { color: #0f172a; }
+    html[data-theme="light"] #text-panel.prose-sim a { color: #047857; }
+    html[data-theme="light"] #text-panel.prose-sim code { background: rgba(15, 23, 42, 0.07); color: #b45309; }
+    html[data-theme="light"] #text-panel.prose-sim pre { background: #f8fafc; border-color: rgba(15, 23, 42, 0.12); }
+    html[data-theme="light"] #text-panel.prose-sim th,
+    html[data-theme="light"] #text-panel.prose-sim td { border-bottom-color: rgba(15, 23, 42, 0.1); }
+    html[data-theme="light"] #text-panel.prose-sim th { color: #334155; }
+    html[data-theme="light"] #text-panel.prose-sim .admonition { background: #f8fafc; border-color: rgba(15, 23, 42, 0.12); border-left-color: #059669; }
+    html[data-theme="light"] #text-panel.prose-sim .admonition-title { color: #047857; }
+    html[data-theme="light"] #text-panel.prose-sim .admonition.warning { border-left-color: #d97706; }
+    html[data-theme="light"] #text-panel.prose-sim .admonition.warning .admonition-title { color: #b45309; }
+    html[data-theme="light"] #text-panel.prose-sim .admonition.tip,
+    html[data-theme="light"] #text-panel.prose-sim .admonition.note,
+    html[data-theme="light"] #text-panel.prose-sim .admonition.info { border-left-color: #0284c7; }
+    html[data-theme="light"] #text-panel.prose-sim .admonition.tip .admonition-title,
+    html[data-theme="light"] #text-panel.prose-sim .admonition.note .admonition-title,
+    html[data-theme="light"] #text-panel.prose-sim .admonition.info .admonition-title { color: #0369a1; }
+    html[data-theme="light"] #text-panel.prose-sim .admonition.abstract { border-left-color: #7c3aed; }
+    html[data-theme="light"] #text-panel.prose-sim .admonition.abstract .admonition-title { color: #6d28d9; }
+    html[data-theme="light"] #text-panel.prose-sim details { background: #f8fafc; border-color: rgba(15, 23, 42, 0.12); }
+    html[data-theme="light"] #text-panel.prose-sim details > summary { color: #334155; }
+    html[data-theme="light"] #text-panel.prose-sim .sim-text-empty-title { color: #0f172a; }
+    html[data-theme="light"] #text-panel.prose-sim .sim-text-empty p { color: #475569; }
   </style>
   <script>
     (function () {
@@ -319,6 +413,11 @@
                 Kopiera kod
               </button>
             </div>
+            <div id="text-header-controls" class="hidden items-center gap-1.5">
+              <a id="text-page-link" href="#" target="_blank" rel="noopener" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium transition">
+                Öppna hela stegsidan ↗
+              </a>
+            </div>
           </div>
         </div>
 
@@ -329,6 +428,9 @@
           <button id="tab-code" onclick="switchTerminalTab('code')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-300 hover:text-white transition">
             Kod
           </button>
+          <button id="tab-text" onclick="switchTerminalTab('text')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-300 hover:text-white transition">
+            Stegbeskrivning
+          </button>
         </div>
 
         <!-- Själva terminalutmatningen -->
@@ -338,6 +440,9 @@
         <div id="code-panel" class="hidden h-[520px] overflow-auto bg-[#070b14] p-3.5 mono text-[11.5px] leading-relaxed text-slate-200 select-text">
           <pre id="code-viewer" class="whitespace-pre"></pre>
         </div>
+
+        <!-- Stegbeskrivning (genererad från docs/stepN.md av scripts/build_simulator_steps.py) -->
+        <div id="text-panel" class="hidden h-[520px] overflow-y-auto bg-[#070b14] px-4 py-3 text-[12.5px] leading-relaxed text-slate-200 select-text prose-sim"></div>
 
         <!-- Statusfot i terminalen -->
         <div class="bg-slate-900/90 border-t border-slate-800 px-3.5 py-2 text-[11px] mono text-slate-400 flex items-center justify-between">
@@ -374,6 +479,7 @@
   <div id="toast" class="fixed bottom-5 right-5 bg-emerald-600 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xl opacity-0 pointer-events-none transition-opacity duration-200 z-50"></div>
 
   <script src="code-data.js"></script>
+  <script src="steps-data.js"></script>
   <script>
     // =========================================================================
     // 1. ÄKTA FYSISK 1:1-SKALA: 1 PITCH (2,54 mm / 0,1") = 12.2 PX I BÅDE X & Y
@@ -715,10 +821,11 @@
     let termState = {
       visible: true,
       layout: 'split', // 'split' (bredvid på xl) eller 'bottom' (under fullbredd)
-      tab: 'serial',   // 'serial' eller 'code'
+      tab: 'serial',   // 'serial', 'code' eller 'text'
       autoscroll: true,
       entries: [],     // { html, raw }
-      maxLines: 240
+      maxLines: 240,
+      textScroll: {}   // scrollposition per steg i läsläget
     };
 
     let sim = {
@@ -1064,22 +1171,73 @@
       if (lineCount) lineCount.textContent = `${file.code.split('\n').length} rader`;
     }
 
+    function rememberTextScroll() {
+      const panel = document.getElementById('text-panel');
+      if (panel) termState.textScroll[uiState.stepKey] = panel.scrollTop;
+    }
+
+    function stepPageHref(sk) {
+      const pages = window.SIMULATOR_STEP_PAGES || {};
+      return '../../' + (pages[sk] || 'index.html');
+    }
+
+    function renderStepText() {
+      const panel = document.getElementById('text-panel');
+      if (!panel) return;
+      const sk = uiState.stepKey;
+      const cfg = STEP_CONFIG[sk];
+      const entry = (window.SIMULATOR_STEPS && window.SIMULATOR_STEPS[sk]) || null;
+      const showing = termState.tab === 'text';
+      const footerMode = document.getElementById('term-footer-mode');
+      const lineCount = document.getElementById('term-line-count');
+
+      if (entry && entry.html) {
+        panel.innerHTML = entry.html;
+        if (showing) {
+          if (footerMode) footerMode.textContent = `Stegbeskrivning · ${cfg.short}`;
+          if (lineCount) lineCount.textContent = entry.source || '';
+        }
+      } else {
+        const href = stepPageHref(sk);
+        panel.innerHTML = `<div class="sim-text-empty">
+          <p class="sim-text-empty-title">Stegbeskrivningen för ${esc(cfg.short)} är inte inkopplad i simulatorn än.</p>
+          <p>Under tiden finns hela texten på stegsidan.</p>
+          <p><a href="${esc(href)}" target="_blank" rel="noopener">Öppna hela stegsidan ↗</a></p>
+        </div>`;
+        if (showing) {
+          if (footerMode) footerMode.textContent = 'Stegbeskrivning';
+          if (lineCount) lineCount.textContent = cfg.short;
+        }
+      }
+
+      const link = document.getElementById('text-page-link');
+      if (link) link.href = stepPageHref(sk);
+      panel.scrollTop = termState.textScroll[sk] || 0;
+    }
+
     function switchTerminalTab(tab) {
+      if (termState.tab === 'text') rememberTextScroll();
       termState.tab = tab;
       const isCode = tab === 'code';
-      document.getElementById('terminal-screen').classList.toggle('hidden', isCode);
+      const isText = tab === 'text';
+      document.getElementById('terminal-screen').classList.toggle('hidden', isCode || isText);
       document.getElementById('code-panel').classList.toggle('hidden', !isCode);
+      document.getElementById('text-panel').classList.toggle('hidden', !isText);
 
       const serialControls = document.getElementById('serial-header-controls');
       const codeControls = document.getElementById('code-header-controls');
-      serialControls.classList.toggle('hidden', isCode);
+      const textControls = document.getElementById('text-header-controls');
+      serialControls.classList.toggle('hidden', isCode || isText);
       codeControls.classList.toggle('hidden', !isCode);
-      codeControls.classList.toggle('flex', !isCode);
+      codeControls.classList.toggle('flex', isCode);
+      textControls.classList.toggle('hidden', !isText);
+      textControls.classList.toggle('flex', isText);
 
       const activeCls = 'px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-600 text-white transition';
       const inactiveCls = 'px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-300 hover:text-white transition';
-      document.getElementById('tab-serial').className = isCode ? inactiveCls : activeCls;
+      document.getElementById('tab-serial').className = tab === 'serial' ? activeCls : inactiveCls;
       document.getElementById('tab-code').className = isCode ? activeCls : inactiveCls;
+      document.getElementById('tab-text').className = isText ? activeCls : inactiveCls;
 
       if (isCode) {
         const dot = document.getElementById('term-conn-dot');
@@ -1090,6 +1248,15 @@
         badge.textContent = 'Arduino & 6502-assembler';
         badge.className = 'text-[10px] mono px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30';
         renderCodeViewer();
+      } else if (isText) {
+        const dot = document.getElementById('term-conn-dot');
+        const title = document.getElementById('term-title');
+        const badge = document.getElementById('term-port-badge');
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+        title.textContent = 'Stegbeskrivning';
+        badge.textContent = 'Från docs/stepN.md';
+        badge.className = 'text-[10px] mono px-1.5 py-0.5 rounded bg-slate-800 text-emerald-300 border border-slate-700';
+        renderStepText();
       } else {
         renderTerminal();
       }
@@ -2432,9 +2599,11 @@
     }
 
     function selectStep(k) {
+      if (termState.tab === 'text') rememberTextScroll();
       uiState.stepKey = String(k);
       resetSimForStep(uiState.stepKey);
       renderBoard();
+      renderStepText();
     }
 
     function stepDelta(dir) {

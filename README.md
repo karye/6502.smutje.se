@@ -19,8 +19,13 @@ cd /var/www/6502.smutje.se
 ### Arbetsflöde
 
 1. Redigera `docs/*.md` (text, tabeller, bildreferenser)
-2. Kör `mkdocs build`
-3. Sajten är omedelbart uppdaterad — inget mer behövs
+2. Kör `python3 scripts/build_simulator_steps.py` om simulatorns stegbeskrivning ska uppdateras (läser `docs/step*.md` och skriver `docs/assets/simulator/steps-data.js`)
+3. Kör `mkdocs build`
+4. Sajten är omedelbart uppdaterad — inget mer behövs
+
+### Simulatorns stegbeskrivning
+
+Simulatorns flik **Stegbeskrivning** visar samma text som stegsidorna, genererad från `docs/step*.md` av `scripts/build_simulator_steps.py` (samma mönster som `build_simulator_code.py` → `code-data.js`). Redigera aldrig `docs/assets/simulator/steps-data.js` för hand — ändra markdownen och kör skriptet. Vilka steg som är inkopplade styrs av `STEP_SOURCES` i skriptet; vilka avsnitt som visas av `INCLUDED_SECTIONS`.
 
 ### Regler att hålla
 
