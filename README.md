@@ -19,18 +19,20 @@ cd /var/www/6502.smutje.se
 ### Arbetsflöde
 
 1. Redigera `docs/*.md` (text, tabeller, bildreferenser)
-2. Kör `python3 scripts/build_simulator_steps.py` om simulatorns stegbeskrivning ska uppdateras (läser `docs/step*.md` och skriver `docs/assets/simulator/steps-data.js`)
+2. Kör generatorerna när simulatorn ska uppdateras:
+   - `python3 scripts/build_simulator_code.py` — läser `Mega_2560_6502/` och skriver `code-data.js` (rå kod) samt `code-html.js` (Pygments-färgad kod till kodfliken)
+   - `python3 scripts/build_simulator_steps.py` — läser `docs/step*.md` och skriver `steps-data.js`
 3. Kör `mkdocs build`
 4. Sajten är omedelbart uppdaterad — inget mer behövs
 
-### Simulatorns stegbeskrivning
+### Simulatorns stegbeskrivning och kodfärgning
 
-Simulatorns flik **Stegbeskrivning** visar samma text som stegsidorna, genererad från `docs/step*.md` av `scripts/build_simulator_steps.py` (samma mönster som `build_simulator_code.py` → `code-data.js`). Redigera aldrig `docs/assets/simulator/steps-data.js` för hand — ändra markdownen och kör skriptet. Vilka steg som är inkopplade styrs av `STEP_SOURCES` i skriptet; vilka avsnitt som visas av `INCLUDED_SECTIONS`.
+Simulatorns flik **Stegbeskrivning** visar samma text som stegsidorna, genererad från `docs/step*.md` av `scripts/build_simulator_steps.py`. Kodblock i panelen färgas med Pygments via `pymdownx.highlight`. Kodfliken får sin färgning från `code-html.js`, som laddas lazy första gången fliken öppnas; kopiering använder fortfarande rå text ur `code-data.js`. Redigera aldrig de genererade filerna i `docs/assets/simulator/` för hand — ändra källorna och kör skripten. Vilka avsnitt som visas i panelen styrs av `INCLUDED_SECTIONS` i `build_simulator_steps.py`.
 
 ### Regler att hålla
 
 - **Blankrader kring tabeller** — en tabell måste ha tomrad före och efter. Utan tomrad efter tabellen slukar tabellen nästa rubrik som tabellrad.
-- **Kodrutorna är live** — kod visas via snippets (`--8<--`) direkt från `Mega_2560_6502/src/*.inc`, `asm/*.asm` och `scripts/*.py`. Ändra källfilen → nästa bygge visar nya koden, utan att röra md.
+- **Kodrutorna är live** — kod visas via snippets (`--8<--`) direkt från `Mega_2560_6502/src/*.inc`, `asm/*.asm` och `scripts/*.py`. Ändra källfilen → kör generatorerna och `mkdocs build` → nya koden syns både på stegsidan och i simulatorns kodflik, utan att röra md.
 - **`site/` rörs aldrig** — genereras vid varje bygge och skrivs över.
 - **`legacy/`** — arkiv av den gamla handskrivna HTML-sajten (stepX.html, style.css).
 - Nya sidor läggs till i `nav:` i `mkdocs.yml`.

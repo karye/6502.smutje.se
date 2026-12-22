@@ -275,6 +275,27 @@
     #board-viewport.dragging { cursor: grabbing; user-select: none; }
     #board-mount { margin-left: auto; margin-right: auto; }
     #board-zoom-level { min-width: 3.6rem; text-align: center; }
+
+    /* Syntaxfärger (Pygments) i kodfliken och stegbeskrivningen */
+    :is(#code-viewer, #text-panel.prose-sim .highlight) { color: #e6e1d8; }
+    :is(#code-viewer, #text-panel.prose-sim .highlight) :is(.c, .ch, .cm, .c1, .cs, .cpf) { color: #7f8c8d; font-style: italic; }
+    :is(#code-viewer, #text-panel.prose-sim .highlight) :is(.cp, .k, .kc, .kd, .kn, .kp, .kr, .kt, .ow) { color: #ff6188; }
+    :is(#code-viewer, #text-panel.prose-sim .highlight) :is(.s, .sa, .sb, .sc, .dl, .sd, .s2, .se, .sh, .si, .sx, .sr, .s1, .ss) { color: #ffd866; }
+    :is(#code-viewer, #text-panel.prose-sim .highlight) :is(.m, .mb, .mf, .mh, .mi, .il, .mo) { color: #ab9df2; }
+    :is(#code-viewer, #text-panel.prose-sim .highlight) :is(.nf, .fm) { color: #a9dc76; }
+    :is(#code-viewer, #text-panel.prose-sim .highlight) :is(.nc, .nn) { color: #fc9867; }
+    :is(#code-viewer, #text-panel.prose-sim .highlight) :is(.nb, .bp) { color: #78dce8; }
+    :is(#code-viewer, #text-panel.prose-sim .highlight) .o { color: #ff6188; }
+    :is(#code-viewer, #text-panel.prose-sim .highlight) :is(.err, .w) { color: inherit; background: transparent; }
+    html[data-theme="light"] :is(#code-viewer, #text-panel.prose-sim .highlight) { color: #1f2328; }
+    html[data-theme="light"] :is(#code-viewer, #text-panel.prose-sim .highlight) :is(.c, .ch, .cm, .c1, .cs, .cpf) { color: #6e7781; }
+    html[data-theme="light"] :is(#code-viewer, #text-panel.prose-sim .highlight) :is(.cp, .k, .kc, .kd, .kn, .kp, .kr, .kt, .ow) { color: #cf222e; }
+    html[data-theme="light"] :is(#code-viewer, #text-panel.prose-sim .highlight) :is(.s, .sa, .sb, .sc, .dl, .sd, .s2, .se, .sh, .si, .sx, .sr, .s1, .ss) { color: #0a3069; }
+    html[data-theme="light"] :is(#code-viewer, #text-panel.prose-sim .highlight) :is(.m, .mb, .mf, .mh, .mi, .il, .mo) { color: #8250df; }
+    html[data-theme="light"] :is(#code-viewer, #text-panel.prose-sim .highlight) :is(.nf, .fm) { color: #6639ba; }
+    html[data-theme="light"] :is(#code-viewer, #text-panel.prose-sim .highlight) :is(.nc, .nn) { color: #953800; }
+    html[data-theme="light"] :is(#code-viewer, #text-panel.prose-sim .highlight) :is(.nb, .bp) { color: #0550ae; }
+    html[data-theme="light"] :is(#code-viewer, #text-panel.prose-sim .highlight) .o { color: #cf222e; }
   </style>
   <script>
     (function () {
@@ -1210,6 +1231,27 @@
       renderCodeViewer();
     }
 
+    let codeHtmlLoading = null;
+    let codeHtmlFailed = false;
+
+    function ensureCodeHtml() {
+      if (window.SIMULATOR_CODE_HTML) return Promise.resolve(true);
+      if (codeHtmlFailed) return Promise.resolve(false);
+      if (codeHtmlLoading) return codeHtmlLoading;
+      codeHtmlLoading = new Promise((resolve) => {
+        const script = document.createElement('script');
+        script.src = 'code-html.js';
+        script.onload = () => resolve(Boolean(window.SIMULATOR_CODE_HTML));
+        script.onerror = () => { codeHtmlFailed = true; resolve(false); };
+        document.head.appendChild(script);
+      }).then((ok) => {
+        codeHtmlLoading = null;
+        if (ok && termState.tab === 'code') renderCodeViewer();
+        return ok;
+      });
+      return codeHtmlLoading;
+    }
+
     function renderCodeViewer() {
       const files = getStepCodeFiles();
       const sel = document.getElementById('code-file-select');
@@ -1225,7 +1267,14 @@
       }
       const idx = Math.max(0, Math.min(files.length - 1, parseInt(sel?.value || '0', 10) || 0));
       const file = files[idx];
-      viewer.textContent = file.code;
+      const htmlList = window.SIMULATOR_CODE_HTML && window.SIMULATOR_CODE_HTML[uiState.stepKey];
+      const highlighted = htmlList && htmlList[idx];
+      if (highlighted) {
+        viewer.innerHTML = highlighted;
+      } else {
+        viewer.textContent = file.code;
+        if (termState.tab === 'code') ensureCodeHtml();
+      }
       if (footerMode) footerMode.textContent = `${file.name} · ${file.lang}`;
       if (lineCount) lineCount.textContent = `${file.code.split('\n').length} rader`;
     }

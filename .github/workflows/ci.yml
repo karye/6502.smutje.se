@@ -26,5 +26,6 @@ jobs:
           restore-keys: |
             mkdocs-material-
       - run: pip install -r requirements.txt
+      - run: python3 scripts/build_simulator_code.py
       - run: python3 scripts/build_simulator_steps.py
       - run: mkdocs gh-deploy --force

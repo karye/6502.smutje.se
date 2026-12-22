@@ -84,18 +84,28 @@ MARKDOWN_EXTENSIONS = [
     "attr_list",
     "md_in_html",
     "pymdownx.details",
+    "pymdownx.highlight",
     "pymdownx.superfences",
     "pymdownx.tasklist",
 ]
 MARKDOWN_EXTENSION_CONFIGS = {
     "pymdownx.tasklist": {"custom_checkbox": True, "clickable_checkbox": True},
+    # Kodblock får Pygments-färger direkt i panelen (utan radnummer och titel).
+    "pymdownx.highlight": {
+        "auto_title": False,
+        "linenums": False,
+        "anchor_linenums": False,
+        "pygments_lang_class": True,
+        "pygments_style": "monokai",
+    },
 }
 
 
 def ensure_markdown():
-    """Importera markdown/pymdownx, med venvens site-packages som reserv."""
+    """Importera markdown/pymdownx/pygments, med venvens site-packages som reserv."""
     try:
         import markdown  # noqa: F401
+        import pygments  # noqa: F401
         return
     except ImportError:
         pass
@@ -104,6 +114,7 @@ def ensure_markdown():
             if (site / "markdown").is_dir() and str(site) not in sys.path:
                 sys.path.insert(0, str(site))
     import markdown  # noqa: F401
+    import pygments  # noqa: F401
 
 
 FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
