@@ -1,9 +1,13 @@
 #include <Arduino.h>
 
+// Avkommentera (eller bygg med -DVIA_LED_TEST) för att köra det minimala
+// LED-testet på VIA PB0 innan LCD-displayen kopplas in.
+// #define VIA_LED_TEST
+
 // ==============================================================
 // Steg 7 — VIA + LCD (LCD styrs av 6502 via W65C22 VIA)
 // ==============================================================
-// 6502-programmet initierar VIA + LCD och skriver 4 rader text.
+// 6502-programmet initierar VIA + LCD och skriver två rader text.
 // Arduino är endast minnesemulator + klocka — all I/O via VIA.
 
 #define PHI2     2   // CPU pin 37
@@ -99,7 +103,7 @@ void pulse() {
       case 2: Serial.println("══════ PROGRAMSTART $8000 — LDA #$FF ══════");    break;
       case 3: Serial.println("══════ VIA INIT — Sätter portar som utgångar ══════"); break;
       case 4: Serial.println("══════ LCD INIT — Skickar init-kommandon ══════");    break;
-      case 5: Serial.println("══════ HELLO UTSKRIFT — Skriver 'Hello 6502!' ══════"); break;
+      case 5: Serial.println("══════ HELLO UTSKRIFT — Skriver '= 6502 VIA LCD =' ══════"); break;
       case 6: Serial.println("══════ KLAR — JMP loop (skriver om) ══════");        break;
     }
   }
@@ -112,13 +116,35 @@ void pulse() {
   Serial.print(" PINF=0x");   Serial.print(PINF, HEX);
   Serial.print(" RWB=");      Serial.print(rw ? "H" : "L");
   
-  if      (a >= 0x4000 && !rw) { Serial.print("  ← VIA: "); Serial.print(PINA, HEX); }
-  else if (a >= 0x8000 && rw)   Serial.print("  ← OPCODE");
-  else if (a == 0xFFFC)         Serial.print("  ← RESET-VEKTOR LÅG");
+  if (a == 0xFFFC)              Serial.print("  ← RESET-VEKTOR LÅG");
   else if (a == 0xFFFD)         Serial.print("  ← RESET-VEKTOR HÖG");
+  else if (a >= 0x4000 && !rw) { Serial.print("  ← VIA: "); Serial.print(PINA, HEX); }
+  else if (a >= 0x8000 && rw)   Serial.print("  ← OPCODE");
   else if (a < 0x200)          Serial.print("  ← STACK/ZP");
   
   Serial.println();
+}
+
+// --- load_led_test() — minimalt program som blinkar en LED på VIA PB0 ---
+// Programmet på 18 bytes sätter DDRB till utgångar och växlar PB0 hög/låg
+// i en oändlig loop. Används för att verifiera CPU, bussar, 74HC00 och VIA
+// innan LCD-displayens tio kablar kopplas in.
+void load_led_test() {
+  uint16_t next = 0x8000;
+  // LDA #$FF ; STA $4002 (DDRB = alla utgångar)
+  write_mem(next++, 0xA9); write_mem(next++, 0xFF);
+  write_mem(next++, 0x8D); write_mem(next++, 0x02); write_mem(next++, 0x40);
+  uint16_t loop = next;
+  // LDA #$01 ; STA $4000 (PB0 hög — LED tänd)
+  write_mem(next++, 0xA9); write_mem(next++, 0x01);
+  write_mem(next++, 0x8D); write_mem(next++, 0x00); write_mem(next++, 0x40);
+  // LDA #$00 ; STA $4000 (PB0 låg — LED släckt)
+  write_mem(next++, 0xA9); write_mem(next++, 0x00);
+  write_mem(next++, 0x8D); write_mem(next++, 0x00); write_mem(next++, 0x40);
+  // JMP loop
+  write_mem(next++, 0x4C);
+  write_mem(next++, loop & 0xFF);
+  write_mem(next++, (loop >> 8) & 0xFF);
 }
 
 // --- setup() — ladda 6502-program och starta CPU ---
@@ -143,6 +169,9 @@ void setup() {
   write_mem(0xFFFC, 0x00);
   write_mem(0xFFFD, 0x80);
 
+#ifdef VIA_LED_TEST
+  load_led_test();
+#else
   // Sekventiell programladdning — next räknas upp automatiskt
   uint16_t next = 0x8000;
 
@@ -196,14 +225,14 @@ void setup() {
   write_mem(next++, 0xA9); write_mem(next++, 0x00);  // LDA #$00
   write_mem(next++, 0x8D); write_mem(next++, 0x01); write_mem(next++, 0x40); // STA $4001
 
-  // === Hello-rutin: 4 rader → clear → loop ===
+  // === Hello-rutin: två rader → clear → loop ===
   uint16_t hello_start = next;
 
   // -- Hjälpfunktion: skicka LCD-kommando --
   // Vi bygger inline: LDA #cmd, STA $4000, LDA #$04, STA $4001, LDA #$00, STA $4001
   // (RS=0 för kommando, E-puls)
 
-  // Rad 1: "=== 6502 VIA LCD ==="
+  // Rad 1: "= 6502 VIA LCD ="
   // Först: sätt cursor till rad 1 (DDRAM $00): kommando $80
   write_mem(next++, 0xA9); write_mem(next++, 0x80);  // LDA #$80
   write_mem(next++, 0x8D); write_mem(next++, 0x00); write_mem(next++, 0x40); // STA $4000
@@ -216,7 +245,7 @@ void setup() {
   write_mem(next++, 0xA9); write_mem(next++, 0x01);  // LDA #$01
   write_mem(next++, 0x8D); write_mem(next++, 0x01); write_mem(next++, 0x40); // STA $4001
 
-  const char* line1 = "W65C02 VIA LCD";
+  const char* line1 = "= 6502 VIA LCD =";
   for (const char* p = line1; *p; p++) {
     write_mem(next++, 0xA9); write_mem(next++, *p);
     write_mem(next++, 0x8D); write_mem(next++, 0x00); write_mem(next++, 0x40);
@@ -237,8 +266,8 @@ void setup() {
   write_mem(next++, 0xA9); write_mem(next++, 0x01);  // RS=1
   write_mem(next++, 0x8D); write_mem(next++, 0x01); write_mem(next++, 0x40);
 
-  // Rad 2: smutje.se W65C02
-  const char* line2 = "smutje.se W65C02";
+  // Rad 2: "Hello, W65C02S!"
+  const char* line2 = "Hello, W65C02S!";
   for (const char* p = line2; *p; p++) {
     write_mem(next++, 0xA9); write_mem(next++, *p);
     write_mem(next++, 0x8D); write_mem(next++, 0x00); write_mem(next++, 0x40);
@@ -261,12 +290,13 @@ void setup() {
   write_mem(next++, 0x4C);                            // JMP
   write_mem(next++, hello_start & 0xFF);               // låg byte
   write_mem(next++, (hello_start >> 8) & 0xFF);        // hög byte
+#endif
 
   // Reset-sekvens
   for (int i = 0; i < 5; i++) pulse();
   digitalWrite(RESB, HIGH);
 
-  // ~2000 cykler för det stora 4-radersprogrammet (ca 40 sek vid 20 Hz)
+  // ~2000 cykler för 2-radersprogrammet (ca 40 sek vid 20 Hz)
   for (int i = 0; i < 2000; i++) pulse();
 }
 

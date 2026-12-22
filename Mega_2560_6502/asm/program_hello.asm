@@ -62,10 +62,10 @@ reset:
     jsr lcd_command
 
 ; ================================================================
-; HUVUDLOOP — skriv 4 rader text, rensa, börja om
+; HUVUDLOOP — skriv text (rad 3–4 bara på 20×4), rensa, börja om
 ; ================================================================
 hello:
-    ; --- Rad 1: "=== 6502 VIA LCD ===" ---
+    ; --- Rad 1: "= 6502 VIA LCD =" ---
     lda #$80          ; Sätt DDRAM-adress = 0 (rad 1, position 0)
     jsr lcd_command   ; (DDRAM-adress $80 + 0 = $80)
     lda #$01          ; RS = 1 = dataläge (istället för kommandoläge)
@@ -79,7 +79,7 @@ hello:
     jmp @l1           ; Tillbaka och hämta nästa tecken
 @l1_done:
 
-    ; --- Rad 2: "Hello from W65C02!" ---
+    ; --- Rad 2: "Hello, W65C02S!" ---
     lda #$C0          ; DDRAM-adress $40 → rad 2, position 0
     jsr lcd_command   ; ($80 + $40 = $C0)
     lda #$01
@@ -93,7 +93,7 @@ hello:
     jmp @l2
 @l2_done:
 
-    ; --- Rad 3: "Arduino = RAM + CLK" (20×4 display) ---
+    ; --- Rad 3: "Arduino = RAM + CLK" (syns bara på 20×4-displayer) ---
     lda #$94          ; DDRAM-adress $14 → rad 3, position 0
     jsr lcd_command
     lda #$01
@@ -107,7 +107,7 @@ hello:
     jmp @l3
 @l3_done:
 
-    ; --- Rad 4: "smutje.se 2026" (20×4 display) ---
+    ; --- Rad 4: "smutje.se 2026" (syns bara på 20×4-displayer) ---
     lda #$D4          ; DDRAM-adress $54 → rad 4, position 0
     jsr lcd_command
     lda #$01
@@ -164,8 +164,10 @@ lcd_data:
 ; .byte lägger in ASCII-värden i minnet, ett efter ett.
 ; 0 i slutet betyder "null-terminator" — subrutinen vet
 ; att strängen är slut när den hittar en nolla.
-line1: .byte "=== 6502 VIA LCD ===", 0
-line2: .byte "Hello from W65C02!", 0
+; Rad 1 och rad 2 är högst 16 tecken och syns på både 16×2 och 20×4.
+; Rad 3 och rad 4 syns enbart på 20×4-displayer.
+line1: .byte "= 6502 VIA LCD =", 0
+line2: .byte "Hello, W65C02S!", 0
 line3: .byte "Arduino = RAM + CLK", 0
 line4: .byte "smutje.se 2026", 0
 

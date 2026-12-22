@@ -1,6 +1,8 @@
 # Städad adressrymd
 
-Dags för en klassisk 6502-layout: RAM längst ner, ROM i mitten och I/O högst upp.
+<p><a class="md-button" href="assets/simulator/simulator.html?steg=11" target="_blank" rel="noopener">Öppna Steg 11 i simulatorn (ny flik)</a></p>
+
+Dags för en klassisk 6502-layout: RAM längst ner, I/O i mitten och ROM högst upp.
 
 ## Mål
 
@@ -8,29 +10,33 @@ I steg 10 fick jag en fristående dator — men adressrymden var inte vacker. VI
 
 Nu städar jag upp. SRAM utökas till hela 32 KB (`$0000`–`$7FFF`) genom att ansluta `A14` — hela **62256**-chippet används äntligen. VIA:n flyttas till `$8000`–`$BFFF`, ett 16 KB-stort I/O-fönster i mitten av adressrymden, precis som I/O-portar sitter på riktiga 6502-datorer (Apple II hade I/O på `$C000`, C64 på `$D000`).
 
-Resultatet är en adressrymd utan dött utrymme: RAM längst ner, ROM i mitten och I/O i ett fönster högst upp. Det här är den klassiska 6502-layouten — nu har jag byggt den själv. Fyra kablar och en NAND-grind — och hela 64 KB har fått ett jobb.
+Resultatet är en adressrymd utan dött utrymme: RAM längst ner, I/O i ett fönster i mitten och ROM högst upp. Det här är den klassiska 6502-layouten — nu har jag byggt den själv. Fyra kablar och tre NAND-grindar i samma chip — och hela 64 KB har fått ett jobb.
 
 Detta är den väg som *Steve Wozniak* använde i Apple II och som *Ben Eater* visade i sin klassiska 6502-serie.
 
+!!! abstract "Datorns arkitektur i detta steg"
+
+    **CPU:** W65C02S (Äkta) · **RAM:** 62256 SRAM 32 KB (Äkta — full storlek!) · **I/O:** W65C22 VIA (`$8000`) · **ROM:** AT28C256 (`$C000`) · **Klocka:** Arduino
+
 ## Nya komponenter
 
-Inga nya kretsar! Det här steget handlar om att *omkoppla det jag redan har*. Jag behöver bara en enda NAND-grind (¼ av en **74HC00**) för hela den nya adressavkodningen. Dessutom en extra kopplingstråd för SRAM:ns `A14` och en för EEPROM:ets `A14`.
+Inga nya kretsar! Det här steget handlar om att *omkoppla det jag redan har*. Jag använder tre av grindarna i en enda **74HC00**: en för EEPROM-avkodningen (`NAND(A15, A14)`) och två för att synkronisera SRAM:ns skrivsignal med `PHI2`. Dessutom en extra kopplingstråd för SRAM:ns `A14` och en för EEPROM:ets `A14`.
 
 | Antal | Komponent | Används till |
 |---|---|---|
-| 1 | 74HC00 (en grind, ¼ av chippet) | EEPROM /CE = NAND(A15, A14) |
+| 1 | 74HC00 (tre grindar, ¾ av chippet) | EEPROM /CE = NAND(A15, A14) samt klocksynkroniserad SRAM /WE (U4B + U4C) |
 | 1 | Kopplingstråd | SRAM A14 (pin 1) → CPU A14 — öppnar den andra halvan av 62256 |
-| — | Kopplingstrådar (omkoppling) | Flytta VIA:ns /CS2 och EEPROM:ets /CE till nya avkodningssignaler |
+| — | Kopplingstrådar (omkoppling) | Flytta VIA:ns /CS2 och EEPROM:ets /CE till nya avkodningssignaler, samt koppla SRAM /WE via 74HC00 |
 
 ## Kopplingsschema
 
 Schemat visar den städade bussen: SRAM tar nedre halvan, VIA mitten och EEPROM toppen — varje enhet på sin egen tydliga region.
 
-    Schema kommer snart — se avkodningstabellerna nedan så länge.
+![Steg 11 — Adressavkodning och klocksynkroniserat SRAM](pinouts/steg11-adressavkodning.svg)
 
 ## Adressavkodning
 
-Allt handlar om vilken enhet som får prata på bussen. Tre enheter, tre chip select-signaler — och en enda NAND-grind räcker.
+Allt handlar om vilken enhet som får prata på bussen. Tre enheter, tre chip select-signaler — och en NAND-grind för EEPROM-avkodningen plus två grindar för att synkronisera SRAM:ns skrivsignal med `PHI2`.
 
 ??? note "Gamla kartan (steg 10) — problemen"
 
@@ -46,18 +52,21 @@ Allt handlar om vilken enhet som får prata på bussen. Tre enheter, tre chip se
 
     ✓ VIA på `$8000`–`$BFFF`: `A15` → `CS1` (aktivt hög), `A14` → `/CS2` (aktivt låg) — *inga grindar alls*, kretsens egna chip-selects gör jobbet.
 
-    ✓ EEPROM på `$C000`–`$FFFF`: `/CE` = NAND(`A15`, `A14`) — en enda grind, och `A14` kopplas även till EEPROM:ets `A14` så chippet läser sin övre halva.
+    ✓ EEPROM på `$C000`–`$FFFF`: `/CE` = NAND(`A15`, `A14`) — en grind, och `A14` kopplas även till EEPROM:ets `A14` så chippet läser sin övre halva.
+
+    ✓ SRAM `/WE`: synkroniseras med `PHI2` via U4B + U4C, så skrivning sker bara när `R/W`=LÅG och `PHI2`=HÖG. Inga falska skrivningar vid 1 MHz.
 
 ### Sanningstabell — vem svarar på vilken adress?
 
-Varje enhet har en egen region — inga fönster, inga speglingar mellan enheter. Adressavkodningen är bara fyra kablar och en NAND-grind.
+Varje enhet har en egen region — inga fönster, inga speglingar mellan enheter. Adressavkodningen är bara fyra kablar och tre NAND-grindar i samma 74HC00.
 
 | Adressintervall | A15 | A14 | SRAM /CE | VIA CS1·/CS2 | EEPROM /CE | Vem svarar |
 |---|---|---|---|---|---|---|
 | $0000–$7FFF | 0 | – | LÅG ✓ | – | HÖG | SRAM |
 | $8000–$BFFF | 1 | 0 | HÖG | AKTIV ✓ | HÖG | VIA |
 | $C000–$FFFF | 1 | 1 | HÖG | – | LÅG ✓ | EEPROM |
-| VIA: CS1 = A15 (aktivt hög) och /CS2 = A14 (aktivt låg) — aktiveras när A15=1 och A14=0. A0–A3 går till RS0–RS3 och väljer register; de speglas var 16:e byte i fönstret. EEPROM: A14 kopplas också till chippets A14 så det läser övre halvan. |  |  |  |  |  |  |
+
+VIA: CS1 = A15 (aktivt hög) och /CS2 = A14 (aktivt låg) — aktiveras när A15=1 och A14=0. A0–A3 går till RS0–RS3 och väljer register; de speglas var 16:e byte i fönstret. EEPROM: A14 kopplas också till chippets A14 så det läser övre halvan.
 
 ## Kopplingar
 
@@ -69,6 +78,7 @@ Här är vad som ändras jämfört med steg 10. Allt annat — ström, klocka, r
 |---|---|---|---|
 | 1 | `A14` | CPU A14 (NY!) | Öppnar den andra halvan av 62256 — SRAM blir 32 KB |
 | 20 | `/CE` | CPU `A15` direkt (aktivt låg) | LÅG när A15=0 — hela nedre halvan, ingen grind behövs |
+| 27 | `/WE` | 74HC00 U4C pin 8 (NY!) | Klocksynkroniserad skrivsignal — LÅG endast när `R/W`=LÅG och `PHI2`=HÖG |
 
 ### VIA — flyttad till `$8000`
 
@@ -85,18 +95,25 @@ Här är vad som ändras jämfört med steg 10. Allt annat — ström, klocka, r
 | 20 | `/CE` | NAND-grindens utgång (74HC00 pin 3) | LÅG när A15=1 och A14=1 → $C000–$FFFF |
 | 1 | `A14` | CPU `A14` | EEPROM läser sin övre halva — $C000–$FFFF |
 
-### Adressavkodning — en enda NAND-grind
+### Adressavkodning och SRAM-skrivning — tre NAND-grindar i samma 74HC00
 
-Här är tricket: kretsarnas egna chip-select-pinnar gör avkodningen. SRAM:s `/CE` är aktivt låg, och VIA:n har *två* chip-selects med motsatt polaritet — `CS1` (pin 24, aktivt hög) och `/CS2` (pin 23, aktivt låg). Då matchar adressbitarna kretsarna direkt, och bara EEPROM:s `/CE` behöver en NAND-grind. Aktiveringslogiken finns i sanningstabellen i Adressavkodning-sektionen ovan, och de fyra direktanslutningarna — SRAM `/CE`, VIA `CS1`/`/CS2` och EEPROM `A14` — står i kretstabellerna ovan. Här visas bara NAND-grinden. 
+Här är tricket: kretsarnas egna chip-select-pinnar gör avkodningen. SRAM:s `/CE` är aktivt låg, och VIA:n har *två* chip-selects med motsatt polaritet — `CS1` (pin 24, aktivt hög) och `/CS2` (pin 23, aktivt låg). Då matchar adressbitarna kretsarna direkt, och bara EEPROM:s `/CE` behöver en NAND-grind (U4A). De två övriga lediga grindarna i samma 74HC00 (U4B och U4C) används till att synkronisera SRAM:ns skrivsignal med `PHI2`, så att `/WE` bara går LÅG när `R/W`=LÅG och `PHI2`=HÖG. Det kostar inga nya komponenter och gör minnet 100 % stabilt inför 1 MHz-hoppet i steg 12. Aktiveringslogiken finns i sanningstabellen i Adressavkodning-sektionen ovan, och de direktanslutna signalerna står i kretstabellerna ovan.
 
-??? note "📦 Kopplingar — 74HC00 NAND-grind"
+??? note "📦 Kopplingar — 74HC00 NAND-grindar"
 
     | Pin | Signal | Kopplas till | Varför |
     |---|---|---|---|
-    | 74HC00 — endast en NAND-grind |  |  |  |
-    | 1, 2 | `A15`, `A14` (in) | CPU `A15`, CPU `A14` | NAND(`A15`, `A14`) — HÖG när någon är 0 |
+    | 74HC00 — U4A, U4B och U4C (U4D oanvänd) |  |  |  |
+    | 1, 2 | `A15`, `A14` (in) | CPU `A15`, CPU `A14` | U4A: NAND(`A15`, `A14`) — HÖG när någon är 0 |
     | 3 | EEPROM `/CE` (ut) | AT28C256 pin 20 | LÅG när A15=1 och A14=1 → $C000–$FFFF |
+    | 4, 5 | `R/W` (in) | CPU `R/W` (pin 34), båda ingångarna sammankopplade | U4B: inverterare → ut = NOT(`R/W`) |
+    | 6 | NOT(`R/W`) (ut) | U4C pin 9 | HÖG vid skrivning (`R/W`=LÅG) |
+    | 9 | NOT(`R/W`) (in) | U4B pin 6 | Ingång till U4C |
+    | 10 | `PHI2` (in) | CPU `PHI2` (pin 37) | Ingång till U4C |
+    | 8 | SRAM `/WE` (ut) | 62256 pin 27 | U4C: LÅG endast när `R/W`=LÅG och `PHI2`=HÖG |
     | 14, 7 | VCC, GND | +5V, GND | Strömmatning |
+
+    Med den här kopplingen går SRAM:ns `/WE` bara LÅG när CPU:n skriver (`R/W`=LÅG) och klockan är HÖG (`PHI2`=HÖG). Adressbussen, som byter värde medan `PHI2` är LÅG, hinner därmed bli helt stabil innan skrivningen sker — inga falska skrivningar vid 1 MHz.
 
 ## Minneskarta
 
@@ -138,25 +155,39 @@ Nu används hela 64 KB, varje enhet på sin egen tydliga region: **SRAM** nedtil
 ??? note "📦 Arduino-kod"
 
     ```cpp
-    --8<-- "Mega_2560_6502/src/step1.inc"
+    --8<-- "Mega_2560_6502/src/step11.inc"
     ```
 
-## Länkskript — program.cfg
+## Länkskript och assemblerfil — asm/step11/
 
-I steg 8 skapade jag `program.cfg` — länkaren ld65:s karta över minnet. Den talar om var i adressrymden koden hamnar. Nu uppdateras den: ROM:en ligger nu rent på `$C000`–`$FFFF` (16 KB) — inga fönster eller gap längre.
+I steg 8 skapade jag `asm/program.cfg` för Arduino-emuleringen (PROGMEM). Den filen lämnar jag helt orörd så att steg 8 och steg 9 fortsätter fungera. I stället skapar jag en egen katalog `asm/step11/` med programmet och länkskriptet för den nya adressrymden.
 
-1. Jag öppnar `asm/program.cfg` i mitt PlatformIO-projekt — samma fil som skapades i steg 8.
-1. Jag ersätter innehållet med koden nedan och sparar.
-1. Jag bygger projektet — `build_asm.py` skickar filen till ld65 automatiskt (`-C program.cfg`). Inget att köra manuellt.
-1. Assembler-filen behöver inga ändringar — segmenten nedan matchar den.
+Två saker ändras i programmet: VIA:ns register flyttar från `$4000` till `$8000`–`$8003`, och koden startar nu på `$C000` i stället för `$8000`. Det nya länkskriptet `asm/step11/program_step11.cfg` bygger en komplett 32 KB-binär för AT28C256. Den undre halvan (EEPROM `$0000`–`$3FFF`, CPU `$8000`–`$BFFF`) fylls med `$FF` — tack vare att A14 på EEPROM:et är kopplad till CPU A14 läser chippet sin övre halva när CPU:n läser `$C000`–`$FFFF`. Därför hamnar koden på rätt plats i EEPROM:et när hela 32 KB-bilden bränns från adress 0, utan manuella offset-flaggor.
 
-??? note "📦 Länkskript"
+??? note "📦 Länkskript — program_step11.cfg"
 
     ```cfg
-    --8<-- "Mega_2560_6502/asm/program.cfg"
+    --8<-- "Mega_2560_6502/asm/step11/program_step11.cfg"
     ```
 
-Koden läggs i `$C000`–`$FFFF` (ROM, 16 KB). Reset-vektorn ligger som alltid på `$FFFA`–`$FFFF`.
+Programmet byggs automatiskt av `build_asm.py` när PlatformIO körs, men kan också byggas för hand:
+
+``` text title="Terminal"
+cd Mega_2560_6502
+ca65 -o asm/step11/program_step11.o asm/step11/program_step11.asm
+ld65 -C asm/step11/program_step11.cfg -o asm/step11/program_step11.bin asm/step11/program_step11.o
+python3 scripts/upload_eeprom.py asm/step11/program_step11.bin /dev/ttyACM1
+```
+
+Koden läggs i `$C000`–`$FFFF` (ROM, 16 KB) och reset-vektorn ligger som alltid på `$FFFA`–`$FFFF`. Resultatet är en 32 768 bytes stor EEPROM-bild, klar att brännas direkt från EEPROM-adress 0.
+
+## Kontrollista innan strömpåslag
+
+- [ ] `SRAM A14` (pin 1) och `EEPROM A14` (pin 1) är anslutna till `CPU A14`
+- [ ] `SRAM /CE` (pin 20) är direkt kopplad till `CPU A15`
+- [ ] `VIA CS1` (pin 24) till `A15` och `VIA /CS2` (pin 23) till `A14`
+- [ ] `SRAM /WE` (pin 27) går via den klocksynkroniserade `74HC00`-utgången (pin 8)
+- [ ] EEPROM är ombränt med `asm/step11/program_step11.bin`
 
 ## Exempel på körning
 
@@ -184,13 +215,18 @@ När jag laddat upp koden och startat datorn ser jag i seriemonitorn att enheter
 === "LCD 16×2"
 
     ```text
-    === 6502 VIA LCD ===
-    Hello from W65C02!
+    = 6502 VIA LCD =
+    Hello, W65C02S!
     ```
 
-Samma program som steg 8–10, men VIA:n adresseras nu på `$8000` istället för `$4000`.
+Samma program som steg 8–10, men VIA:n adresseras nu på `$8000` istället för `$4000` (VIA_ORB = `$8000`, VIA_ORA = `$8001`). Programmet ligger i `asm/step11/program_step11.asm` och byggs mot `asm/step11/program_step11.cfg`.
 
 Lägg märke till skillnaden mot steg 10: SRAM-skrivningar kan nu ske var som helst i `$0000`–`$7FFF`, VIA:n svarar på `$8000` och EEPROM på `$C000`. Bussloggen visar tydligt vilken enhet som pratar.
+
+!!! tip "Prova själv!"
+
+    1. Skriv och läs en testbyte högt uppe i den nyöppnade övre halvan av SRAM, till exempel på adress `$6000` (som tidigare låg död i Steg 9–10!), och verifiera i seriemonitorn att `← SRAM` svarar.
+    2. Mät på `74HC00` pin 8 (`SRAM /WE`) medan du stegar en skrivinstruktion och se hur skrivpulsen bara aktiveras när `PHI2` är HÖG.
 
 ## Så här felsöker man
 
@@ -200,5 +236,8 @@ Här är några saker man kontrollerar:
 - Svarar VIA:n inte på `$8000`? Då kontrollerar man `CS1` (pin 24) = `A15` (hög) och `/CS2` (pin 23) = `A14` (låg) — VIA:n kräver båda samtidigt. Man dubbelkollar att `RS0–RS3` fortfarande går till `A0–A3`.
 - Är SRAM fortfarande bara 16 KB? Då är `A14` (SRAM pin 1) inte ansluten. Utan den kan processorn inte nå `$4000`–`$7FFF`.
 - Busskrockar? Då kan två enheter svara samtidigt om avkodningen är fel. Man mäter `/CE` och `/CS2` medan CPU:n läser — exakt en ska vara LÅG.
-- Kraschar programmet vid `$8000`? Då placerade länkskriptet kod i VIA-fönstret. Man kontrollerar `program.cfg` — ROM ska börja på `$C000`, inte tidigare.
+- Kraschar programmet vid `$8000`? Då placerade länkskriptet kod i VIA-fönstret. Man kontrollerar `asm/step11/program_step11.cfg` — ROM ska börja på `$C000`, inte tidigare.
 
+## Vad händer härnäst?
+
+Nu återstår bara en enda tråd till Arduinon som datorn faktiskt behöver: klockpulsen på `PHI2` (och reset). I Steg 12 ersätter jag Arduinon med en 1 MHz kristallklocka och gör datorn helt fristående.

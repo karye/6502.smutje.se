@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 450" role="img" aria-label="Steg 12 fristående 1 MHz kristallklocka med 74HC393 och RC-resetkrets">
+  <rect width="940" height="450" rx="10" fill="#ffffff"/>
+  <text x="28" y="34" fill="#0f172a" font-family="sans-serif" font-size="15.5" font-weight="700">Steg 12 — Fristående 1 MHz-klocka (16 MHz ÷ 16) och Power-On Reset (RC-krets)</text>
+  <text x="28" y="53" fill="#64748b" font-family="sans-serif" font-size="11.5">Arduinon kopplas bort helt! Två små kretsar ger datorn eget hjärtslag och automatisk startpuls.</text>
+
+  <!-- PANEL A (VÄNSTER): KLOCKKEDJAN 16 MHz -> 1 MHz -->
+  <rect x="26" y="74" width="510" height="346" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.8"/>
+  <text x="46" y="102" fill="#0f172a" font-family="sans-serif" font-size="13" font-weight="700">A. Klockkedja: 16 MHz kristalloscillator → 74HC393 → 1 MHz PHI2</text>
+
+  <!-- 16 MHz Oscillator DIL-14 -->
+  <rect x="48" y="142" width="166" height="176" rx="7" fill="#ffffff" stroke="#334155" stroke-width="2"/>
+  <rect x="49" y="143" width="164" height="28" rx="6" fill="#e2e8f0"/>
+  <text x="131" y="162" text-anchor="middle" fill="#0f172a" font-family="monospace" font-size="11.5" font-weight="700">16 MHz Oscillator</text>
+  <text x="131" y="186" text-anchor="middle" fill="#64748b" font-family="monospace" font-size="10">DIL-14 (helkapsel)</text>
+  <text x="62" y="214" fill="#dc2626" font-family="monospace" font-size="10.5" font-weight="700">Pin 14: VCC (+5V)</text>
+  <text x="62" y="236" fill="#334155" font-family="monospace" font-size="10.5">Pin 7:  GND</text>
+  <text x="62" y="258" fill="#64748b" font-family="monospace" font-size="10">Pin 1:  NC (öppen)</text>
+  <text x="202" y="294" text-anchor="end" fill="#15803d" font-family="monospace" font-size="11" font-weight="700">Pin 8: OUT</text>
+
+  <!-- 74HC393 Delare -->
+  <rect x="272" y="142" width="238" height="222" rx="7" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+  <rect x="273" y="143" width="236" height="28" rx="6" fill="#fef3c7"/>
+  <text x="391" y="162" text-anchor="middle" fill="#78350f" font-family="monospace" font-size="11.5" font-weight="700">74HC393 (4-bit räknare)</text>
+  <text x="286" y="196" fill="#dc2626" font-family="monospace" font-size="10">Pin 14 = +5V (+100nF) · Pin 7 = GND</text>
+  <text x="286" y="220" fill="#334155" font-family="monospace" font-size="10.5" font-weight="600">Pin 2 (1MR) ──► GND (räknar alltid)</text>
+  <text x="286" y="250" fill="#64748b" font-family="monospace" font-size="10">Pin 3 (1Q0): ÷2  = 8 MHz</text>
+  <text x="286" y="268" fill="#64748b" font-family="monospace" font-size="10">Pin 4 (1Q1): ÷4  = 4 MHz</text>
+  <text x="286" y="286" fill="#64748b" font-family="monospace" font-size="10">Pin 5 (1Q2): ÷8  = 2 MHz</text>
+  <text x="286" y="294" fill="#0f172a" font-family="monospace" font-size="11" font-weight="700"></text>
+  <text x="286" y="314" fill="#15803d" font-family="monospace" font-size="11" font-weight="700">Pin 1 (1CLK) ◄── 16 MHz in</text>
+  <rect x="284" y="326" width="214" height="26" rx="5" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="391" y="343" text-anchor="middle" fill="#14532d" font-family="monospace" font-size="11" font-weight="700">Pin 6 (1Q3): ÷16 = 1,0 MHz UT</text>
+
+  <!-- Klockledning Osc pin 8 -> 74HC393 pin 1 -->
+  <polyline points="214,290 244,290 244,310 272,310" fill="none" stroke="#16a34a" stroke-width="2.3"/>
+  <!-- 1 MHz ut till CPU & VIA -->
+  <polyline points="391,352 391,394" fill="none" stroke="#16a34a" stroke-width="2.4"/>
+  <text x="280" y="408" text-anchor="middle" fill="#15803d" font-family="monospace" font-size="11" font-weight="700">1,000 MHz PHI2 ──► CPU pin 37 &amp; VIA pin 25</text>
+
+  <!-- PANEL B (HÖGER): POWER-ON RESET (RC-KRETS + KNAPP) -->
+  <rect x="556" y="74" width="358" height="346" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.8"/>
+  <text x="576" y="102" fill="#0f172a" font-family="sans-serif" font-size="13" font-weight="700">B. Power-On Reset (RC-krets + knapp)</text>
+
+  <!-- +5V Matning -->
+  <text x="650" y="138" text-anchor="middle" fill="#dc2626" font-family="monospace" font-size="12" font-weight="700">+5V</text>
+  <line x1="638" y1="145" x2="662" y2="145" stroke="#dc2626" stroke-width="2.6"/>
+  <line x1="650" y1="145" x2="650" y2="168" stroke="#dc2626" stroke-width="2"/>
+
+  <!-- 10 kOhm Pull-up -->
+  <rect x="642" y="168" width="16" height="44" rx="2" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
+  <text x="632" y="188" text-anchor="end" fill="#0f172a" font-family="monospace" font-size="10.5" font-weight="700">10 kΩ</text>
+  <text x="632" y="203" text-anchor="end" fill="#64748b" font-family="sans-serif" font-size="9.5">Pull-up</text>
+
+  <!-- /RESET-nod (y=242) -->
+  <line x1="650" y1="212" x2="650" y2="278" stroke="#16a34a" stroke-width="2.2"/>
+  <circle cx="650" cy="242" r="4" fill="#16a34a"/>
+  <line x1="650" y1="242" x2="800" y2="242" stroke="#16a34a" stroke-width="2.4"/>
+
+  <!-- Målruta för /RESET -->
+  <rect x="795" y="218" width="104" height="48" rx="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.8"/>
+  <text x="847" y="238" text-anchor="middle" fill="#14532d" font-family="monospace" font-size="11" font-weight="700">/RESET ut:</text>
+  <text x="847" y="255" text-anchor="middle" fill="#14532d" font-family="monospace" font-size="9.8">CPU(40) VIA(34)</text>
+
+  <!-- 10 uF Elektrolytkondensator till GND -->
+  <line x1="636" y1="278" x2="664" y2="278" stroke="#334155" stroke-width="2.6"/>
+  <line x1="636" y1="287" x2="664" y2="287" stroke="#334155" stroke-width="2.6"/>
+  <text x="670" y="274" fill="#dc2626" font-family="monospace" font-size="11" font-weight="700">+</text>
+  <text x="628" y="282" text-anchor="end" fill="#0f172a" font-family="monospace" font-size="10.5" font-weight="700">10 µF</text>
+  <text x="628" y="296" text-anchor="end" fill="#64748b" font-family="sans-serif" font-size="9.5">Elektrolyt</text>
+  <line x1="650" y1="287" x2="650" y2="336" stroke="#334155" stroke-width="2"/>
+
+  <!-- Parallell Reset-tryckknapp vid x=742 -->
+  <circle cx="742" cy="242" r="3.5" fill="#16a34a"/>
+  <line x1="742" y1="242" x2="742" y2="272" stroke="#16a34a" stroke-width="2"/>
+  <circle cx="742" cy="275" r="3" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
+  <circle cx="742" cy="303" r="3" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
+  <line x1="750" y1="272" x2="750" y2="306" stroke="#334155" stroke-width="2.2"/>
+  <line x1="750" y1="289" x2="760" y2="289" stroke="#334155" stroke-width="2.2"/>
+  <text x="767" y="293" fill="#0f172a" font-family="monospace" font-size="10" font-weight="700">RESET-knapp</text>
+  <line x1="742" y1="306" x2="742" y2="336" stroke="#334155" stroke-width="2"/>
+
+  <!-- Gemensam GND-skena -->
+  <line x1="650" y1="336" x2="742" y2="336" stroke="#334155" stroke-width="2"/>
+  <circle cx="696" cy="336" r="3" fill="#334155"/>
+  <line x1="696" y1="336" x2="696" y2="352" stroke="#334155" stroke-width="2"/>
+  <line x1="682" y1="352" x2="710" y2="352" stroke="#334155" stroke-width="2.4"/>
+  <line x1="687" y1="358" x2="705" y2="358" stroke="#334155" stroke-width="2"/>
+  <line x1="692" y1="364" x2="700" y2="364" stroke="#334155" stroke-width="1.8"/>
+  <text x="696" y="382" text-anchor="middle" fill="#334155" font-family="monospace" font-size="10.5" font-weight="700">GND</text>
+  <text x="735" y="406" text-anchor="middle" fill="#64748b" font-family="sans-serif" font-size="10">Håller /RESET LÅG i ~50 ms vid strömpåslag</text>
+</svg>

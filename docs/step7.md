@@ -1,5 +1,7 @@
 # VIA + LCD, styrd av 6502
 
+<p><a class="md-button" href="assets/simulator/simulator.html?steg=7" target="_blank" rel="noopener">Öppna Steg 7 i simulatorn (ny flik)</a></p>
+
 Det här är det stora steget: från att Arduino sköter allt till att processorn själv styr LCD-displayen.
 
 ## Mål
@@ -16,6 +18,20 @@ En **74HC00** (två NAND-grindar) avkodar adressbussen så att VIA:n hamnar på 
 
 När allt fungerar har jag en dator där CPU:n själv styr I/O via minnesmappade adresser. Arduino är nu bara minnesemulator och klocka — all logik för LCD:n körs på **6502**.
 
+!!! abstract "Datorns arkitektur i detta steg"
+
+    **CPU:** W65C02S (Äkta) · **I/O:** W65C22 VIA + 74HC00 + LCD (Äkta — NYTT!) · **RAM & ROM:** Arduino · **Klocka:** Arduino (500 Hz)
+
+### Vad är nytt i det här steget?
+
+Det här kapitlet är stort, så jag delar upp det i fem hanterbara bitar:
+
+1. VIA-kretsens portar och register — vad `ORB`, `ORA`, `DDRB` och `DDRA` gör.
+2. Adressavkodning med 74HC00 så att VIA:n hamnar på `$4000`.
+3. Ett snabbtest med en lysdiod på PB0 — fem minuters felsökning innan LCD:n kopplas in.
+4. LCD i 8-bitarsläge styrd direkt av VIA:ns portar.
+5. Arduino kliver åt sidan med `is_via()` och svarar inte längre på VIA-adresser.
+
 ## Nya komponenter
 
 De här kretsarna är starten på en riktig datorarkitektur. 
@@ -24,7 +40,7 @@ De här kretsarna är starten på en riktig datorarkitektur.
 |---|---|---|
 | 1 | W65C22 VIA (DIP-40) | 2×8-bit I/O-portar (PA0–PA7, PB0–PB7), 4 registerväljare |
 | 1 | 74HC00 (quad 2-input NAND) | Adressavkodning — genererar chip select-signaler |
-| 1 | LCD 16×2 (parallell, t.ex. QC1602A) | Ansluts till VIA:ns PB0–PB7 + kontrollpinnar |
+| 1 | LCD 16×2 (parallell, t.ex. QC1602A) | Samma LCD från steg 5 som nu flyttas från Arduino till VIA:ns PB0–PB7 + kontrollpinnar |
 | 1 | 100 nF keramisk kondensator | Avkoppling vid VIA:ns VCC/GND |
 
 ## Så här fungerar en VIA
@@ -41,7 +57,7 @@ LCD:ns *fallande flank* är den sista pusselbiten: displayen läser databussen i
 
 Schemat visar hur fyra kretsar nu delar på adress- och databussen: CPU, Arduino, VIA och **74HC00**. VIAn får sin klocka, `R/W` och reset från CPU:n, medan **74HC00**:ns utsignal till `/CS2` avgör när VIAn får prata. LCD:n har flyttat från Arduino till VIA:ns portar.
 
-![Steg 7 — VIA + LCD](schematics/steg-7.png)
+![Steg 7 — VIA + LCD](schematics/steg-7.svg)
 
 ## W65C22 VIA — pinout
 
@@ -113,7 +129,22 @@ Här är kopplingarna för U4A + U4B i **74HC00**:an. De avgör när VIAn ska sv
     | 14 | `VCC` | +5V | Strömmatning |
     | 7 | `GND` | GND | Systemjord |
 
-### LCD 16×2 (parallell)
+## Mellansteg: Verifiera VIA med en blinkande lysdiod
+
+Innan de tio LCD-kablarna kopplas in är det klokt att först bevisa att CPU, bussar, 74HC00 och VIA pratar med varandra. Koppla tillfälligt lysdioden + `220 Ω` från Steg 1 mellan **VIA `PB0` (pin 10)** och `GND` (anod mot PB0 via motståndet, katod till GND).
+
+Aktivera sedan LED-testet genom att avkommentera `// #define VIA_LED_TEST` högst upp i `src/step7.inc` (eller bygga med `-DVIA_LED_TEST`). Då laddar `load_led_test()` ett minimalt program på `$8000` som sätter `DDRB` till utgångar och växlar `PB0` hög/låg i en oändlig loop:
+
+```text
+A9 FF 8D 02 40    LDA #$FF ; STA $4002 (DDRB = utgångar)
+A9 01 8D 00 40    LDA #$01 ; STA $4000 (PB0 hög — LED tänd)
+A9 00 8D 00 40    LDA #$00 ; STA $4000 (PB0 låg — LED släckt)
+4C 05 80          JMP $8005 (börja om)
+```
+
+Om lysdioden blinkar när du kör eller stegar med knapparna vet du till 100 % att CPU, bussar, 74HC00 och VIA fungerar! Kommentera bort `#define VIA_LED_TEST` igen och koppla in LCD-displayens kablar.
+
+## Kopplingar — LCD 16×2 (parallell)
 
 Här är kopplingarna för LCD:n, som nu styrs av VIAn istället för Arduino. Datapinnarna `DB0–DB7` går till VIA:ns port B, och kontrollpinnarna `RS` och `E` går till port A. Jag läser aldrig från LCD:n, så `R/W` är alltid LÅG.
 
@@ -135,12 +166,14 @@ Här är kopplingarna för LCD:n, som nu styrs av VIAn istället för Arduino. D
 
 **6502**-processorn har 16 adresslinjer = 64 KB adressrymd. Arduinon svarar på adresser där den har data, och tri-statar vid **VIA**-adresser så den fysiska kretsen kan svara.
 
+Just nu är det en medvetet enkel provisorisk karta: VIA:n ligger på `$4000` och Arduino svarar som ROM på `$8000` och uppåt. När SRAM:et och EEPROM:et kommer in i Steg 9–10 blir det trångt, och i Steg 11 städar jag upp hela adressrymden till en klassisk 64 KB-layout utan extra kretsar.
+
 <div class="memmap">
 
       <div style="min-height:8px;display:flex;align-items:stretch;border-bottom:1px solid #e5e7eb">
         <div style="min-height:8px;width:5rem;padding-right:.75rem;display:flex;flex-direction:column;justify-content:space-between;text-align:right">
           <span style="color:#6b7280">$FFFF</span>
-          <span style="color:#6b7280">$FFFA</small>
+          <span style="color:#6b7280">$FFFA</span>
         </div>
         <div style="min-height:8px;flex:1 1 0%;background-color:#f3e8ff;border-left:1px solid #c4b5fd;border-right:1px solid #c4b5fd;padding-left:.5rem;padding-right:.5rem;display:flex;align-items:center">vectors[6] — NMI, RESET, IRQ</div>
         <div style="width:3.5rem;text-align:right;color:#6b7280;padding-right:.5rem">6 B</div>
@@ -248,21 +281,21 @@ Tabellen nedan visar hur Arduino bygger 6502-programmet i minnet, byte för byte
     | Clear display + Entry mode: increment, no shift |  |  |  |
     | 9 | LDA #$01 STA $4000 LDA #$04 · STA $4001 LDA #$00 · STA $4001 | A9 01 8D 00 40 A9 04 8D 01 40 A9 00 8D 01 40 | Clear display |
     | 10 | LDA #$06 STA $4000 LDA #$04 · STA $4001 LDA #$00 · STA $4001 | A9 06 8D 00 40 A9 04 8D 01 40 A9 00 8D 01 40 | Entry mode: increment, no shift |
-    | Rad 1: "=== 6502 VIA LCD ===" (cursor till $00) |  |  |  |
+    | Rad 1: "= 6502 VIA LCD =" (cursor till $00) |  |  |  |
     | 11 | LDA #$80 · STA $4000 LDA #$04 · STA $4001 LDA #$00 · STA $4001 | A9 80 8D 00 40 … | Kommando $80 = sätt DDRAM-adress 0 (rad 1, pos 0) |
     | 12 | LDA #$01 · STA $4001 | A9 01 8D 01 40 | RS=1 (data-läge) |
-    | 13 | För varje tecken: LDA #tecken · STA $4000 LDA #$05 · STA $4001 LDA #$01 · STA $4001 | A9 xx 8D 00 40 A9 05 8D 01 40 A9 01 8D 01 40 | Data + RS=1,E=1 → RS=1,E=0 (fallande flank). 19 tecken |
-    | Rad 2: "W65C02" (cursor $C0) |  |  |  |
-    | 14 | LDA #$C0 … | Cursor till rad 2 → "W65C02" |  |
+    | 13 | För varje tecken: LDA #tecken · STA $4000 LDA #$05 · STA $4001 LDA #$01 · STA $4001 | A9 xx 8D 00 40 A9 05 8D 01 40 A9 01 8D 01 40 | Data + RS=1,E=1 → RS=1,E=0 (fallande flank). 16 tecken |
+    | Rad 2: "Hello, W65C02S!" (cursor $C0) |  |  |  |
+    | 14 | LDA #$C0 … | Cursor till rad 2 → "Hello, W65C02S!" (15 tecken) |  |
     | Clear + loop |  |  |  |
     | 17 | LDA #$01 · STA $4000 LDA #$04 · STA $4001 LDA #$00 · STA $4001 | A9 01 8D 00 40 … | Clear display |
     | 18 | JMP hello_start | 4C xx xx | Hoppa tillbaka till rad 1 — oändlig loop |
 
 ### `is_via()` — Arduinons sätt att kliva ur vägen
 
-Den viktigaste nya funktionen är `is_via()`. Den returnerar `true` för adresser mellan `$4000` och `$400F` — de 16 bytes som W65C22 VIA-kretsen ockuperar. När CPU:n läser eller skriver till dessa adresser måste Arduino *tri-state* databussen (`DDRA = 0x00`) så att den fysiska VIA-kretsen kan svara. Om Arduino skulle driva bussen samtidigt som VIA:n blir det en busskollision.
+Den viktigaste nya funktionen är `is_via()`. Den returnerar `true` för hela fönstret `$4000`–`$7FFF` — VIA-kretsens 16 register speglas var 16:e byte i det avkodade området, och Arduino måste hålla sig borta från hela fönstret för att aldrig krocka på bussen. När CPU:n läser eller skriver till dessa adresser måste Arduino *tri-state* databussen (`DDRA = 0x00`) så att den fysiska VIA-kretsen kan svara. Om Arduino skulle driva bussen samtidigt som VIA:n blir det en busskollision.
 
-Samma logik gäller i `write_mem()`: om adressen är en VIA-adress gör Arduinon ingenting. VIAn tar emot skrivningen direkt från CPU:n via den delade databussen. Arduino är en passiv åskådare för just dessa 16 adresser.
+Samma logik gäller i `write_mem()`: om adressen är en VIA-adress gör Arduinon ingenting. VIAn tar emot skrivningen direkt från CPU:n via den delade databussen. Arduino är en passiv åskådare för hela VIA-fönstret.
 
 ### `read_mem()` och `write_mem()` — nu med full adressrymd
 
@@ -286,8 +319,16 @@ Komplett Arduino-kod för steg 7:
 ??? note "📦 Arduino-kod"
 
     ```cpp
-    --8<-- "Mega_2560_6502/src/step1.inc"
+    --8<-- "Mega_2560_6502/src/step7.inc"
     ```
+
+## Kontrollista innan strömpåslag
+
+- [ ] VIA är rättvänd: på W65C22 är `VDD` pin **20** och `VSS` pin **1** — tvärtom mot W65C02S!
+- [ ] `74HC00` har `VCC` (pin 14) och `GND` (pin 7)
+- [ ] VIA `CS1` (pin 24) är kopplad till `+5V` och `/CS2` (pin 23) enligt schemat
+- [ ] `100 nF` avkoppling sitter vid VIA
+- [ ] LCD `RS`/`E` och `DB0–DB7` sitter på rätt VIA-pinnar
 
 ## Exempel på körning
 
@@ -323,8 +364,8 @@ När jag laddat upp koden och öppnar seriemonitor ser jag programmet genomlöpa
 === "LCD 16×2"
 
     ```text
-    === 6502 VIA LCD ===
-    Hello from W65C02!
+    = 6502 VIA LCD =
+    Hello, W65C02S!
     ```
     
 CPU:n har skrivit två rader text till LCD:n via VIA:ns portar. Varje tecken skickades som en `W $4000` i seriemonitor.
@@ -332,6 +373,11 @@ CPU:n har skrivit två rader text till LCD:n via VIA:ns portar. Varje tecken ski
 Varje `W $4000` eller `W $4001` är CPU:n som skriver till VIA:ns register — Arduino gör ingenting, den fysiska VIA-kretsen fångar upp skrivningen och styr LCD:n. Texten rullar fram på displayen, tecken för tecken, styrd helt av 6502-processorn.
 
 När programmet når slutet hoppar det tillbaka till början och skriver om alltihop. Clear display, skriv text, clear display — i en oändlig loop. Datorn är nu självförsörjande: CPU:n styr I/O, Arduino levererar bara programkoden och klockan.
+
+!!! tip "Prova själv!"
+
+    1. Ändra strängarna `line1` och `line2` i `setup()` till ditt eget namn eller ett meddelande.
+    2. Byt ut LCD-kommandot `$0C` (*Display ON, cursor OFF*) mot `$0F` (*Display ON, cursor ON, blink ON*) i initieringssekvensen — ser du den klassiska blinkande 70-talsmarkören efter texten?
 
 ## Så här felsöker man
 
@@ -361,3 +407,7 @@ Serial.print(" D8="); Serial.print(digitalRead(8));
 - 74HC00 VCC/GND glömt
 - Arduino driver databussen vid VIA-adresser — koden måste sätta `DDRA`=`0x00`
 - Spänningsfall — mät `VDD` vid CPU, VIA och 74HC00 (alla >4.8V)
+
+## Vad händer härnäst?
+
+Att bygga program genom att mata in råa hex-bytes i `setup()` fungerar, men blir snabbt ohanterligt. I Steg 8 byter jag ut sifferkoderna mot riktig 6502-assembler med `ca65`.

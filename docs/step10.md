@@ -1,5 +1,7 @@
 # EEPROM som ROM
 
+<p><a class="md-button" href="assets/simulator/simulator.html?steg=10a" target="_blank" rel="noopener">Öppna Steg 10a – brännaren i simulatorn (ny flik)</a> <a class="md-button" href="assets/simulator/simulator.html?steg=10b" target="_blank" rel="noopener">Öppna Steg 10b – ROM i simulatorn (ny flik)</a></p>
+
 Med ROM-minne kan datorn starta direkt från ett chip — precis som en Commodore 64 eller Apple II. 
 
 ## Mål
@@ -10,15 +12,19 @@ En *andra Arduino Mega* används som EEPROM-programmerare. Via USB tar den emot 
 
 Arduinon på kopplingsdäcket finns kvar som klocka och diagnostikverktyg.
 
+!!! abstract "Datorns arkitektur i detta steg"
+
+    **CPU:** W65C02S (Äkta) · **I/O:** W65C22 VIA + LCD (Äkta) · **RAM:** 62256 SRAM (Äkta) · **ROM:** AT28C256 EEPROM (Äkta — NYTT!) · **Klocka:** Arduino
+
 ## Nya komponenter
 
-En **AT28C256** EEPROM på 32 KB blir datorns ROM, en extra Arduino Mega agerar programmerare som bränner programmet, en extra 74HC00 avkodar `$8000`–`$FFFF` för EEPROM:et, och en kondensator avkopplar strömmen.
+En **AT28C256** EEPROM på 32 KB blir datorns ROM, en extra Arduino Mega agerar programmerare som bränner programmet, och en kondensator avkopplar strömmen. Någon extra 74HC00 behövs inte: den befintliga 74HC00:n från Steg 7/9 har redan signalen `NOT A15` på pin 3, och den räcker för att aktivera EEPROM:ets `/CE` vid `$8000`–`$FFFF`.
 
 | Antal | Komponent | Används till |
 |---|---|---|
 | 1 | AT28C256 (32KB EEPROM, DIP-28) | Programminne — ersätter Arduino för $8000–$FFFF |
 | 1 | Arduino Mega 2560 (extra) | EEPROM-programmerare — används endast vid bränning |
-| 1 | 74HC00 (extra) | Adressavkodning för EEPROM — /CE vid $8000–$FFFF |
+| — | Befintlig 74HC00 (pin 3, `NOT A15`) | Återanvänds för EEPROM `/CE` vid `$8000–$FFFF` |
 | 1 | 100 nF keramisk kondensator | Avkoppling vid EEPROM:ets VCC/GND |
 | — | Kopplingstråd | Adress, data, kontroll |
 
@@ -31,13 +37,13 @@ En **AT28C256** EEPROM på 32 KB blir datorns ROM, en extra Arduino Mega agerar 
 
 Den andra Arduino Mega kopplas 1:1 till AT28C256. Här finns inga andra kretsar — bara Arduino, EEPROM, och 100Ω skyddsmotstånd på databussen. När bränningen är klar kopplas allt isär.
 
-![Steg 10 — EEPROM-programmerare](schematics/steg-10-1.png)
+![Steg 10 — EEPROM-programmerare](schematics/steg-10-1.svg)
 
 ## Kopplingsschema — datorn med EEPROM
 
-EEPROM:et sitter nu på datorns adress- och databuss tillsammans med SRAM, VIA och Arduino. En extra 74HC00 avkodar `A15` till `/CE` — EEPROM:et aktiveras vid `$8000–$FFFF`.
+EEPROM:et sitter nu på datorns adress- och databuss tillsammans med SRAM, VIA och Arduino. Den befintliga 74HC00:n från Steg 7/9 har redan `NOT A15` på pin 3 — dra en tråd därifrån till EEPROM:ets `/CE` (pin 20) så aktiveras EEPROM:et vid `$8000–$FFFF`. Det går förstås också bra med en separat inverterare om man föredrar det, som ritat i översiktsschemat.
 
-![Steg 10 — datorn med EEPROM](schematics/steg-10-2.png)
+![Steg 10 — datorn med EEPROM](schematics/steg-10-2.svg)
 
 ## Kopplingar
 
@@ -72,15 +78,15 @@ Här är kopplingarna när EEPROM:et sitter på datorns adress- och databuss til
     | 22 | `/OE` | GND | Alltid läs ut — EEPROM är read-only i datorn |
     | 27 | `/WE` | +5V | Aldrig skriva — ROM-läge |
 
-### 74HC00 — EEPROM-avkodning (ny grind)
+### 74HC00 — EEPROM-avkodning (återanvänder `NOT A15`)
 
-En extra **74HC00** vid sidan av den från steg 7/9. En enda grind används som inverterare för `A15`.
+Ingen ny 74HC00 behövs. I Steg 7/9 skapar U4A i den befintliga 74HC00:n redan signalen `NOT A15` på pin 3. En CMOS-utgång driver enkelt både de interna grindarna och EEPROM:ets `/CE`-ingång, så det är bara att dra en tråd från pin 3 till EEPROM pin 20. (En separat inverterargrind fungerar förstås också, som ritat i översiktsschemat.)
 
-??? note "📦 Kopplingar — 74HC00 för EEPROM"
+??? note "📦 Kopplingar — befintlig 74HC00 för EEPROM"
 
     | Pin | Signal | Kopplas till | Varför |
     |---|---|---|---|
-    | 1, 2 | `A15` (in) | CPU `A15` | Båda ingångarna till A15 → NAND = NOT A15 |
+    | 1, 2 | `A15` (in) | CPU `A15` | Befintlig U4A från Steg 7/9: NAND = NOT A15 |
     | 3 | NOT `A15` (ut) | EEPROM `/CE` (pin 20) | LÅG när A15=1 → EEPROM aktivt vid $8000–$FFFF |
     | 14 | `VCC` | +5V | Strömmatning |
     | 7 | `GND` | GND | Systemjord |
@@ -129,9 +135,9 @@ Det här programmet laddas upp på den andra Arduino Mega och tar emot en `.bin`
 
 ### Hur EEPROM-bränning går till
 
-**AT28C256** har inbyggd själv-timing. För att bränna en byte sätter jag adress och data, drar `/WE` låg, väntar minst 10 millisekunder (jag använder 10 för marginal), och drar `/WE` hög igen. Kretsen sköter resten internt. För att läsa tillbaka drar jag `/OE` låg och läser `PINA` — precis som med SRAM.
+**AT28C256** har inbyggd själv-timing. Först läser `write_eeprom()` tillbaka byten och hoppar över den direkt om den redan har rätt värde — det tar bara några mikrosekunder och gör att tomma `0xFF`-celler går blixtsnabbt. Annars sätter jag adress och data, drar `/WE` låg en kort stund (1 µs), och drar `/WE` hög igen. Sedan pollar jag DATA genom att läsa tillbaka tills byten stämmer, med en säkerhets-timeout på 15 ms. Kretsen sköter skrivtiden internt.
 
-Verifieringen läser tillbaka varje byte och jämför med originaldatan. Om något inte stämmer rapporteras adressen och de två värdena. Annars: "OK — 32768 bytes verifierade".
+Protokollet mellan Python och Arduino är sidbaserat: `'P'` + sidnummer + 256 bytes bränner en sida, och `'R'` + sidnummer läser tillbaka 256 råa bytes. `upload_eeprom.py` hoppar som standard över sidor som bara består av `0xFF` (flaggan `--full` tvingar överskrivning av alla sidor). Verifieringen sker i Python, byte för byte mot originalfilen. Om något inte stämmer skrivs exakt adress, förväntat värde och läst värde ut — annars skrivs "OK — 32768 bytes verifierade, 0 avvikelser."
 
 ??? note "📦 EEPROM-programmeraren"
 
@@ -157,10 +163,28 @@ Arduinon är nu reducerad till *klockgenerator, reset-kontroll och seriell diagn
 
 Koden nedan är baserad på steg 9 men med `is_eeprom()` istället för `program[]`. `read_mem()` returnerar 0 för EEPROM-adresser — Arduino rör dem inte.
 
-??? note "📦 Datorns Arduino — step10.inc · 124 rader"
+??? note "📦 Datorns Arduino — step10.inc"
+
     ```cpp
     --8<-- "Mega_2560_6502/src/step10.inc"
     ```
+
+??? tip "Har du bara en enda Arduino Mega 2560? Så här gör du!"
+
+    Du klarar hela projektet med en enda Arduino Mega 2560:
+
+    1. I Steg 10–11 är Arduinons enda uppgift på datorns kopplingsdäck att ge klockpuls (`D2 -> PHI2`), reset (`D4 -> /RESET`) och frivillig serieloggning. Sätt programmeringskopplingen för AT28C256 på ett litet separat kopplingsdäck och flytta över Arduino Mega dit när EEPROM:et ska brännas.
+    2. I Steg 12 har datorn fått sin egen 1 MHz kristalloscillator och RC-reset. Då kan du flytta loss Arduinon permanent och låta den leva vidare som din dedikerade USB-EEPROM-programmerare.
+
+    Som kuriosa: W65C02S har pinnen `BE` (Bus Enable, pin 36) som helt kopplar loss processorn från bussarna när den dras LÅG. I teorin gör det *in-system programming* möjlig — men det är inget som behövs för den här guiden.
+
+## Kontrollista innan strömpåslag
+
+- [ ] EEPROM är rättvänt efter flytten: `VDD` pin 28, `VSS` pin 14
+- [ ] `/WE` (pin 27) är låst till `+5V` — skrivskyddat i datorn
+- [ ] `/OE` (pin 22) är kopplad till `GND`
+- [ ] `/CE` (pin 20) går till `NOT A15` (`74HC00` pin 3)
+- [ ] Rätt 32 KB-bild `asm/program_step10.bin` är bränd och verifierad
 
 ## Exempel på körning
 
@@ -170,18 +194,22 @@ Bygga programmet med **ca65** som vanligt, köra Python-skriptet för att bränn
 
 ```text title="Terminal"
 $ pio run -e step10 -t upload    # Ladda upp dator-Arduinon
-$ python3 scripts/upload_eeprom.py asm/program_hello.bin /dev/ttyACM1
+$ python3 scripts/upload_eeprom.py asm/program_step10.bin /dev/ttyACM1
 
-AT28C256 EEPROM-programmerare
-Redo att ta emot .bin-fil...
-Sida 1/8: Bränner sida 1 (adress $0000)... OK
-Sida 2/8: Bränner sida 2 (adress $0100)... OK
+Öppnar /dev/ttyACM1...
+Skickar 32768 bytes (128 sidor)...
+Hoppar över 119 tomma 0xFF-sidor (använd --full för att skriva dem ändå).
+Sida 1/128 (adress $0000) ... OK
+Sida 2/128 (adress $0100) ... OK
 ...
-Sida 8/8: Bränner sida 8 (adress $0700)... OK
-Alla sidor mottagna.
-Verifierar...
+Sida 8/128 (adress $0700) ... OK
+Sida 128/128 (adress $7F00) ... OK
+Skrev 9 sidor, hoppade över 119 tomma 0xFF-sidor.
+Verifierar 32768 bytes...
+OK — 32768 bytes verifierade, 0 avvikelser.
+Alla sidor klara.
 KLAR
-Totalt brända bytes: 2054
+Klart.
 ```
 
 ### Fas 2 — flytta EEPROM till datorn
@@ -210,11 +238,16 @@ Koppla bort programmerings-Arduinon. Flytta **AT28C256**-chippet till datorns ko
 === "LCD 16×2"
 
     ```text
-    === 6502 VIA LCD ===
-    Hello from W65C02!
+    = 6502 VIA LCD =
+    Hello, W65C02S!
     ```
 
 Varje gång jag ser `← EEPROM` i loggen är det AT28C256 som svarar — inte Arduino. Reset-vektorn på `$FFFC`/`$FFFD` ligger i EEPROM:ets sista bytes, inskrivna av assembler-kedjan. CPU:n läser dem, hoppar till `$8000`, och kör programmet direkt från äkta ROM.
+
+!!! tip "Prova själv!"
+
+    1. Bryt strömmen helt till kopplingsdäcket i 10 sekunder, slå på igen och se hur programmet finns kvar i EEPROM:et och startar direkt!
+    2. Assemblera och bränn in Fibonacci-programmet från Steg 9 på EEPROM:et och kör det helt från äkta ROM + äkta SRAM.
 
 ## Så här felsöker man
 
@@ -225,3 +258,7 @@ Här är några saker man kontrollerar:
 - Misslyckas bränningen? Då mäter man spänningen vid EEPROM:ets `VDD` — den måste vara minst 4.8V. Man använder 12V DC-adapter till programmerings-Arduinon.
 - Busskrockar? Då är 100Ω motstånd på databussen nu ännu viktigare — fyra enheter delar på samma 8 ledningar.
 - Man glömmer inte avkopplingskondensatorn vid EEPROM:ets VDD/GND.
+
+## Vad händer härnäst?
+
+Alla tre huvudkretsarna (SRAM, VIA och EEPROM) sitter nu på bussen, men halva SRAM-chippet ligger oanvänt och adressavkodningen är onödigt krånglig. I Steg 11 städar jag upp hela 64 KB-adressrymden.

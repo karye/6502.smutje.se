@@ -44,30 +44,27 @@ python3 -m venv .venv
 | Antal | Komponent |
 |-------|-----------|
 | 1 | W65C02S (DIP-40) |
-| 1 | Arduino Mega 2560 |
-| 1 | W65C22 VIA (DIP-40) — steg 7 |
-| 1 | 74HC00 (quad NAND) — steg 7 |
-| 1 | 74HC00 (quad NAND) — steg 10 (EEPROM-avkodning) |
-| 1 | 62256 SRAM (DIP-28, 32 KB) — steg 9 |
-| 1 | AT28C256 EEPROM (DIP-28, 32 KB) — steg 10 |
-| 1 | Arduino Mega 2560 (till) — EEPROM-programmerare, steg 10 |
-| 1 | LCD 16×2 eller 20×4 (parallell, t.ex. QC1602A) — steg 5 |
-| 1 | Lysdiod (klockindikering) |
-| 1 | 220 Ω motstånd (LED-strömbegränsning) |
-| 1 | 220 Ω motstånd (LCD-bakgrundsbelysning) |
-| 1 | 10 kΩ potentiometer (LCD-kontrast) |
-| 4 | 10 kΩ motstånd (pull-up: RDY, IRQB, NMIB, SOB) |
-| 1 | 10 kΩ motstånd (pull-up: BE → +5V) |
+| 1 | Arduino Mega 2560 (startmotor, steg 1–11) |
+| 0–1 | Arduino Mega 2560 (extra, valfritt — EEPROM-programmerare i steg 10–13) |
+| 1 | W65C22S VIA (DIP-40) — steg 7–13 |
+| 1 | 74HC00 (quad NAND) — steg 7–13 (en enda krets, tre grindar används i steg 11) |
+| 1 | 62256 SRAM (DIP-28, 32 KB) — steg 9–13 |
+| 1 | AT28C256 EEPROM (DIP-28, 32 KB) — steg 10–13 |
+| 1 | LCD 16×2 eller 20×4 (parallell, t.ex. QC1602A) — steg 5–13 |
+| 1 | 16 MHz kristalloscillator (DIL-14, 5 V) — steg 12–13 |
+| 1 | 74HC393 (dubbel 4-bitars ripple-räknare) — steg 12–13 |
+| 1 | Röd lysdiod (klockindikering) |
 | 8 | 100 Ω motstånd (databuss-skydd) |
-| 1 | 100 nF keramisk kondensator (avkoppling CPU) |
-| 1 | 10 µF elektrolytisk kondensator (strömstabilisering) |
-| 2 | Tryckknappar (klocksteg, instruktionssteg) |
-| 1 | 16 MHz-oscillator (DIL-14) — steg 12 |
-| 1 | 74HC393 (dubbel 4-bitars ripple-räknare) — steg 12 |
-| 1 | Tryckknapp (till) — reset, steg 12 |
-| 1 | 10 kΩ motstånd (till) — reset pull-up, steg 12 |
-| 1 | 10 µF elektrolytisk kondensator (till) — reset-RC, steg 12 |
-| — | Kopplingsdäck + kopplingstråd |
+| 2 | 220 Ω motstånd (LED-strömbegränsning + LCD-bakgrundsbelysning) |
+| 8 | 10 kΩ motstånd (5 CPU pull-ups: RDY, IRQB, NMIB, SOB, BE + 1 reset + 2 VIA-knappar i steg 13) |
+| 1 | 10 kΩ trimpotentiometer (LCD-kontrast) |
+| 6 | 100 nF keramiska kondensatorer (avkoppling, cirka en per IC + marginal) |
+| 2 | 10 µF elektrolytiska kondensatorer (strömstabilisering + reset-RC) |
+| 3 | Taktila tryckknappar (klocksteg, instruktionssteg, reset) |
+| 1 sats | Solid kopplingstråd 22 AWG i minst 5 färger + dupont-kablar |
+| 3–4 | Kopplingsdäck 830 hål (t.ex. BB830) |
+| 1 | 9–12 V DC-nätadapter med centerpositiv 2,1 mm barrelplugg till Arduino Mega |
+| 1 | 5 V reglerad matning för fristående drift i steg 12–13 |
 
 ---
 
@@ -179,7 +176,7 @@ $7FFF ├──────────────┤
 $0000 └──────────────┘
 ```
 
-Steg 7–10 använde VIA på $4000 (register speglas i $4000–$7FFF). Steg 9–10 använde SRAM på $0000–$3FFF; steg 7–8 hade Arduino-emulerat RAM (1 KB). Från och med steg 11: SRAM täcker hela 32 KB, VIA sitter i ett I/O-fönster på $8000 och EEPROM på $C000.
+Steg 7–10 använde VIA på $4000 (register speglas i $4000–$7FFF). Steg 9–10 använde SRAM på $0000–$3FFF; steg 7–8 hade Arduino-emulerat RAM (1 KB). Från och med steg 11: SRAM täcker hela 32 KB, VIA sitter i ett I/O-fönster på $8000 och EEPROM på $C000. I steg 11 synkroniseras dessutom SRAM:ns /WE med PHI2 via U4B + U4C i 74HC00 (LÅG endast när R/W=LÅG och PHI2=HÖG), så minnet blir stabilt inför 1 MHz i steg 12.
 
 ---
 
@@ -196,9 +193,10 @@ Steg 7–10 använde VIA på $4000 (register speglas i $4000–$7FFF). Steg 9–
 | 7 | W65C22 VIA + 74HC00, LCD via VIA | VIA, 74HC00 |
 | 8 | Assembler-bygge med ca65 | — (samma hårdvara) |
 | 9 | Riktigt RAM (62256 SRAM) | 62256 SRAM |
-| 10 | EEPROM som ROM (AT28C256) | AT28C256 EEPROM, 2:a 74HC00, 2:a Arduino (programmerare) |
+| 10 | EEPROM som ROM (AT28C256) | AT28C256 EEPROM, valfritt 2:a Arduino (programmerare) |
 | 11 | Städad adressrymd | — (omkoppling, ingen ny krets) |
 | 12 | Fristående klocka | 16 MHz-oscillator, 74HC393 |
+| 13 | Knappar och avbrott (`/IRQ`) | Återanvänder 2 knappar + 2 × 10 kΩ pull-up |
 
 ---
 
@@ -255,14 +253,21 @@ src/
 └── program_fib.h   # genereras av build_asm.py
 
 asm/
-├── program.cfg     # ld65-länkskript
-├── program_hello.asm
-└── program_fib.asm
+├── program.cfg            # ld65-länkskript, PROGMEM-bild (steg 8–9)
+├── program_step10.cfg     # ld65-länkskript, 32 KB EEPROM-bild (steg 10)
+├── program_hello.asm      # LCD-hello, $8000
+├── program_fib.asm        # Fibonacci-program
+├── step11/
+│   ├── program_step11.asm # LCD-hello med VIA på $8000, kod på $C000
+│   └── program_step11.cfg # 32 KB EEPROM-bild, undre halvan $FF
+└── standalone/
+    ├── program_standalone.asm # fristående LCD-hello med delay, $C000
+    └── program_standalone.cfg # 32 KB EEPROM-bild, undre halvan $FF
 
 scripts/
-├── build_asm.py    # pre-build-hook: ca65 + ld65 + bin2h för alla *.asm
+├── build_asm.py    # pre-build-hook: ca65 + ld65 + bin2h samt 32 KB EEPROM-bilder
 ├── bin2h.py        # .bin → C-header
-└── upload_eeprom.py # skicka .bin till EEPROM-programmeraren (steg 10)
+└── upload_eeprom.py # skicka .bin, hoppar över 0xFF-sidor och verifierar byte för byte (steg 10–12)
 
 EEPROM_programmer/
 └── EEPROM_programmer.ino  # separat Arduino (steg 10, Arduino IDE)
@@ -270,7 +275,7 @@ EEPROM_programmer/
 
 ## Steg 7: LCD via VIA (8-bit parallell)
 
-CPU:n ($8000-programmet) styr LCD:n genom att skriva till VIA:ns register ($4000–$4003).
+CPU:n ($8000-programmet i steg 8–10, $C000-programmet i steg 11–12) styr LCD:n genom att skriva till VIA:ns register ($4000–$4003 i steg 7–10, $8000–$8003 från steg 11).
 Arduinon är endast minnesemulator + klocka — all LCD-logik körs på 6502.
 
 ### VIA → LCD
@@ -308,6 +313,32 @@ Arduinon är endast minnesemulator + klocka — all LCD-logik körs på 6502.
 | VIA-skrivningar i logg men LCD visar inget | Kontrollera VIA→LCD-kablar, särskilt DB0–DB7 (8 st) |
 | E/RS växlar men LCD blank | Vrid kontrast-potentiometer, kolla bakgrundsbelysning (A/K) |
 | Text skrivs om på flera rader | JMP pekar tillbaka till hello-start istället för halt-loop |
+
+---
+
+## Steg 10–12: EEPROM-bilder och bränning
+
+| Fil | Innehåll | Storlek |
+|-----|----------|---------|
+| `asm/program_hello.bin` | PROGMEM-bild för Arduino (steg 8–9) | 2 054 bytes |
+| `asm/program_fib.bin` | PROGMEM-bild för Arduino (steg 9) | 2 054 bytes |
+| `asm/program_step10.bin` | EEPROM-bild, kod på `$8000`, vektorer på `$FFFA`, fyllnad `$EA` | 32 768 bytes |
+| `asm/step11/program_step11.bin` | EEPROM-bild, undre halvan `$FF`, kod på `$C000`, vektorer på `$FFFA` | 32 768 bytes |
+| `asm/standalone/program_standalone.bin` | EEPROM-bild för steg 12, samma layout som steg 11 | 32 768 bytes |
+
+`upload_eeprom.py` skickar sidindex (0–127), hoppar som standard över helt `0xFF`-fyllda sidor (`--full` tvingar överskrivning), verifierar varje sida byte för byte via `R`-kommandot och rapporterar exakt adress vid avvikelse.
+
+## Steg 11: SRAM /WE-avkodning
+
+I steg 11 används tre av grindarna i den enda 74HC00:n. U4A avkodar EEPROM `/CE` (`NAND(A15, A14)`), medan U4B och U4C synkroniserar SRAM:ns `/WE` med `PHI2`:
+
+| 74HC00 | Koppling | Funktion |
+|--------|----------|----------|
+| U4A (pin 1, 2 → 3) | `A15`, `A14` → EEPROM `/CE` (pin 20) | LÅG vid `$C000`–`$FFFF` |
+| U4B (pin 4, 5 → 6) | `R/W` på båda ingångarna | Inverterare: ut = NOT(`R/W`) |
+| U4C (pin 9, 10 → 8) | U4B pin 6 + `PHI2` → SRAM `/WE` (pin 27) | LÅG endast när `R/W`=LÅG och `PHI2`=HÖG |
+
+Resultatet: SRAM `/WE` går bara LÅG när klockan är HÖG och CPU:n skriver, vilket ger 100 % stabila skrivningar inför 1 MHz-hoppet i steg 12. Inga nya komponenter behövs.
 
 ---
 

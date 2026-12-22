@@ -20,6 +20,10 @@ En uppslagsplats för alla ord du möter i serien — förklaringar som är kort
 
 **Pin CS** — en ingång som talar om för en krets om just den ska svara på bussen just nu.
 
+**Avbrott (`/IRQ`)** — en signal från en krets till CPU:n som ber den avbryta nuvarande program och hoppa till avbrottsrutinen.
+
+**Polling** — att programmet med jämna mellanrum läser av en ingång för att se om något har hänt, i stället för att använda avbrott.
+
 ## Minne
 
 **Adressrymd** — alla 65 536 möjliga adresser (`$0000`–`$FFFF`) som processorn kan nå.
@@ -60,6 +64,12 @@ En uppslagsplats för alla ord du möter i serien — förklaringar som är kort
 
 **Branch** — ett villkorligt hopp som beror på en flagga (`BEQ`, `BCC`, `BNE`…).
 
+**Avbrottsrutin (ISR)** — en subrutin som CPU:n hoppar till automatiskt när ett avbrott inträffar; den avslutas med `RTI` i stället för `RTS`.
+
+**`SEI` / `CLI`** — instruktioner som stänger av respektive slår på hårdvaruavbrotten (`/IRQ`).
+
+**`RTI`** — *Return from Interrupt*: återvänder från en avbrottsrutin och återställer processorstatusregistret som CPU:n sparade vid avbrottet.
+
 ## Kretsar
 
 **VIA (W65C22)** — I/O-krets med två 8-bitars portar (PA, PB) och kontrollpinnar; sitter på processorns bussar.
@@ -80,6 +90,6 @@ En uppslagsplats för alla ord du möter i serien — förklaringar som är kort
 
 ## Bygget
 
-Kopplingsdäck — ett plastkort med hål och metallremsor som gör det enkelt att koppla ihop kretsar utan lödning.
+**Kopplingsdäck** — ett plastkort med hål och metallremsor som gör det enkelt att koppla ihop kretsar utan lödning.
 
-Kopplingstråd — en tunn isolerad tråd som sticks in i kopplingsdäcket för att koppla ihop kretsar.
+**Kopplingstråd** — en tunn isolerad tråd som sticks in i kopplingsdäcket för att koppla ihop kretsar.

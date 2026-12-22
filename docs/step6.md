@@ -1,5 +1,7 @@
 # Eget 6502-program
 
+<p><a class="md-button" href="assets/simulator/simulator.html?steg=6" target="_blank" rel="noopener">Öppna Steg 6 i simulatorn (ny flik)</a></p>
+
 Nu kör datorn mitt första egna 6502-program. Det är bara 9 bytes stort.
 
 ## Mål
@@ -15,6 +17,10 @@ Jag skriver en enkel räknare: öka X-registret från 0 till 255, spara värdet 
 - `STX $0200` är tre bytes (`$8E $00 $02`)
 
 Jag skriver in dessa bytes direkt i Arduinons minnesarray, och CPU:n exekverar dem som ett riktigt program.
+
+!!! abstract "Datorns arkitektur i detta steg"
+
+    **CPU:** W65C02S (Äkta — kör eget program!) · **Klocka:** Arduino + knappar · **RAM & ROM:** Arduino · **I/O:** LCD 16×2 (via Arduino)
 
 ## Nya komponenter
 
@@ -67,11 +73,11 @@ Samma fysiska koppling som steg 5 — ingenting har flyttats.
 
 Samma hårdvara som steg 5. LCD:n kopplas direkt till Arduino — `RS`→`D5`, E→`D6`, `DB4–DB7`→`D10`,`D9`,`D8`,`D7` (omvänd ordning).
 
-![Steg 6 — LCD kopplad till Arduino](schematics/steg-6.png)
+![Steg 6 — LCD kopplad till Arduino](schematics/steg-6.svg)
 
 ## Minneskarta
 
-Minneskatar visar **6502**-processorns 64 KB adressrymd, uppdelad i fyra områden:
+Minneskarta visar **6502**-processorns 64 KB adressrymd, uppdelad i fyra områden:
 
 - **Lila** (`$FFFA`–`$FFFF`): vektorer — processorn läser här efter reset för att veta var programmet börjar
 - **Blå** (`$8000`–`$87FF`): vårt **6502**-program — 9 bytes maskinkod som **Arduino** laddar in från `setup()`
@@ -83,7 +89,7 @@ Minneskatar visar **6502**-processorns 64 KB adressrymd, uppdelad i fyra område
       <div style="min-height:8px;display:flex;align-items:stretch;border-bottom:1px solid #e5e7eb">
         <div style="min-height:8px;width:5rem;padding-right:.75rem;display:flex;flex-direction:column;justify-content:space-between;text-align:right">
           <span style="color:#6b7280">$FFFF</span>
-          <span style="color:#6b7280">$FFFA</small>
+          <span style="color:#6b7280">$FFFA</span>
         </div>
         <div style="min-height:8px;flex:1 1 0%;background-color:#f3e8ff;border-left:1px solid #c4b5fd;border-right:1px solid #c4b5fd;padding-left:.5rem;padding-right:.5rem;display:flex;align-items:center">vectors[6] — NMI, RESET, IRQ</div>
         <div style="width:3.5rem;text-align:right;color:#6b7280;padding-right:.5rem">6 B</div>
@@ -156,12 +162,20 @@ En 6502-instruktion är 1–3 bytes lång. Första byten är alltid *opcode* —
 ??? note "📦 Arduino-kod"
 
     ```cpp
-    --8<-- "Mega_2560_6502/src/step1.inc"
+    --8<-- "Mega_2560_6502/src/step6.inc"
     ```
 
 ### Vad jag ser på LCD:n
 
 När programmet körs kan jag med Knapp 2 (instruktionssteg) följa programflödet: `$8000` (`LDX`) → `$8002` (`INX`) → `$8003` (`STX`) → `$8006` (`JMP`) → `$8002` (`INX` igen). Varje varv genom loopen ökar värdet på adress `$0200` — och jag kan se det på LCD:ns rad 1 som `D:$01`, `D:$02`, `D:$03`… hela vägen upp till `D:$FF` (255). Sedan wrappar X-registret till 0 och loopen börjar om.
+
+## Kontrollista innan uppladdning
+
+- [ ] Programmet på `$8000` är inmatat byte för byte utan hopp
+- [ ] Reset-vektorn `$FFFC`/`$FFFD` pekar på `$8000`
+- [ ] `STX $0200` skriver till rätt adress och `INX` räknar uppåt
+- [ ] LCD-koden visar rätt rad och inga gamla tecken ligger kvar
+- [ ] Koden är uppladdad med `pio run -e step6 -t upload -t monitor`
 
 ## Exempel på körning
 
@@ -199,10 +213,19 @@ Adress `$0200` håller räknarens värde. Efter 5 varv genom loopen visar `D:$05
 
 För första gången ser man ett W i loggen! CPU:n *skriver* till adress `$0200` — det är `STX $0200` som sparar X-registrets värde. På LCD:ns rad 1 ser man `D:$01`, `D:$02`, `D:$03`… räknaren ökar för varje varv. När den når `D:$FF` (255) wrappar den till `D:$00` — X-registret är bara 8 bitar brett.
 
+!!! tip "Prova själv!"
+
+    1. Byt ut `INX` (`0xE8` — räkna uppåt) mot `DEX` (`0xCA` — räkna nedåt) på adress `$8002` — vad visar adress `$0200` efter första steget från `0`? (`$FF` = 255!)
+    2. Lägg in en extra `INX` (`0xE8`) precis före `STX $0200` (och justera efterföljande adresser med `+1`) så att datorn räknar `0, 2, 4, 6...`.
+
 ## Så här felsöker man
 
 Här är några saker man kontrollerar:
 
-- Kör CPU:n `NOP` istället? Då har man glömt att ladda det nya programmet. man kontrollerar `write_mem()`-anropen i `setup()`.
+- Kör CPU:n `NOP` istället? Då har man glömt att ladda det nya programmet. Man kontrollerar `write_mem()`-anropen i `setup()`.
 - Hoppar CPU:n till fel adress? Då är `JMP`-adressen fel. `$8002` är `$02 $80` (låg byte först!).
-- Stannar programmet? Då kanske man har en `BRK`-instruktion (`0x00`) någonstans. man dubbelkollar att alla bytes är korrekta.
+- Stannar programmet? Då kanske man har en `BRK`-instruktion (`0x00`) någonstans. Man dubbelkollar att alla bytes är korrekta.
+
+## Vad händer härnäst?
+
+Hittills har Arduinon skött LCD-displayen åt processorn. I Steg 7 tar jag det stora klivet in i riktig datorarkitektur: jag kopplar in I/O-kretsen W65C22 VIA och låter 6502-processorn själv styra skärmen.

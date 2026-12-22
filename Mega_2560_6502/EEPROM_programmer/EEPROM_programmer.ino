@@ -2,10 +2,16 @@
 // Steg 10 — EEPROM-programmerare (andra Arduino Mega)
 // ==============================================================
 // Tar emot en .bin-fil över serieporten, bränner den på
-// AT28C256, och verifierar. Körs EN gång i setup().
+// AT28C256, och låter Python-skriptet verifiera byte för byte.
+// Körs EN gång i setup().
 //
-// Använd med: python3 scripts/upload_eeprom.py asm/program_hello.bin /dev/ttyACM0
+// Använd med: python3 scripts/upload_eeprom.py asm/program_step10.bin /dev/ttyACM0
 // Detta är en separat Arduino — INTE samma som datorns klocka/diagnostik.
+//
+// Protokoll (från upload_eeprom.py):
+//   'P' + page_index (0–127) + 256 bytes  → bränn en sida, svarar "OK <index>"
+//   'R' + page_index (0–127)              → läs en sida, svarar 256 råa bytes
+//   'D'                                   → klart
 
 #include <Arduino.h>
 
@@ -14,12 +20,13 @@
 #define OE 3       // Arduino D3 → AT28C256 /OE (pin 22)
 
 #define EEPROM_SIZE 32768  // 32 KB = 32 768 bytes
+#define PAGE_SIZE   256
+#define PAGES_TOTAL (EEPROM_SIZE / PAGE_SIZE)  // 128 sidor
 
 // --- Buffert för mottagen data ---
 // Arduino Mega har 8 KB SRAM — för lite för hela 32 KB.
 // Vi använder därför ett sid-indelat protokoll: 256 bytes åt gången.
-uint8_t page[256];       // 256-byte sida
-int pages_total = 0;     // Räkna antal mottagna sidor
+uint8_t page[PAGE_SIZE];
 
 // --- read_eeprom() — läs en byte från EEPROM ---
 uint8_t read_eeprom(uint16_t addr) {
@@ -36,9 +43,16 @@ uint8_t read_eeprom(uint16_t addr) {
 }
 
 // --- write_eeprom() — bränn en byte till EEPROM ---
-// AT28C256 har inbyggd timing — vi behöver bara hålla /WE
-// låg i minst 10 ms så sköter kretsen resten.
+// Om byten redan har rätt värde hoppar vi över den direkt — det tar
+// bara några mikrosekunder och gör att redan raderade 0xFF-celler
+// (och oförändrade bytes) går blixtsnabbt.
+// Annars pulsas /WE kort låg och vi pollar DATA tills byten är klar,
+// med en säkerhets-timeout på 15 ms.
 void write_eeprom(uint16_t addr, uint8_t data) {
+  if (read_eeprom(addr) == data) {
+    return;                       // Redan rätt värde — ingen bränning behövs
+  }
+
   // Sätt adress
   PORTF = addr & 0xFF;
   PORTK = (addr >> 8) & 0x7F;
@@ -48,15 +62,23 @@ void write_eeprom(uint16_t addr, uint8_t data) {
   PORTA = data;                 // Lägg ut data på D0–D7
   digitalWrite(OE, HIGH);       // /OE hög — vi ska inte läsa nu
 
-  // Bränn: puls /WE låg i 10 ms
+  // Bränn: kort /WE-puls (AT28C256 sköter själva skrivtiden internt)
   digitalWrite(WE, LOW);
-  delay(10);                    // 10 ms — gott om marginal
+  delayMicroseconds(1);
   digitalWrite(WE, HIGH);
 
   DDRA = 0x00;                  // Tri-state databussen
+
+  // Polla DATA tills byten är klar (max 15 ms)
+  unsigned long start = millis();
+  while (read_eeprom(addr) != data) {
+    if (millis() - start > 15) {
+      break;                    // Timeout — Python-verifieringen rapporterar felet
+    }
+  }
 }
 
-// --- setup() — ta emot data, bränn, verifiera ---
+// --- setup() — ta emot data, bränn, verifiera via Python ---
 void setup() {
   Serial.begin(115200);
   pinMode(WE, OUTPUT);  digitalWrite(WE, HIGH);
@@ -69,43 +91,54 @@ void setup() {
   Serial.println("Redo att ta emot .bin-fil...");
   Serial.println("Skicka data med: python3 scripts/upload_eeprom.py program.bin");
 
-  // --- Ta emot data sida för sida ---
-  // Protokoll: 256 bytes per sida. Efter sista sidan: "DONE".
-  uint16_t total_addr = 0;
-  pages_total = 0;
-
   while (true) {
-    // Vänta på startsignal från Python-skriptet
+    // Vänta på kommando från Python-skriptet
     while (Serial.available() < 1);
     char cmd = Serial.read();
 
     if (cmd == 'P') {
-      // "PAGE" — nästa 256 bytes är en sida
-      pages_total++;
-      int bytes_read = Serial.readBytes((char*)page, 256);
-      if (bytes_read != 256) {
+      // 'P' + sidindex + 256 bytes data
+      while (Serial.available() < 1);
+      uint8_t page_index = Serial.read();
+      if (page_index >= PAGES_TOTAL) {
+        Serial.println("FEL: ogiltigt sidindex");
+        continue;
+      }
+
+      int bytes_read = Serial.readBytes((char*)page, PAGE_SIZE);
+      if (bytes_read != PAGE_SIZE) {
         Serial.print("FEL: endast ");
         Serial.print(bytes_read);
         Serial.println(" bytes mottagna (väntade 256)");
         return;
       }
 
-      // Bränn sidan
-      Serial.print("Bränner sida ");
-      Serial.print(pages_total);
-      Serial.print(" (adress $");
-      Serial.print(total_addr, HEX);
-      Serial.print(")... ");
-
-      for (int i = 0; i < 256; i++) {
-        write_eeprom(total_addr + i, page[i]);
+      uint16_t base_addr = (uint16_t)page_index * PAGE_SIZE;
+      for (int i = 0; i < PAGE_SIZE; i++) {
+        write_eeprom(base_addr + i, page[i]);
       }
-      Serial.println("OK");
-      total_addr += 256;
+
+      Serial.print("OK ");
+      Serial.println(page_index);
+    }
+    else if (cmd == 'R') {
+      // 'R' + sidindex → 256 råa bytes från EEPROM
+      while (Serial.available() < 1);
+      uint8_t page_index = Serial.read();
+      if (page_index >= PAGES_TOTAL) {
+        Serial.println("FEL: ogiltigt sidindex");
+        continue;
+      }
+
+      uint16_t base_addr = (uint16_t)page_index * PAGE_SIZE;
+      for (int i = 0; i < PAGE_SIZE; i++) {
+        page[i] = read_eeprom(base_addr + i);
+      }
+      Serial.write(page, PAGE_SIZE);
     }
     else if (cmd == 'D') {
-      // "DONE" — alla sidor mottagna
-      Serial.println("Alla sidor mottagna.");
+      // 'DONE' — alla sidor mottagna och verifierade av Python
+      Serial.println("Alla sidor klara.");
       break;
     }
     else {
@@ -114,26 +147,7 @@ void setup() {
     }
   }
 
-  // --- Verifiera ---
-  Serial.println("Verifierar...");
-  int errors = 0;
-  for (uint32_t addr = 0; addr < total_addr; addr++) {
-    // Vi har inte kvar originaldatan i RAM på ett enkelt sätt
-    // efter sidbränningen. I praktiken: använd ett Python-skript
-    // som skickar om datan för verifiering, eller lagra checksummor.
-    //
-    // Här visar vi principen: läs tillbaka och låt Python-skriptet
-    // jämföra.
-    uint8_t val = read_eeprom(addr);
-    Serial.print("V ");
-    Serial.print(addr, HEX);
-    Serial.print(" ");
-    Serial.println(val, HEX);
-  }
-
   Serial.println("KLAR");
-  Serial.print("Totalt brända bytes: ");
-  Serial.println(total_addr);
 }
 
 void loop() {

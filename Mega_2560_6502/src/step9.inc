@@ -152,7 +152,7 @@ void load_hello_program() {
   write_mem(next++, 0xA9); write_mem(next++, 0x00);
   write_mem(next++, 0x8D); write_mem(next++, 0x01); write_mem(next++, 0x40);
 
-  // --- Rad 1: "=== 6502 VIA LCD ===" ---
+  // --- Rad 1: "=== Steg 9 SRAM ===" ---
   write_mem(next++, 0xA9); write_mem(next++, 0x80);
   write_mem(next++, 0x8D); write_mem(next++, 0x00); write_mem(next++, 0x40);
   write_mem(next++, 0xA9); write_mem(next++, 0x04);

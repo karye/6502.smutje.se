@@ -24,6 +24,91 @@ void pulse() {
   delay(CLOCK_DELAY);         // Hög fas — adressen är giltig
 }
 
+// --- Kabeltest: hjälpfunktioner ---
+uint8_t count_bits(uint16_t value) {
+  uint8_t count = 0;
+  while (value) {
+    count += value & 1;
+    value >>= 1;
+  }
+  return count;
+}
+
+uint8_t addr_pin(uint8_t bit) {
+  static const uint8_t pins[16] = {
+    9, 10, 11, 12, 13, 14, 15, 16,
+    17, 18, 19, 20, 22, 23, 24, 25
+  };
+  return pins[bit & 0x0F];
+}
+
+void print_addr_diff(uint16_t diff) {
+  bool first = true;
+  for (uint8_t bit = 0; bit < 16; bit++) {
+    if (diff & (1u << bit)) {
+      if (!first) Serial.print(", ");
+      Serial.print("A");
+      Serial.print(bit);
+      Serial.print(" (CPU pin ");
+      Serial.print(addr_pin(bit));
+      Serial.print(" -> Arduino A");
+      Serial.print(bit);
+      Serial.print(")");
+      first = false;
+    }
+  }
+}
+
+// --- kabeltest_reset() — kontrollera $FFFC -> $FFFD i startsekvensen ---
+void kabeltest_reset(uint16_t *addrs, int count) {
+  int fffc_index = -1;
+  for (int i = 0; i < count; i++) {
+    if (addrs[i] == 0xFFFC) {
+      fffc_index = i;
+      break;
+    }
+  }
+
+  if (fffc_index >= 0 && fffc_index + 1 < count && addrs[fffc_index + 1] == 0xFFFD) {
+    Serial.println("[OK] Kabeltest: Reset-vektorn $FFFC -> $FFFD hittades! Alla 16 adresslinjer ser friska ut.");
+    return;
+  }
+
+  bool still = true;
+  for (int i = 0; i < count; i++) {
+    if (addrs[i] != 0x0000 && addrs[i] != 0xFFFF) {
+      still = false;
+      break;
+    }
+  }
+  if (still) {
+    Serial.println("[TIPS] Kabeltest: Adressbussen står stilla — kontrollera att BE (pin 36) har +5V och att /RESET (pin 40) går till D4.");
+    return;
+  }
+
+  if (fffc_index >= 0 && fffc_index + 1 < count) {
+    uint16_t diff = addrs[fffc_index + 1] ^ 0xFFFD;
+    Serial.print("[TIPS] Kabeltest: Förväntade $FFFD efter $FFFC — kontrollera adresskabel ");
+    print_addr_diff(diff);
+    Serial.println("!");
+    return;
+  }
+
+  for (int i = 0; i < count; i++) {
+    if (count_bits(addrs[i] ^ 0xFFFC) <= 3) {
+      uint16_t diff = addrs[i] ^ 0xFFFC;
+      Serial.print("[TIPS] Kabeltest: Förväntade $FFFC men läste $");
+      Serial.print(addrs[i], HEX);
+      Serial.print(" — kontrollera adresskabel ");
+      print_addr_diff(diff);
+      Serial.println("!");
+      return;
+    }
+  }
+
+  Serial.println("[TIPS] Kabeltest: Reset-vektorn $FFFC -> $FFFD hittades inte — kontrollera adressbuss, BE (pin 36) och /RESET (pin 40).");
+}
+
 // --- setup() — konfigurera och kör reset-sekvens ---
 void setup() {
   Serial.begin(115200);
@@ -43,8 +128,18 @@ void setup() {
   digitalWrite(RESB, HIGH);    // Släpp reset — CPU:n startar!
 
   // CPU:n läser nu automatiskt reset-vektorn $FFFC/$FFFD.
-  // Detta är hårdkodat i kislet — ingen mjukvara styr det.
-  for (int i = 0; i < 10; i++) pulse();
+  // Vi fångar de första adresserna och låter kabeltestet analysera dem.
+  uint16_t boot_addrs[10];
+  for (int i = 0; i < 10; i++) {
+    digitalWrite(PHI2, LOW);
+    delay(CLOCK_DELAY);
+    boot_addrs[i] = (PINF << 0) | (PINK << 8);
+    Serial.print("R $");
+    Serial.println(boot_addrs[i], HEX);
+    digitalWrite(PHI2, HIGH);
+    delay(CLOCK_DELAY);
+  }
+  kabeltest_reset(boot_addrs, 10);
   Serial.println("Klar — nu loopar vi:");
 }
 

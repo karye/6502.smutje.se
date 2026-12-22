@@ -1,5 +1,7 @@
 # Manuell stegning
 
+<p><a class="md-button" href="assets/simulator/simulator.html?steg=4" target="_blank" rel="noopener">Öppna Steg 4 i simulatorn (ny flik)</a></p>
+
 Att se en processor arbeta i realtid är kul, men svårt att felsöka.
 
 ## Mål
@@ -9,6 +11,10 @@ I steg 3 körde CPU:n fritt i en `NOP`-loop — kul att se, men svårt att fels�
 **Knapp 1 (klocksteg)**: varje tryckning ger en enda klockcykel. Perfekt för att se vad som händer på bussen i ultrarapid.
 
 **Knapp 2 (instruktionssteg)**: kör klockan tills CPU:n signalerar att en ny instruktion har hämtats. `SYNC`-pinnen (pin 7) går HÖG vid varje opcode fetch. Jag pulserar klockan tills `SYNC` går hög — då vet jag att CPU:n är i början av nästa instruktion.
+
+!!! abstract "Datorns arkitektur i detta steg"
+
+    **CPU:** W65C02S (Äkta) · **Klocka:** Arduino + knappar (enkelstegning via SYNC) · **RAM & ROM:** Arduino · **I/O:** Seriemonitor
 
 ## Nya komponenter
 
@@ -23,7 +29,7 @@ Två tryckknappar och en kopplingstråd för `SYNC` — det är allt.
 
 Schemat visar de två tryckknapparna: en mellan Arduino `D11` och `GND` för klocksteg, en mellan `D12` och `GND` för instruktionssteg. Dessutom löper `SYNC`-signalen från CPU pin 7 till Arduino `D13`. Allt annat är oförändrat från steg 3.
 
-![Steg 4 — manuell stegning](schematics/steg-4.png)
+![Steg 4 — manuell stegning](schematics/steg-4.svg)
 
 ## Kopplingar
 
@@ -68,7 +74,7 @@ CPU:ns pin 7 (`SYNC`) är en av de mest användbara signalerna på hela kretsen.
 Koden ändrar bara `loop()` och lägger till några nya pinkonstanter — allt annat är oförändrat från steg 3. Så här fungerar knapparna:
 
 - **Knapp 1 (`D11`)** — klocksteg: varje tryckning ger exakt en klockcykel. Jag ser en ny rad i seriemonitor för varje tryck. Perfekt för att inspektera bussen.
-- **Knapp 2 (`D12`)** — instruktionssteg: pulserar klockan tills `SYNC` går hög. Då vet jag att CPU:n är i början av nästa instruktion. En enda tryckning kan generera flera klockcykler (t.ex. 4 cykler för en `NOP`), men stannar alltid på en instruktionsgräns.
+- **Knapp 2 (`D12`)** — instruktionssteg: pulserar klockan tills `SYNC` går hög. Då vet jag att CPU:n är i början av nästa instruktion. En enda tryckning kan generera flera klockcykler (t.ex. 2 cykler för en `NOP`), men stannar alltid på en instruktionsgräns.
 
 ### Debounce — att hantera kontaktstudsar
 
@@ -81,12 +87,20 @@ När jag trycker på en mekanisk knapp studsar metallkontakterna mikroskopiskt �
 ??? note "📦 Arduino-kod"
 
     ```cpp
-    --8<-- "Mega_2560_6502/src/step1.inc"
+    --8<-- "Mega_2560_6502/src/step4.inc"
     ```
+
+## Kontrollista innan strömpåslag
+
+- [ ] Knapp 1 sitter mellan `D11` och `GND` — inte till `+5V`
+- [ ] Knapp 2 sitter mellan `D12` och `GND`
+- [ ] `SYNC` (CPU pin 7) går till Arduino `D13`
+- [ ] `INPUT_PULLUP` används i koden för båda knapparna
+- [ ] Ingen kortslutning mellan `+5V` och `GND` vid knapparna
 
 ## Exempel på körning
 
-Efter uppladdning händer ingenting — CPU:n är i reset. Jag trycker på Knapp 1, och CPU:n tar ett steg. I seriemonitorn ser jag:
+Efter uppladdning har CPU:n precis avslutat sin 5-cyklers reset-sekvens i `setup()` och står nu pausad med stillastående klocka i väntan på första knapptrycket. Jag trycker på Knapp 1, och CPU:n tar ett steg. I seriemonitorn ser jag:
 
 ```text title="Terminal"
 Steg 4 — Knappstegning
@@ -105,10 +119,19 @@ R $8003
 R $8004
 ```
 
+!!! tip "Prova själv!"
+
+    1. Håll koll på hur många gånger du måste trycka på **Knapp 1** (klocksteg) för att ta dig igenom hela reset-sekvensen fram till `$8000`.
+    2. Jämför ett tryck på **Knapp 2** (`SYNC`-steg) — hur många klockcykler tar en `NOP`-instruktion på W65C02S?
+
 ## Så här felsöker man
 
 Här är några saker jag kontrollerar:
 
 - Gör knapparna inget? Då kontrollerar man att `INPUT_PULLUP` är satt, och att knappen sitter mellan rätt pinne och `GND`.
-- Flera steg per tryck? Då är debounce-tiden (50 ms) för kort. man ökar till 100 ms.
-- Stannar Knapp 2 aldrig? Då är `SYNC` inte inkopplad eller på fel pinne. man mäter CPU pin 7 — den ska gå HÖG periodiskt.
+- Flera steg per tryck? Då är debounce-tiden (50 ms) för kort. Man ökar till 100 ms.
+- Stannar Knapp 2 aldrig? Då är `SYNC` inte inkopplad eller på fel pinne. Man mäter CPU pin 7 — den ska gå HÖG periodiskt.
+
+## Vad händer härnäst?
+
+Datorn går att styra med fingertopparna, men jag är fortfarande beroende av laptopens seriemonitor för att se vad som händer. I Steg 5 får kopplingsdäcket sin egen skärm.

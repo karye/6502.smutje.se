@@ -1,0 +1,229 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 960" role="img" aria-label="Steg 9 — Riktigt RAM-minne (62256 SRAM på $0000–$3FFF)">
+  <defs>
+    <pattern id="grid-steg-9" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#f1f5f9" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="960" rx="10" fill="#ffffff"/>
+  <rect x="12" y="12" width="1256" height="936" rx="7" fill="url(#grid-steg-9)" stroke="#cbd5e1" stroke-width="1.8"/>
+  <text x="30" y="38" fill="#0f172a" font-family="sans-serif" font-size="15.5" font-weight="700">Steg 9 — Riktigt RAM-minne (62256 SRAM på $0000–$3FFF)</text>
+  <text x="30" y="56" fill="#64748b" font-family="sans-serif" font-size="11.3">Alla 4 grindar i 74HC00 används: U4C+U4D aktiverar 62256 SRAM på $0000–$3FFF för Zero Page, Stack och Fibonacci.</text>
+  <line x1="1145.2" y1="34" x2="1160.2" y2="34" stroke="#2563eb" stroke-width="3.2" stroke-linecap="round"/>
+  <text x="1165.2" y="38" fill="#0f172a" font-family="sans-serif" font-size="10.5" font-weight="600">Data D[0..7]</text>
+  <line x1="1013.2" y1="34" x2="1028.2" y2="34" stroke="#d97706" stroke-width="3.2" stroke-linecap="round"/>
+  <text x="1033.2" y="38" fill="#0f172a" font-family="sans-serif" font-size="10.5" font-weight="600">Adress A[0..15]</text>
+  <line x1="926" y1="34" x2="941" y2="34" stroke="#16a34a" stroke-width="3.2" stroke-linecap="round"/>
+  <text x="946" y="38" fill="#0f172a" font-family="sans-serif" font-size="10.5" font-weight="600">Kontroll</text>
+  <line x1="870.8" y1="34" x2="885.8" y2="34" stroke="#334155" stroke-width="3.2" stroke-linecap="round"/>
+  <text x="890.8" y="38" fill="#0f172a" font-family="sans-serif" font-size="10.5" font-weight="600">GND</text>
+  <line x1="815.5999999999999" y1="34" x2="830.5999999999999" y2="34" stroke="#dc2626" stroke-width="3.2" stroke-linecap="round"/>
+  <text x="835.5999999999999" y="38" fill="#0f172a" font-family="sans-serif" font-size="10.5" font-weight="600">+5V</text>
+  <rect x="932" y="898" width="326" height="44" rx="5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3"/>
+  <text x="943" y="915" fill="#0f172a" font-family="monospace" font-size="10" font-weight="700">6502.smutje.se — steg-9.svg</text>
+  <text x="943" y="931" fill="#64748b" font-family="sans-serif" font-size="9.2">+62256 SRAM (32 KB DIP-28), +100nF</text>
+
+  <text x="356" y="103" text-anchor="middle" fill="#15803d" font-family="monospace" font-size="9" font-weight="700">CTRL</text>
+  <text x="388" y="103" text-anchor="middle" fill="#b45309" font-family="monospace" font-size="9" font-weight="700">ADDR</text>
+  <text x="420" y="103" text-anchor="middle" fill="#1d4ed8" font-family="monospace" font-size="9" font-weight="700">DATA</text>
+  <line x1="356" y1="112" x2="356" y2="872" stroke="#16a34a" stroke-width="2.6" stroke-linecap="round"/>
+  <line x1="388" y1="112" x2="388" y2="872" stroke="#d97706" stroke-width="4.2" stroke-linecap="round"/>
+  <line x1="420" y1="112" x2="420" y2="872" stroke="#2563eb" stroke-width="4.2" stroke-linecap="round"/>
+
+  <rect x="86" y="98" width="226" height="336" rx="7" fill="#f8fafc" stroke="#334155" stroke-width="2.1"/>
+  <rect x="87" y="99" width="224" height="30" rx="6" fill="#e2e8f0"/>
+  <line x1="86" y1="129" x2="312" y2="129" stroke="#334155" stroke-width="1.3"/>
+  <text x="97" y="118" fill="#0f172a" font-family="monospace" font-size="12" font-weight="700">U1: W65C02S</text>
+  <text x="302" y="118" text-anchor="end" fill="#475569" font-family="monospace" font-size="9.5" font-weight="700">500 Hz CMOS</text>
+
+  <line x1="168" y1="98" x2="168" y2="87" stroke="#dc2626" stroke-width="1.8"/>
+  
+  <line x1="168" y1="87" x2="168" y2="78" stroke="#dc2626" stroke-width="1.8"/>
+  <line x1="161" y1="78" x2="175" y2="78" stroke="#dc2626" stroke-width="2.4"/>
+  <text x="168" y="74" text-anchor="middle" fill="#dc2626" font-family="monospace" font-size="9.5" font-weight="700">+5V (8)</text>
+  <text x="254" y="146" text-anchor="middle" fill="#64748b" font-family="monospace" font-size="8.8">C1: 100nF</text>
+  <line x1="168" y1="434" x2="168" y2="444" stroke="#334155" stroke-width="1.8"/>
+  
+  <line x1="168" y1="444" x2="168" y2="452" stroke="#334155" stroke-width="1.8"/>
+  <line x1="159" y1="452" x2="177" y2="452" stroke="#334155" stroke-width="2.1"/>
+  <line x1="162" y1="456" x2="174" y2="456" stroke="#334155" stroke-width="1.8"/>
+  <line x1="165.2" y1="460" x2="170.8" y2="460" stroke="#334155" stroke-width="1.6"/>
+
+  <!-- Pull-ups till vänster om CPU (fast storlek 48×148 i alla Steg 7–13) -->
+  <rect x="24" y="184" width="48" height="148" rx="4" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+  <text x="48" y="201" text-anchor="middle" fill="#dc2626" font-family="monospace" font-size="8.5" font-weight="700">+5V</text>
+  <text x="48" y="216" text-anchor="middle" fill="#0f172a" font-family="monospace" font-size="8" font-weight="600">5×10kΩ</text>
+  <text x="48" y="233" text-anchor="middle" fill="#475569" font-family="monospace" font-size="7.6">RDY (2)</text>
+  <text x="48" y="248" text-anchor="middle" fill="#475569" font-family="monospace" font-size="7.6" font-weight="400">/IRQ (4)</text>
+  <text x="48" y="263" text-anchor="middle" fill="#475569" font-family="monospace" font-size="7.6">/NMI (6)</text>
+  <text x="48" y="278" text-anchor="middle" fill="#475569" font-family="monospace" font-size="7.6">BE (36)</text>
+  <text x="48" y="293" text-anchor="middle" fill="#475569" font-family="monospace" font-size="7.6">/SO (38)</text>
+  <line x1="72" y1="258" x2="86" y2="258" stroke="#16a34a" stroke-width="1.6"/>
+
+  <!-- CPU till Systembussen -->
+  <line x1="312" y1="168" x2="356" y2="168" stroke="#16a34a" stroke-width="1.9"/>
+  <circle cx="356" cy="168" r="3" fill="#16a34a"/>
+  <text x="303" y="172" text-anchor="end" fill="#0f172a" font-family="monospace" font-size="9.8" font-weight="600">PHI2 (37)</text>
+
+  <line x1="312" y1="198" x2="356" y2="198" stroke="#16a34a" stroke-width="1.9"/>
+  <circle cx="356" cy="198" r="3" fill="#16a34a"/>
+  <text x="303" y="202" text-anchor="end" fill="#0f172a" font-family="monospace" font-size="9.8" font-weight="600">/RESET (40)</text>
+
+  <line x1="312" y1="228" x2="356" y2="228" stroke="#16a34a" stroke-width="1.9"/>
+  <circle cx="356" cy="228" r="3" fill="#16a34a"/>
+  <text x="303" y="232" text-anchor="end" fill="#0f172a" font-family="monospace" font-size="9.8" font-weight="600">R/W (34)</text>
+
+  <line x1="312" y1="293" x2="388" y2="293" stroke="#d97706" stroke-width="3.2"/>
+  <circle cx="388" cy="293" r="3.4" fill="#d97706"/>
+  <text x="303" y="297" text-anchor="end" fill="#b45309" font-family="monospace" font-size="10" font-weight="600">A0–A15 (9..25)</text>
+
+  <line x1="312" y1="358" x2="420" y2="358" stroke="#2563eb" stroke-width="3.2"/>
+  <circle cx="420" cy="358" r="3.4" fill="#2563eb"/>
+  <text x="303" y="362" text-anchor="end" fill="#1d4ed8" font-family="monospace" font-size="10" font-weight="600">D0–D7 (26..33)</text>
+
+  <rect x="48" y="476" width="264" height="404" rx="7" fill="#f8fafc" stroke="#2563eb" stroke-width="2.1"/>
+  <rect x="49" y="477" width="262" height="30" rx="6" fill="#dbeafe"/>
+  <line x1="48" y1="507" x2="312" y2="507" stroke="#2563eb" stroke-width="1.3"/>
+  <text x="59" y="496" fill="#0f172a" font-family="monospace" font-size="12" font-weight="700">Arduino Mega 2560</text>
+  <text x="302" y="496" text-anchor="end" fill="#475569" font-family="monospace" font-size="9.5" font-weight="700">Startmotor</text>
+
+  <text x="60" y="528" fill="#1d4ed8" font-family="sans-serif" font-size="10" font-weight="700">Klocka + Emulerat ROM ($8000)</text>
+
+  <line x1="312" y1="560" x2="356" y2="560" stroke="#16a34a" stroke-width="1.9"/>
+  <circle cx="356" cy="560" r="3" fill="#16a34a"/>
+  <text x="303" y="564" text-anchor="end" fill="#0f172a" font-family="monospace" font-size="9.5" font-weight="600">D2 → PHI2 (500 Hz)</text>
+
+  <line x1="312" y1="590" x2="356" y2="590" stroke="#16a34a" stroke-width="1.9"/>
+  <circle cx="356" cy="590" r="3" fill="#16a34a"/>
+  <text x="303" y="594" text-anchor="end" fill="#0f172a" font-family="monospace" font-size="9.5" font-weight="600">D4 → /RESET · D3 ← R/W</text>
+
+  <line x1="312" y1="638" x2="388" y2="638" stroke="#d97706" stroke-width="2.4"/>
+  <circle cx="388" cy="638" r="3.2" fill="#d97706"/>
+  <text x="303" y="642" text-anchor="end" fill="#0f172a" font-family="monospace" font-size="9.5" font-weight="600">A0–A15 (PORTF / PORTK)</text>
+
+  <line x1="312" y1="686" x2="420" y2="686" stroke="#2563eb" stroke-width="2.4"/>
+  <circle cx="420" cy="686" r="3.2" fill="#2563eb"/>
+  <text x="303" y="690" text-anchor="end" fill="#0f172a" font-family="monospace" font-size="9.5" font-weight="600">D22–D29 (8×100Ω PORTA)</text>
+
+  <rect x="60" y="714" width="240" height="150" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="68" y="735" fill="#0f172a" font-family="monospace" font-size="9.2" font-weight="700">Tri-state (DDRA = 0x00) vid:</text>
+  <text x="68" y="757" fill="#b45309" font-family="monospace" font-size="9">• $4000–$7FFF (W65C22 VIA)</text>
+  <text x="68" y="779" fill="#15803d" font-family="monospace" font-size="9">• $0000–$3FFF (62256 16KB)</text>
+  <text x="68" y="801" fill="#1d4ed8" font-family="monospace" font-size="9">• ROM $8000+ i Arduino</text>
+  <text x="68" y="828" fill="#475569" font-family="sans-serif" font-size="9">Stegknappar: D11 (klocka) &amp; D12</text>
+  <text x="68" y="846" fill="#475569" font-family="sans-serif" font-size="9">(instruktion via D13 ← SYNC pin 7)</text>
+
+  <rect x="502" y="98" width="344" height="174" rx="7" fill="#f8fafc" stroke="#ea580c" stroke-width="2.1"/>
+  <rect x="503" y="99" width="342" height="30" rx="6" fill="#ffedd5"/>
+  <line x1="502" y1="129" x2="846" y2="129" stroke="#ea580c" stroke-width="1.3"/>
+  <text x="513" y="118" fill="#0f172a" font-family="monospace" font-size="12" font-weight="700">U4: 74HC00 NAND</text>
+  <text x="836" y="118" text-anchor="end" fill="#475569" font-family="monospace" font-size="9.5" font-weight="700">4 av 4 grindar</text>
+
+  <line x1="388" y1="144" x2="502" y2="144" stroke="#d97706" stroke-width="2"/>
+  <circle cx="388" cy="144" r="3.2" fill="#d97706"/>
+
+  <text x="516" y="152" fill="#7c2d12" font-family="monospace" font-size="9.3" font-weight="700">U4A (pin 1,2=A15 → ut 3): NOT A15</text>
+  <text x="516" y="180" fill="#b45309" font-family="monospace" font-size="9.3" font-weight="700">U4B (pin 4=Ā15, 5=A14 → ut 6): VIA /CS2</text>
+  <text x="516" y="208" fill="#14532d" font-family="monospace" font-size="9.3">U4C (pin 9,10=A14 → ut 8): NOT A14</text>
+       <text x="516" y="234" fill="#15803d" font-family="monospace" font-size="9.3" font-weight="700">U4D (pin 12=Ā14, 13=Ā15 → ut 11): SRAM /CE</text>
+  <text x="516" y="258" fill="#64748b" font-family="monospace" font-size="8.6">Pin 14 = +5V (+100nF) · Pin 7 = GND</text>
+
+  <!-- CS1 i vänster CS-kanal (x=448): U4B pin 6 -> VIA /CS2 (y=536) -->
+  <polyline points="502,177 448,177 448,536 502,536" fill="none" stroke="#ca8a04" stroke-width="1.9"/>
+  <!-- CS2 i vänster CS-kanal (x=462): U4D pin 11 -> SRAM /CE (y=754) -->
+  <polyline points="502,231 462,231 462,754 502,754" fill="none" stroke="#16a34a" stroke-width="1.9"/>
+
+  <rect x="502" y="294" width="344" height="174" rx="7" fill="#f8fafc" stroke="#3b82f6" stroke-width="2.1" stroke-dasharray="6,4"/>
+  <rect x="503" y="295" width="342" height="30" rx="6" fill="#eff6ff"/>
+  <line x1="502" y1="325" x2="846" y2="325" stroke="#3b82f6" stroke-width="1.3"/>
+  <text x="513" y="314" fill="#0f172a" font-family="monospace" font-size="12" font-weight="700">ROM ($8000): i Arduino</text>
+  <text x="836" y="314" text-anchor="end" fill="#475569" font-family="monospace" font-size="9.5" font-weight="700">Blir U5 i Steg 10</text>
+
+  <text x="516" y="352" fill="#0f172a" font-family="monospace" font-size="9.3">1. asm/program_fib.asm (Fibonacci i Zero Page)</text>
+  <text x="516" y="378" fill="#0f172a" font-family="monospace" font-size="9.3">2. ca65 + ld65 → 2054 B binär → bin2h.py</text>
+  <text x="516" y="404" fill="#0f172a" font-family="monospace" font-size="9.3">3. Lagras i Arduino PROGMEM (Flash)</text>
+  <text x="516" y="440" fill="#64748b" font-family="sans-serif" font-size="9.2">Samma storlek som U5 AT28C256 som placeras här i Steg 10.</text>
+
+  <rect x="502" y="490" width="344" height="196" rx="7" fill="#f8fafc" stroke="#ca8a04" stroke-width="2.1"/>
+  <rect x="503" y="491" width="342" height="30" rx="6" fill="#fef9c3"/>
+  <line x1="502" y1="521" x2="846" y2="521" stroke="#ca8a04" stroke-width="1.3"/>
+  <text x="513" y="510" fill="#0f172a" font-family="monospace" font-size="12" font-weight="700">U3: W65C22S VIA</text>
+  <text x="836" y="510" text-anchor="end" fill="#475569" font-family="monospace" font-size="9.5" font-weight="700">$4000–$7FFF</text>
+
+  <line x1="356" y1="558" x2="502" y2="558" stroke="#16a34a" stroke-width="1.9"/>
+  <circle cx="356" cy="558" r="3" fill="#16a34a"/>
+  <line x1="388" y1="582" x2="502" y2="582" stroke="#d97706" stroke-width="2.2"/>
+  <circle cx="388" cy="582" r="3.2" fill="#d97706"/>
+  <line x1="420" y1="606" x2="502" y2="606" stroke="#2563eb" stroke-width="2.4"/>
+  <circle cx="420" cy="606" r="3.2" fill="#2563eb"/>
+
+  <text x="516" y="540" fill="#854d0e" font-family="monospace" font-size="9.2" font-weight="700">← /CS2 (pin 23) från U4B · CS1 (24) = +5V</text>
+  <text x="516" y="562" fill="#0f172a" font-family="monospace" font-size="9.1">PHI2 (25) · R/W (22) · /RESET (34)</text>
+  <text x="516" y="586" fill="#0f172a" font-family="monospace" font-size="9.1">RS0–RS3 (pin 38..35) ← A0–A3</text>
+  <text x="516" y="610" fill="#0f172a" font-family="monospace" font-size="9.1">D0–D7 (pin 33..26) ↔ Databuss</text>
+
+  <text x="834" y="604" text-anchor="end" fill="#15803d" font-family="monospace" font-size="9.2" font-weight="700">PA0 (2) →</text>
+  <text x="834" y="628" text-anchor="end" fill="#15803d" font-family="monospace" font-size="9.2" font-weight="700">PA2 (4) →</text>
+  <text x="834" y="652" text-anchor="end" fill="#1d4ed8" font-family="monospace" font-size="9.2" font-weight="700">PB0–PB7 (10..17) →</text>
+  <text x="516" y="672" fill="#b91c1c" font-family="monospace" font-size="8.5" font-weight="700">VIA VDD = pin 20 (+100nF) · VSS = pin 1</text>
+
+  <rect x="922" y="490" width="324" height="196" rx="7" fill="#f8fafc" stroke="#0284c7" stroke-width="2.1"/>
+  <rect x="923" y="491" width="322" height="30" rx="6" fill="#e0f2fe"/>
+  <line x1="922" y1="521" x2="1246" y2="521" stroke="#0284c7" stroke-width="1.3"/>
+  <text x="933" y="510" fill="#0f172a" font-family="monospace" font-size="12" font-weight="700">LCD 16×2 (HD44780)</text>
+  <text x="1236" y="510" text-anchor="end" fill="#475569" font-family="monospace" font-size="9.5" font-weight="700">8-bit på VIA</text>
+
+  <line x1="846" y1="600" x2="922" y2="600" stroke="#16a34a" stroke-width="2"/>
+  <line x1="846" y1="624" x2="922" y2="624" stroke="#16a34a" stroke-width="2"/>
+  <line x1="846" y1="648" x2="922" y2="648" stroke="#2563eb" stroke-width="3.6"/>
+
+  <!-- Grönt LCD-fönster i egen övre zon (y=viaY+40..86), pinntext under (y=viaY+114..162) -->
+  <rect x="936" y="530" width="296" height="46" rx="4" fill="#d9f99d" stroke="#65a30d" stroke-width="1.4"/>
+  <text x="946" y="549" fill="#1a2e05" font-family="monospace" font-size="9.5" font-weight="700">Fib:</text>
+  <text x="946" y="567" fill="#1a2e05" font-family="monospace" font-size="9.5" font-weight="700">144</text>
+
+  <text x="934" y="604" fill="#0f172a" font-family="monospace" font-size="9.2" font-weight="600">Pin 4: RS (0=cmd, 1=data)</text>
+  <text x="934" y="628" fill="#0f172a" font-family="monospace" font-size="9.2" font-weight="600">Pin 6: E (läser på ↓ flank)</text>
+  <text x="934" y="652" fill="#1d4ed8" font-family="monospace" font-size="9.2" font-weight="700">Pin 7..14: DB0–DB7 (8-bit)</text>
+  <text x="934" y="673" fill="#64748b" font-family="monospace" font-size="8.4">1,5,16=GND · 2=+5V · 3=10k Pot · 15=220Ω</text>
+
+  <rect x="502" y="708" width="344" height="172" rx="7" fill="#f8fafc" stroke="#16a34a" stroke-width="2.1"/>
+  <rect x="503" y="709" width="342" height="30" rx="6" fill="#dcfce7"/>
+  <line x1="502" y1="739" x2="846" y2="739" stroke="#16a34a" stroke-width="1.3"/>
+  <text x="513" y="728" fill="#0f172a" font-family="monospace" font-size="12" font-weight="700">U6: 62256 SRAM</text>
+  <text x="836" y="728" text-anchor="end" fill="#475569" font-family="monospace" font-size="9.5" font-weight="700">16 KB RAM</text>
+
+  <line x1="356" y1="776" x2="502" y2="776" stroke="#16a34a" stroke-width="1.9"/>
+  <circle cx="356" cy="776" r="3" fill="#16a34a"/>
+
+  <line x1="388" y1="806" x2="502" y2="806" stroke="#d97706" stroke-width="2.2"/>
+  <circle cx="388" cy="806" r="3.2" fill="#d97706"/>
+  <line x1="420" y1="838" x2="502" y2="838" stroke="#2563eb" stroke-width="2.4"/>
+  <circle cx="420" cy="838" r="3.2" fill="#2563eb"/>
+
+  <text x="516" y="758" fill="#14532d" font-family="monospace" font-size="9.4" font-weight="700">← /CE (pin 20): $0000–$3FFF (16 KB aktivt)</text>
+  <text x="516" y="780" fill="#0f172a" font-family="monospace" font-size="9.2">/WE (pin 27) ← CPU R/W (pin 34)</text>
+  <text x="516" y="810" fill="#0f172a" font-family="monospace" font-size="9.2">A0–A13 ← Adressbuss (Zero Page + Stack + RAM)</text>
+  <text x="516" y="842" fill="#0f172a" font-family="monospace" font-size="9.2">D0–D7 (pin 11..13, 15..19) ↔ Databuss</text>
+  <text x="516" y="866" fill="#64748b" font-family="monospace" font-size="8.6">/OE (pin 22) = GND · VDD (28) = +5V (+100nF) · VSS (14)</text>
+
+  <rect x="922" y="98" width="324" height="370" rx="7" fill="#f8fafc" stroke="#64748b" stroke-width="2.1"/>
+  <rect x="923" y="99" width="322" height="30" rx="6" fill="#f1f5f9"/>
+  <line x1="922" y1="129" x2="1246" y2="129" stroke="#64748b" stroke-width="1.3"/>
+  <text x="933" y="118" fill="#0f172a" font-family="monospace" font-size="12" font-weight="700">Minneskarta (64 KB)</text>
+  <text x="1236" y="118" text-anchor="end" fill="#475569" font-family="monospace" font-size="9.5" font-weight="700">Steg 9</text>
+
+  <rect x="988" y="142" width="242" height="128" rx="4" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.6"/>
+  <text x="980" y="155" text-anchor="end" fill="#475569" font-family="monospace" font-size="8.8" font-weight="700">$FFFF</text>
+  <text x="980" y="266" text-anchor="end" fill="#64748b" font-family="monospace" font-size="8.8">$8000</text>
+  <text x="1000" y="210" fill="#0f172a" font-family="monospace" font-size="9.5" font-weight="700">Arduino ROM + Vektorer</text>
+
+  <rect x="988" y="276" width="242" height="86" rx="4" fill="#fef9c3" stroke="#eab308" stroke-width="1.6"/>
+  <text x="980" y="289" text-anchor="end" fill="#475569" font-family="monospace" font-size="8.8" font-weight="700">$7FFF</text>
+  <text x="980" y="358" text-anchor="end" fill="#64748b" font-family="monospace" font-size="8.8">$4000</text>
+  <text x="1000" y="323" fill="#0f172a" font-family="monospace" font-size="9.5" font-weight="700">W65C22S VIA ($4000)</text>
+
+  <rect x="988" y="368" width="242" height="94" rx="4" fill="#dcfce7" stroke="#22c55e" stroke-width="1.6"/>
+  <text x="980" y="381" text-anchor="end" fill="#475569" font-family="monospace" font-size="8.8" font-weight="700">$3FFF</text>
+  <text x="980" y="458" text-anchor="end" fill="#64748b" font-family="monospace" font-size="8.8">$0000</text>
+  <text x="1000" y="419" fill="#0f172a" font-family="monospace" font-size="9.5" font-weight="700">62256 SRAM (16 KB)</text>
+</svg>
