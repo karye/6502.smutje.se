@@ -258,6 +258,7 @@
 
     /* Dölj sidhuvud (maximera innehållet) */
     body.header-hidden #top-header { display: none; }
+    body.header-hidden #step-nav-compact { display: inline-flex; }
 
     /* Kopplingsdäckets vy med zoom och panorering */
     #board-viewport {
@@ -449,6 +450,11 @@
       <div id="board-col" class="xl:col-span-8 bg-slate-900/60 rounded-2xl border border-slate-800 p-2 sm:p-4 shadow-2xl flex flex-col gap-2">
         <div class="flex flex-wrap items-center justify-end gap-1.5 text-[11px]">
           <span class="text-slate-500 mr-auto hidden sm:inline">Ctrl + rullhjul zoomar · dra för att panorera</span>
+          <span id="step-nav-compact" class="hidden items-center gap-1">
+            <button type="button" onclick="stepDelta(-1)" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold transition" title="Föregående steg" aria-label="Föregående steg">&lsaquo;</button>
+            <span id="step-nav-label" class="px-1.5 mono text-slate-300 whitespace-nowrap">Steg 1 av 14</span>
+            <button type="button" onclick="stepDelta(1)" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold transition" title="Nästa steg" aria-label="Nästa steg">&rsaquo;</button>
+          </span>
           <button type="button" onclick="zoomBoardBy(-0.25)" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold transition" title="Zooma ut" aria-label="Zooma ut">&minus;</button>
           <button type="button" id="board-zoom-level" onclick="resetBoardZoom()" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 mono font-medium transition" title="Återställ zoom till 100 %">100 %</button>
           <button type="button" onclick="zoomBoardBy(0.25)" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold transition" title="Zooma in" aria-label="Zooma in">+</button>
@@ -2556,6 +2562,35 @@
       const sramC = 6;  // 62256 SRAM på Däck 2: kolumn 6..19 (0,600" bred -> rad d & h)
       const eepC = 24;  // AT28C256 EEPROM på Däck 2: kolumn 24..37 (0,600" bred -> rad d & h)
 
+      // =====================================================================
+      // BUSSRUTTER (STEG 7+): långa kablar mellan CPU (Däck 1) och VIA (Däck 3)
+      // eller 74HC00 (Däck 2) dras i fria x-kanaler utanför kretskropparna,
+      // med vågräta fanor i kabelkanalerna mellan däcken (aldrig över CPU:n).
+      // =====================================================================
+      const busCh1 = [322.3, 325.8, 329.3, 332.8, 336.3, 339.8, 343.3, 346.8, 350.3, 353.8, 357.3, 365.5, 368.5, 371.5];
+      const busCh2 = (i) => 641 + i * 3.1;
+      const busWaypoints = ({ x1, y1, x2, y2, exitY, lane1, lane2, ch1Y, ch2Y, deck2Target = false }) => {
+        const pts = [];
+        const push = (x, y) => {
+          const px = Math.round(x * 10) / 10, py = Math.round(y * 10) / 10;
+          if (!pts.length || Math.abs(pts[pts.length - 1].x - px) > 0.05 || Math.abs(pts[pts.length - 1].y - py) > 0.05) pts.push({ x: px, y: py });
+        };
+        if (Math.abs(exitY - y1) > 0.05) push(x1, exitY);
+        push(lane1, exitY);
+        if (deck2Target) {
+          if (Math.abs(lane1 - lane2) > 0.05) { push(lane1, ch1Y); push(lane2, ch1Y); }
+          push(lane2, y2);
+          return pts;
+        }
+        const straightThrough = Math.abs(lane2 - x2) < 0.05;
+        if (Math.abs(lane1 - lane2) > 0.05) { push(lane1, ch1Y); push(lane2, ch1Y); }
+        if (!straightThrough) {
+          push(lane2, ch2Y);
+          push(x2, ch2Y);
+        }
+        return pts;
+      };
+
       if (step >= 7) {
         // 1) W65C22S VIA på Däck 3 (0,600" bred DIP-40)
         s.push(drawRealisticDIP(3, viaC, W65C22_BOT, W65C22_TOP_R2L, 'W65C22S', 'VIA', true, isNewAt('7'), '7',
@@ -2573,36 +2608,98 @@
 
         // VIA kontrollsignaler: PHI2 (pin 25 = col 21 top), RWB (pin 22 = col 24 top), RESB (pin 34 = col 12 top)
         if (showCtrl) {
-          s.push(drawWire(colX(cpuC + 3), d1.b, colX(viaC + 15), d3.b, '#22c55e', 'NET_PHI2', isNewAt('7'), '7', 'PHI2 (CPU pin 37 → VIA pin 25)', 'Synkroniserar VIA med processorns klockpuls.', { sag: 18, width: 1.85 }));
-          s.push(drawWire(colX(cpuC + 6), d1.b, colX(viaC + 18), d3.b, '#10b981', 'NET_RW', isNewAt('7'), '7', 'RWB (CPU pin 34 → VIA pin 22)', 'Läs/skriv-signal till VIA.', { sag: 18, width: 1.85 }));
-          s.push(drawWire(colX(cpuC), d1.b, colX(viaC + 6), d3.b, '#eab308', 'NET_RESET', isNewAt('7'), '7', 'RESB (CPU pin 40 → VIA pin 34)', 'Nollställer VIA vid reset.', { sag: 18, width: 1.85 }));
+          {
+            const x1 = colX(cpuC + 3), y1 = d1.b, x2 = colX(viaC + 15), y2 = d3.b;
+            s.push(drawWire(x1, y1, x2, y2, '#22c55e', 'NET_PHI2', isNewAt('7'), '7', 'PHI2 (CPU pin 37 → VIA pin 25)', 'Synkroniserar VIA med processorns klockpuls.', {
+              width: 1.85, forceFlat: true,
+              waypoints: busWaypoints({ x1, y1, x2, y2, exitY: 145, lane1: 646.5, lane2: x2, ch1Y: busCh1[11] })
+            }));
+          }
+          {
+            const x1 = colX(cpuC + 6), y1 = d1.b, x2 = colX(viaC + 18), y2 = d3.b;
+            s.push(drawWire(x1, y1, x2, y2, '#10b981', 'NET_RW', isNewAt('7'), '7', 'RWB (CPU pin 34 → VIA pin 22)', 'Läs/skriv-signal till VIA.', {
+              width: 1.85, forceFlat: true,
+              waypoints: busWaypoints({ x1, y1, x2, y2, exitY: 140, lane1: 652, lane2: 584, ch1Y: busCh1[10], ch2Y: busCh2(8) })
+            }));
+          }
+          {
+            const x1 = colX(cpuC), y1 = d1.b, x2 = colX(viaC + 6), y2 = d3.b;
+            s.push(drawWire(x1, y1, x2, y2, '#eab308', 'NET_RESET', isNewAt('7'), '7', 'RESB (CPU pin 40 → VIA pin 34)', 'Nollställer VIA vid reset.', {
+              width: 1.85, forceFlat: true,
+              waypoints: busWaypoints({ x1, y1, x2, y2, exitY: 150, lane1: 641, lane2: 596, ch1Y: busCh1[9], ch2Y: busCh2(7) })
+            }));
+          }
 
           if (!cleanMap) {
             // Steg 7–10b: VIA CS1 (pin 24 = col 22) -> +5V; 74HC00 U4A+U4B avkodar $4000–$7FFF -> VIA /CS2 (pin 23 = col 23)
             s.push(drawWire(colX(viaC + 16), d3.a, colX(viaC + 16), d3.top5V, '#dc2626', 'VIA_CS1', isNewAt('7'), '7', 'VIA CS1 (pin 24) → +5V', 'Hålls aktiv i Steg 7–10.', { shortJumper: true }));
-            s.push(drawWire(colX(cpuC + 15), d1.b, colX(hc00C), d2.g, '#d97706', 'NET_A15', isNewAt('7'), '7', 'CPU A15 → 74HC00 pin 1 & 2 (U4A)', 'Skapar NOT A15 på pin 3.', { width: 1.8 }));
+            {
+              const x1 = colX(cpuC + 15), y1 = d1.b, x2 = colX(hc00C), y2 = d2.g;
+              s.push(drawWire(x1, y1, x2, y2, '#d97706', 'NET_A15', isNewAt('7'), '7', 'CPU A15 → 74HC00 pin 1 & 2 (U4A)', 'Skapar NOT A15 på pin 3.', {
+                width: 1.8, forceFlat: true,
+                waypoints: busWaypoints({ x1, y1, x2, y2, exitY: 135, lane1: 657.5, lane2: 560, ch1Y: busCh1[12], deck2Target: true })
+              }));
+            }
             s.push(drawWire(colX(hc00C), d2.h, colX(hc00C + 1), d2.h, '#d97706', 'NET_A15', isNewAt('7'), '7', 'Bygel 74HC00 pin 1–2', 'Inverterar A15.', { shortJumper: true, arc: -5 }));
             s.push(drawWire(colX(hc00C + 2), d2.i, colX(hc00C + 3), d2.i, '#f97316', 'NOT_A15', isNewAt('7'), '7', 'NOT A15 (pin 3 → pin 4)', 'In i U4B.', { shortJumper: true, arc: -6 }));
-            s.push(drawWire(colX(cpuC + 16), d1.b, colX(hc00C + 4), d2.g, '#d97706', 'NET_A14', isNewAt('7'), '7', 'CPU A14 → 74HC00 pin 5 (U4B)', 'NAND(NOT A15, A14) ger LÅG vid $4000–$7FFF.', { width: 1.8 }));
+            {
+              const x1 = colX(cpuC + 16), y1 = d1.b, x2 = colX(hc00C + 4), y2 = d2.h;
+              s.push(drawWire(x1, y1, x2, y2, '#d97706', 'NET_A14', isNewAt('7'), '7', 'CPU A14 → 74HC00 pin 5 (U4B)', 'NAND(NOT A15, A14) ger LÅG vid $4000–$7FFF.', {
+                width: 1.8, forceFlat: true,
+                waypoints: busWaypoints({ x1, y1, x2, y2, exitY: 131, lane1: 663, lane2: 548, ch1Y: busCh1[13], deck2Target: true })
+              }));
+            }
             s.push(drawWire(colX(hc00C + 5), d2.j, colX(viaC + 17), d3.a, '#eab308', 'VIA_CS2', isNewAt('7'), '7', '74HC00 pin 6 → VIA /CS2 (pin 23)', 'Aktiverar VIA på $4000–$7FFF!', { width: 2.0 }));
           } else {
             // Steg 11–13: VIA CS1 (pin 24) = CPU A15 direkt, VIA /CS2 (pin 23) = CPU A14 direkt ($8000–$BFFF, 0 grindar!)
-            s.push(drawWire(colX(cpuC + 15), d1.b, colX(viaC + 16), d3.a, '#eab308', 'NET_A15', isNewAt('11'), '11', 'CPU A15 → VIA CS1 (pin 24 direkt!)', 'VIA flyttad till $8000–$BFFF utan en enda logikgrind!', { width: 1.9 }));
-            s.push(drawWire(colX(cpuC + 16), d1.b, colX(viaC + 17), d3.a, '#f59e0b', 'NET_A14', isNewAt('11'), '11', 'CPU A14 → VIA /CS2 (pin 23 direkt!)', 'Aktiv när A15=1 och A14=0 ($8000–$BFFF).', { width: 1.9 }));
+            {
+              const x1 = colX(cpuC + 15), y1 = d1.b, x2 = colX(viaC + 16), y2 = d3.a;
+              s.push(drawWire(x1, y1, x2, y2, '#eab308', 'NET_A15', isNewAt('11'), '11', 'CPU A15 → VIA CS1 (pin 24 direkt!)', 'VIA flyttad till $8000–$BFFF utan en enda logikgrind!', {
+                width: 1.9, forceFlat: true,
+                waypoints: busWaypoints({ x1, y1, x2, y2, exitY: 135, lane1: 657.5, lane2: x2, ch1Y: busCh1[12] })
+              }));
+            }
+            {
+              const x1 = colX(cpuC + 16), y1 = d1.b, x2 = colX(viaC + 17), y2 = d3.a;
+              s.push(drawWire(x1, y1, x2, y2, '#f59e0b', 'NET_A14', isNewAt('11'), '11', 'CPU A14 → VIA /CS2 (pin 23 direkt!)', 'Aktiv när A15=1 och A14=0 ($8000–$BFFF).', {
+                width: 1.9, forceFlat: true,
+                waypoints: busWaypoints({ x1, y1, x2, y2, exitY: 131, lane1: 663, lane2: x2, ch1Y: busCh1[13] })
+              }));
+            }
           }
         }
 
         // VIA RS0..RS3 (pin 38..35 = col 8..11 top) <- A0..A3 & VIA D0..D7 (pin 33..26 = col 13..20 top) <- D0..D7
         if (showAddr) {
+          const addrLane1 = [367, 371, 375, 379];
+          const addrExitY = [234, 238, 242, 246];
+          const addrLane2 = [320, 327, 334, 341];
+          const addrCh1 = [5, 6, 7, 8];
+          const addrCh2 = [9, 10, 11, 12];
           for (let r = 0; r < 4; r++) {
-            s.push(drawWire(colX(cpuC + 8 + r), d1.i, colX(viaC + 2 + r), d3.c, '#f59e0b', `NET_A${r}`, isNewAt('7'), '7',
-              `A${r} → VIA RS${r} (pin ${38 - r})`, `Väljer ett av VIA:ns 16 register.`, { width: 1.55, sag: 12 }));
+            const x1 = colX(cpuC + 8 + r), y1 = d1.i, x2 = colX(viaC + 2 + r), y2 = d3.c;
+            s.push(drawWire(x1, y1, x2, y2, '#f59e0b', `NET_A${r}`, isNewAt('7'), '7',
+              `A${r} → VIA RS${r} (pin ${38 - r})`, `Väljer ett av VIA:ns 16 register.`, {
+                width: 1.55, forceFlat: true,
+                waypoints: busWaypoints({ x1, y1, x2, y2, exitY: addrExitY[r], lane1: addrLane1[r], lane2: addrLane2[r], ch1Y: busCh1[addrCh1[r]], ch2Y: busCh2(addrCh2[r]) })
+              }));
           }
         }
         if (showData) {
+          const dataLane1 = [92, 97, 102, 195, 200, 292, 296.5, 300.5];
+          const dataExitY = [123.4, 127.0, 130.5, 133.6, 137.1, 140.6, 144.2, 147.8];
+          const dataLane2 = [92, 97, 102, 116, 122, 128, 348, null]; // null = rakt ner i målkolumnen (D7)
+          const dataCh1 = [null, null, null, 0, 1, 2, 3, 4];
+          const dataCh2 = [0, 1, 2, 3, 4, 5, 6, null];
           for (let bit = 0; bit < 8; bit++) {
-            s.push(drawWire(colX(cpuC + 7 + bit), d1.c, colX(viaC + 7 + bit), d3.c, '#3b82f6', `NET_D${bit}`, isNewAt('7'), '7',
-              `D${bit} (CPU ↔ VIA pin ${33 - bit})`, `Delad 8-bitars databuss till VIA.`, { width: 1.6, sag: 15 }));
+            const x1 = colX(cpuC + 7 + bit), y1 = d1.c, x2 = colX(viaC + 7 + bit), y2 = d3.c;
+            const lane2 = dataLane2[bit] === null ? x2 : dataLane2[bit];
+            const ch2Y = dataCh2[bit] === null ? y2 : busCh2(dataCh2[bit]);
+            s.push(drawWire(x1, y1, x2, y2, '#3b82f6', `NET_D${bit}`, isNewAt('7'), '7',
+              `D${bit} (CPU ↔ VIA pin ${33 - bit})`, `Delad 8-bitars databuss till VIA.`, {
+                width: 1.6, forceFlat: true,
+                waypoints: busWaypoints({ x1, y1, x2, y2, exitY: dataExitY[bit], lane1: dataLane1[bit], lane2, ch1Y: dataCh1[bit] === null ? 0 : busCh1[dataCh1[bit]], ch2Y })
+              }));
           }
         }
         addLog('7', isNewAt('7'), 'W65C22S VIA + 74HC00', 'Däck 3 d6..h25 (VIA), Däck 2 e44..f50 (74HC00)', 'VIA PB0–PB7 & PA0/PA2 styr nu LCD:n i 8-bit!', 'Lägg märke till 0,300" 74HC00 vs 0,600" VIA!');
@@ -2869,6 +2966,8 @@
           ? 'px-2.5 py-1 rounded-lg text-[11.5px] font-semibold bg-emerald-600 text-white shadow transition'
           : 'px-2.5 py-1 rounded-lg text-[11.5px] font-medium text-slate-300 hover:bg-slate-700 transition';
       });
+      const stepNavLabel = document.getElementById('step-nav-label');
+      if (stepNavLabel) stepNavLabel.textContent = `Steg ${uiState.stepKey} av ${STEP_KEYS.length}`;
 
       const { svg, wiringRows } = buildFullBreadboardSVG(uiState.stepKey);
       document.getElementById('board-mount').innerHTML = svg;
