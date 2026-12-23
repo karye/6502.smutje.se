@@ -597,7 +597,7 @@
       '3': {
         num: 3, short: 'Steg 3', file: 'breadboard-steg-3',
         title: 'Steg 3 — Databuss (D0–D7 via 8× 100 Ω till XIO D22–D29) & RWB',
-        desc: 'D0–D7 (pin 33–26) byglas via 8× 100 Ω skyddsmotstånd på Däck 2 (kol 51–58) ner till D22–D29 (PORTA) i Mega 2560:s horisontella 2×18-kontakt! RWB (pin 34) → D3.'
+        desc: 'D0–D7 (pin 33–26) byglas via 8× 100 Ω skyddsmotstånd (kol 50–57) ner till D22–D29 (PORTA) i Mega 2560:s horisontella 2×18-kontakt! RWB (pin 34) → D3.'
       },
       '4': {
         num: 4, short: 'Steg 4', file: 'breadboard-steg-4',
@@ -2322,35 +2322,6 @@
         wiringRows.push({ st: stLbl, isNew, sig, fromHole, toDest, note });
       };
 
-      // =====================================================================
-      // BUSSRUTTER (STEG 7+): långa kablar mellan CPU (Däck 1) och VIA (Däck 3)
-      // eller 74HC00 (Däck 2) dras i fria x-kanaler utanför kretskropparna,
-      // med vågräta fanor i kabelkanalerna mellan däcken (aldrig över CPU:n).
-      // =====================================================================
-      const busCh1 = [322.3, 325.8, 329.3, 332.8, 336.3, 339.8, 343.3, 346.8, 350.3, 353.8, 357.3, 365.5, 368.5, 371.5];
-      const busCh2 = (i) => 641 + i * 3.1;
-      const busWaypoints = ({ x1, y1, x2, y2, exitY, lane1, lane2, ch1Y, ch2Y, deck2Target = false }) => {
-        const pts = [];
-        const push = (x, y) => {
-          const px = Math.round(x * 10) / 10, py = Math.round(y * 10) / 10;
-          if (!pts.length || Math.abs(pts[pts.length - 1].x - px) > 0.05 || Math.abs(pts[pts.length - 1].y - py) > 0.05) pts.push({ x: px, y: py });
-        };
-        if (Math.abs(exitY - y1) > 0.05) push(x1, exitY);
-        push(lane1, exitY);
-        if (deck2Target) {
-          if (Math.abs(lane1 - lane2) > 0.05) { push(lane1, ch1Y); push(lane2, ch1Y); }
-          push(lane2, y2);
-          return pts;
-        }
-        const straightThrough = Math.abs(lane2 - x2) < 0.05;
-        if (Math.abs(lane1 - lane2) > 0.05) { push(lane1, ch1Y); push(lane2, ch1Y); }
-        if (!straightThrough) {
-          push(lane2, ch2Y);
-          push(x2, ch2Y);
-        }
-        return pts;
-      };
-
       let s = [];
       s.push(`<svg id="realistic-bb-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvasW} ${GEOM.H}" width="100%" role="img" class="${svgStateClasses()}" aria-label="${esc(cfg.title)}">`);
       s.push(svgDefsAndHeader(stepKey, GEOM.H));
@@ -2390,7 +2361,7 @@
       // CPU VDD (pin 8 = col 33 bot -> j33) & VSS (pin 21 = col 45 top -> a45) + C1 100nF
       s.push(drawWire(colX(cpuC + 7), d1.j, colX(cpuC + 7), d1.bot5V, '#dc2626', 'PWR_5V', isNewAt('1'), '1', 'W65C02S Pin 8 (VDD) → +5V', 'j33 → undre +5V.', { shortJumper: true }));
       s.push(drawWire(colX(cpuC + 19), d1.a, colX(cpuC + 19), d1.topGnd, '#1e293b', 'PWR_GND', isNewAt('1'), '1', 'W65C02S Pin 21 (VSS) → GND', 'a45 → övre GND.', { shortJumper: true }));
-      s.push(drawCeramicCap104(colX(46), d1.bot5V, colX(47), d1.botGnd, 'C1_CPU', isNewAt('1'), '1', 'C1 (100 nF) avkoppling vid W65C02S (+5V/GND-skenan kol 46–47)'));
+      s.push(drawCeramicCap104(colX(cpuC + 7), d1.bot5V, colX(cpuC + 8), d1.botGnd, 'C1_CPU', isNewAt('1'), '1', 'C1 (100 nF) vid W65C02S VDD (pin 8)'));
 
       // 5× 10 kΩ Pull-ups direkt från CPU:ns benrader in i +5V-skenorna:
       // R1: Pin 2 RDY (col 27 bot), R2: Pin 4 IRQB (col 29 bot), R3: Pin 6 NMIB (col 31 bot), R4: Pin 36 BE (col 30 top), R5: Pin 38 SOB (col 28 top)
@@ -2400,11 +2371,11 @@
       s.push(drawRealisticResistor(colX(cpuC + 4), d1.a, colX(cpuC + 4), d1.top5V, BANDS_10K, 'PU_BE',  isNewAt('1'), '1', 'R4 (10 kΩ): BE (pin 36) → +5V', 'Bus Enable HÖG = bussar aktiva.'));
       s.push(drawRealisticResistor(colX(cpuC + 2), d1.a, colX(cpuC + 2), d1.top5V, BANDS_10K, 'PU_SO',  isNewAt('1'), '1', 'R5 (10 kΩ): SOB (pin 38) → +5V', 'Håller /SO HÖG.'));
 
-      // Klock-LED (R6 220 Ω + D1 röd LED) i kolumn 21–22 på Däck 1
-      s.push(drawWire(colX(cpuC + 3), d1.c, colX(22), d1.c, '#22c55e', 'NET_PHI2', isNewAt('1'), '1', 'PHI2 → Klock-LED (c29 → c22)', 'Leder PHI2 från pin 37 till R6 + D1.', { shortJumper: true, arc: 8 }));
-      s.push(drawRealisticResistor(colX(22), d1.e, colX(22), d1.f, BANDS_220, 'NET_PHI2', isNewAt('1'), '1', 'R6 (220 Ω) för klock-LED D1', 'Röd-Röd-Brun-Guld över mittskåran e22–f22.'));
-      s.push(drawWire(colX(21), d1.j, colX(21), d1.botGnd, '#1e293b', 'PWR_GND', isNewAt('1'), '1', 'D1 katod → GND (j21)', 'Jordar lysdioden.', { shortJumper: true }));
-      const ledX = (colX(21) + colX(22)) / 2, ledY = d1.h - 2;
+      // Klock-LED (R6 220 Ω + D1 röd LED) i kolumn 22–23 på Däck 1
+      s.push(drawWire(colX(cpuC + 3), d1.c, colX(23), d1.c, '#22c55e', 'NET_PHI2', isNewAt('1'), '1', 'PHI2 → Klock-LED (c29 → c23)', 'Leder PHI2 från pin 37 till R6 + D1.', { shortJumper: true, arc: 8 }));
+      s.push(drawRealisticResistor(colX(23), d1.e, colX(23), d1.f, BANDS_220, 'NET_PHI2', isNewAt('1'), '1', 'R6 (220 Ω) för klock-LED D1', 'Röd-Röd-Brun-Guld över mittskåran e23–f23.'));
+      s.push(drawWire(colX(22), d1.j, colX(22), d1.botGnd, '#1e293b', 'PWR_GND', isNewAt('1'), '1', 'D1 katod → GND (j22)', 'Jordar lysdioden.', { shortJumper: true }));
+      const ledX = (colX(22) + colX(23)) / 2, ledY = d1.h - 2;
       s.push(`
         <g class="net-item" data-net="NET_PHI2" data-new="${isNewAt('1')}" data-step="1" data-title="D1: Röd 5 mm Klock-LED på PHI2" data-desc="Blinkar 1 Hz i Steg 1 och lyser med fast sken vid 500 Hz / 1 MHz.">
           ${sim.phi2 ? `<circle cx="${ledX}" cy="${ledY}" r="13" fill="#ef4444" fill-opacity="0.32"/>` : ''}
@@ -2424,34 +2395,34 @@
       // STEG 12–13: FRISTÅENDE 16 MHz OSCILLATOR + 74HC393 (1 MHz) + RC-RESET PÅ DÄCK 1
       // =======================================================================
       if (standalone) {
-        // 16 MHz DIL-14 i kolumn 2..8 (rad e & f) + 74HC393 DIP-14 i kolumn 10..16 (rad e & f, 0.300" smal!)
-        s.push(drawCrystalCanDIL14(1, 2, isNewAt('12')));
-        s.push(drawRealisticDIP(1, 10, HC393_BOT, HC393_TOP_R2L, '74HC393', '÷16', false, isNewAt('12'), '12',
-          '0,300" smal DIP-14 i e10..e16 och f10..f16. Delar 16 MHz (pin 1) med 16 på 1Q3 (pin 6) → 1,000 MHz till PHI2!'));
-        s.push(drawWire(colX(2), d1.a, colX(2), d1.top5V, '#dc2626', 'PWR_5V', isNewAt('12'), '12', 'Oscillator Pin 14 → +5V', 'a2 → +5V.', { shortJumper: true }));
-        s.push(drawWire(colX(8), d1.j, colX(8), d1.botGnd, '#1e293b', 'PWR_GND', isNewAt('12'), '12', 'Oscillator Pin 7 → GND', 'j8 → GND.', { shortJumper: true }));
-        s.push(drawWire(colX(10), d1.a, colX(10), d1.top5V, '#dc2626', 'PWR_5V', isNewAt('12'), '12', '74HC393 Pin 14 (VCC) → +5V', 'a10 → +5V.', { shortJumper: true }));
-        s.push(drawWire(colX(16), d1.j, colX(16), d1.botGnd, '#1e293b', 'PWR_GND', isNewAt('12'), '12', '74HC393 Pin 7 (GND) → GND', 'j16 → GND.', { shortJumper: true }));
-        s.push(drawWire(colX(11), d1.j, colX(11), d1.botGnd, '#1e293b', 'PWR_GND', isNewAt('12'), '12', '74HC393 Pin 2 (1MR) → GND', 'Låter räknaren räkna kontinuerligt.', { shortJumper: true }));
-        s.push(drawCeramicCap104(colX(10), d1.top5V, colX(11), d1.topGnd, 'C_393', isNewAt('12'), '12', '100 nF avkoppling vid 74HC393'));
+        // 16 MHz DIL-14 i kolumn 3..9 (rad e & f) + 74HC393 DIP-14 i kolumn 11..17 (rad e & f, 0.300" smal!)
+        s.push(drawCrystalCanDIL14(1, 3, isNewAt('12')));
+        s.push(drawRealisticDIP(1, 11, HC393_BOT, HC393_TOP_R2L, '74HC393', '÷16', false, isNewAt('12'), '12',
+          '0,300" smal DIP-14 i e11..e17 och f11..f17. Delar 16 MHz (pin 1) med 16 på 1Q3 (pin 6) → 1,000 MHz till PHI2!'));
+        s.push(drawWire(colX(3), d1.a, colX(3), d1.top5V, '#dc2626', 'PWR_5V', isNewAt('12'), '12', 'Oscillator Pin 14 → +5V', 'a3 → +5V.', { shortJumper: true }));
+        s.push(drawWire(colX(9), d1.j, colX(9), d1.botGnd, '#1e293b', 'PWR_GND', isNewAt('12'), '12', 'Oscillator Pin 7 → GND', 'j9 → GND.', { shortJumper: true }));
+        s.push(drawWire(colX(11), d1.a, colX(11), d1.top5V, '#dc2626', 'PWR_5V', isNewAt('12'), '12', '74HC393 Pin 14 (VCC) → +5V', 'a11 → +5V.', { shortJumper: true }));
+        s.push(drawWire(colX(17), d1.j, colX(17), d1.botGnd, '#1e293b', 'PWR_GND', isNewAt('12'), '12', '74HC393 Pin 7 (GND) → GND', 'j17 → GND.', { shortJumper: true }));
+        s.push(drawWire(colX(12), d1.j, colX(12), d1.botGnd, '#1e293b', 'PWR_GND', isNewAt('12'), '12', '74HC393 Pin 2 (1MR) → GND', 'Låter räknaren räkna kontinuerligt.', { shortJumper: true }));
+        s.push(drawCeramicCap104(colX(11), d1.top5V, colX(12), d1.topGnd, 'C_393', isNewAt('12'), '12', '100 nF avkoppling vid 74HC393'));
         // Osc Pin 8 (e9) -> 74HC393 Pin 1 (1CLK, g11) & 1Q3 Pin 6 (g16) -> CPU PHI2 (a29)
-        s.push(drawWire(colX(8), d1.c, colX(10), d1.g, '#22c55e', 'CLK_16M', isNewAt('12'), '12', '16 MHz klocksignal (Osc pin 8 c8 → 74HC393 pin 1 g10)', '16 MHz in till ripple-räknaren.', { shortJumper: true, arc: 10 }));
-        s.push(drawWire(colX(15), d1.h, colX(cpuC + 3), d1.a, '#22c55e', 'NET_PHI2', isNewAt('12'), '12', '1,000 MHz PHI2 (74HC393 1Q3 pin 6 h15 → CPU pin 37 a29)', '16 MHz ÷ 16 = 1,000 MHz med 50 % arbetscykel!', { shortJumper: true, arc: 22, width: 2.4 }));
+        s.push(drawWire(colX(9), d1.c, colX(11), d1.g, '#22c55e', 'CLK_16M', isNewAt('12'), '12', '16 MHz klocksignal (Osc pin 8 c9 → 74HC393 pin 1 g11)', '16 MHz in till ripple-räknaren.', { shortJumper: true, arc: 10 }));
+        s.push(drawWire(colX(16), d1.h, colX(cpuC + 3), d1.a, '#22c55e', 'NET_PHI2', isNewAt('12'), '12', '1,000 MHz PHI2 (74HC393 1Q3 pin 6 h16 → CPU pin 37 a29)', '16 MHz ÷ 16 = 1,000 MHz med 50 % arbetscykel!', { shortJumper: true, arc: 22, width: 2.4 }));
 
-        // Power-On Reset RC (10 kΩ + 10 µF elektrolyt + klickbar RESET-knapp) vid kolumn 18–19 på Däck 1
-        s.push(drawRealisticResistor(colX(18), d1.a, colX(18), d1.top5V, BANDS_10K, 'NET_RESET', isNewAt('12'), '12', '10 kΩ Reset pull-up (a18 → +5V)', 'Laddar upp 10 µF-kondensatorn vid start.'));
-        s.push(drawWire(colX(18), d1.b, colX(cpuC), d1.a, '#eab308', 'NET_RESET', isNewAt('12'), '12', '/RESET till CPU pin 40 (b18 → a26)', 'Auto-reset vid strömpåslag + manuell reset.', { shortJumper: true, arc: 12, width: 2.2 }));
-        // Runda 10 µF elektrolytkondensatorn + Reset-knapp (e18..f19)
+        // Power-On Reset RC (10 kΩ + 10 µF elektrolyt + klickbar RESET-knapp) vid kolumn 19–20 på Däck 1
+        s.push(drawRealisticResistor(colX(19), d1.a, colX(19), d1.top5V, BANDS_10K, 'NET_RESET', isNewAt('12'), '12', '10 kΩ Reset pull-up (a19 → +5V)', 'Laddar upp 10 µF-kondensatorn vid start.'));
+        s.push(drawWire(colX(19), d1.b, colX(cpuC), d1.a, '#eab308', 'NET_RESET', isNewAt('12'), '12', '/RESET till CPU pin 40 (b19 → a26)', 'Auto-reset vid strömpåslag + manuell reset.', { shortJumper: true, arc: 12, width: 2.2 }));
+        // Runda 10 µF elektrolytkondensatorn + Reset-knapp (e19..f20)
         s.push(`
           <g class="net-item" onclick="simReset()" data-net="NET_RESET" data-new="${isNewAt('12')}" data-step="12" data-title="Reset-RC (10 µF elektrolyt + RESET-knapp — klicka för att starta om!)" data-desc="Håller RESB LÅG ~50 ms vid påslag. Tryck på knappen för manuell reset!">
-            <rect x="${colX(18) - 4}" y="${d1.e - 2}" width="${P + 8}" height="${d1.f - d1.e + 4}" rx="3" fill="#cbd5e1" stroke="#334155" stroke-width="1.2"/>
-            <circle cx="${(colX(18) + colX(19)) / 2}" cy="${(d1.e + d1.f) / 2}" r="6.5" fill="#dc2626" stroke="#450a0a" stroke-width="1.1"/>
-            <circle cx="${colX(18)}" cy="${d1.i + 2}" r="6.2" fill="#1e3a8a" stroke="#93c5fd" stroke-width="1.1"/>
-            <text x="${colX(18)}" y="${d1.i + 4.5}" text-anchor="middle" fill="#e0f2fe" font-family="monospace" font-size="5.3" font-weight="700">10µ</text>
+            <rect x="${colX(19) - 4}" y="${d1.e - 2}" width="${P + 8}" height="${d1.f - d1.e + 4}" rx="3" fill="#cbd5e1" stroke="#334155" stroke-width="1.2"/>
+            <circle cx="${(colX(19) + colX(20)) / 2}" cy="${(d1.e + d1.f) / 2}" r="6.5" fill="#dc2626" stroke="#450a0a" stroke-width="1.1"/>
+            <circle cx="${colX(19)}" cy="${d1.i + 2}" r="6.2" fill="#1e3a8a" stroke="#93c5fd" stroke-width="1.1"/>
+            <text x="${colX(19)}" y="${d1.i + 4.5}" text-anchor="middle" fill="#e0f2fe" font-family="monospace" font-size="5.3" font-weight="700">10µ</text>
           </g>
         `);
-        s.push(drawWire(colX(19), d1.j, colX(19), d1.botGnd, '#1e293b', 'PWR_GND', isNewAt('12'), '12', 'Reset-knapp & 10 µF minus → GND', 'j19 → undre GND.', { shortJumper: true }));
-        addLog('12', isNewAt('12'), '16 MHz Osc + 74HC393 + RC-Reset', 'Däck 1 kol 2–8 (Osc), 10–16 (393), 18–19 (RC)', 'h15(1Q3)→a29(PHI2), b18→a26(RESB)', 'Arduino bortkopplad — 1 MHz kristalldrift!');
+        s.push(drawWire(colX(20), d1.j, colX(20), d1.botGnd, '#1e293b', 'PWR_GND', isNewAt('12'), '12', 'Reset-knapp & 10 µF minus → GND', 'j20 → undre GND.', { shortJumper: true }));
+        addLog('12', isNewAt('12'), '16 MHz Osc + 74HC393 + RC-Reset', 'Däck 1 kol 3–9 (Osc), 11–17 (393), 19–20 (RC)', 'h16(1Q3)→a29(PHI2), b19→a26(RESB)', 'Arduino bortkopplad — 1 MHz kristalldrift!');
       }
 
       // =======================================================================
@@ -2490,35 +2461,29 @@
             { ardPlug: 'right', waypoints: [{ x: colX(cpuC + 6), y: 45 }, { x: GEOM.ardX + GEOM.ardW + 36, y: 45 }, { x: GEOM.ardX + GEOM.ardW + 36, y: socks['D3'].y }], sag: -45, width: 2.0, strips: `strip-d1-top-${cpuC + 6}` }));
         }
 
-        // I Steg 3–9 driver Arduino databussen via 8× 100 Ω på Däck 2 kol 51–58 ner till XIO D22–D29!
+        // I Steg 3–9 driver Arduino databussen via 8× 100 Ω i kolumn 50..57 ner till XIO D22..D29!
         // (I Steg 10b–11 är AT28C256 ROM + 62256 SRAM på plats, så PORTA står i konstant tri-state)
         if (!hasEeprom) {
-          const dataExitY3 = [153.0, 149.4, 145.9, 142.3, 138.8, 135.2, 131.7, 128.1];
           for (let bit = 0; bit < 8; bit++) {
             const cCpu = cpuC + 7 + bit; // D0=col 33 .. D7=col 40
-            const cRes = 51 + bit;       // Däck 2: kol 51..58
+            const cRes = 50 + bit;
             const sk = socks[`D${22 + bit}`];
             if (showData) {
-              const x1 = colX(cCpu), x2 = colX(cRes), y2 = d2.c, exitY = dataExitY3[bit];
-              s.push(drawWire(x1, d1.a, x2, y2, '#38bdf8', `NET_D${bit}`, isNewAt('3'), '3',
-                `D${bit} (CPU a${cCpu} → 100 Ω Däck 2 b${cRes})`, `Databit ${bit} från CPU pin ${33 - bit} ner till skyddsmotståndet på Däck 2.`,
-                { forceFlat: true, width: 1.75, strips: `strip-d1-top-${cCpu},strip-d2-top-${cRes}`,
-                   waypoints: [{ x: x1, y: exitY }, { x: x2, y: exitY }] }));
+              s.push(drawWire(colX(cCpu), d1.a, colX(cRes), d1.b, '#38bdf8', `NET_D${bit}`, isNewAt('3'), '3',
+                `D${bit} bygel (a${cCpu} → 100 Ω b${cRes})`, `Databit ${bit} från CPU pin ${33 - bit}.`,
+                { shortJumper: true, arc: 12 + bit * 2, width: 1.75, strips: `strip-d1-top-${cCpu},strip-d1-top-${cRes}` }));
             }
-            s.push(drawRealisticResistor(colX(cRes), d2.e, d2.f, BANDS_100, `NET_D${bit}`, isNewAt('3'), '3',
-              `R${7 + bit} (100 Ω): Skyddsmotstånd för D${bit} (Däck 2)`, 'Brun-Svart-Brun-Guld över mittskåran e–f på Däck 2, kol 51–58.'));
+            s.push(drawRealisticResistor(colX(cRes), d1.e, colX(cRes), d1.f, BANDS_100, `NET_D${bit}`, isNewAt('3'), '3',
+              `R${7 + bit} (100 Ω): Skyddsmotstånd för D${bit}`, 'Brun-Svart-Brun-Guld över mittskåran e–f.'));
             if (showData) {
               const laneY = GEOM.ardY + GEOM.ardH + 14 + bit * 4.2;
-              const fanY = 548 + bit * 4.6;
-              const laneX = 908 + bit * 5;
-              s.push(drawWire(colX(cRes), d2.i, sk.x, sk.y, '#2563eb', `NET_D${bit}`, isNewAt('3'), '3',
+              s.push(drawWire(colX(cRes), d1.i, sk.x, sk.y, '#2563eb', `NET_D${bit}`, isNewAt('3'), '3',
                 `D${bit} → Arduino XIO D${22 + bit} (PORTA${bit})`,
                 `Går till stift ${22 + bit} i den horisontella 2×18 XIO-kontakten längst ner på Arduino Mega 2560!`,
-                { ardPlug: 'bottom', forceFlat: true, width: 1.8, strips: `strip-d2-bot-${cRes}`,
-                   waypoints: [{ x: colX(cRes), y: fanY }, { x: laneX, y: fanY }, { x: laneX, y: laneY }, { x: sk.x, y: laneY }] }));
+                { ardPlug: 'bottom', waypoints: [{ x: colX(cRes), y: 368 + bit * 2.5 }, { x: 942 + bit * 4.5, y: 368 + bit * 2.5 }, { x: 942 + bit * 4.5, y: laneY }, { x: sk.x, y: laneY }], sag: 45, width: 1.8, strips: `strip-d1-bot-${cRes}` }));
             }
           }
-          addLog('3', isNewAt('3'), 'D0–D7 via 8×100 Ω → XIO D22–D29', 'Däck 1 a33..a40 → Däck 2 kol 51–58', 'Mega 2×18 XIO stift 22..29 (nederst)', 'Motstånden sitter på Däck 2 så Däck 1:s högra sida blir fri kabelgata');
+          addLog('3', isNewAt('3'), 'D0–D7 via 8×100 Ω → XIO D22–D29', 'Däck 1 a33..a40 → kol 50–57', 'Mega 2×18 XIO stift 22..29 (nederst)', 'Jämna (22..28) övre rad, udda (23..29) undre rad');
         }
       }
 
@@ -2573,6 +2538,35 @@
       const sramC = 6;  // 62256 SRAM på Däck 2: kolumn 6..19 (0,600" bred -> rad d & h)
       const eepC = 24;  // AT28C256 EEPROM på Däck 2: kolumn 24..37 (0,600" bred -> rad d & h)
 
+      // =====================================================================
+      // BUSSRUTTER (STEG 7+): långa kablar mellan CPU (Däck 1) och VIA (Däck 3)
+      // eller 74HC00 (Däck 2) dras i fria x-kanaler utanför kretskropparna,
+      // med vågräta fanor i kabelkanalerna mellan däcken (aldrig över CPU:n).
+      // =====================================================================
+      const busCh1 = [322.3, 325.8, 329.3, 332.8, 336.3, 339.8, 343.3, 346.8, 350.3, 353.8, 357.3, 365.5, 368.5, 371.5];
+      const busCh2 = (i) => 641 + i * 3.1;
+      const busWaypoints = ({ x1, y1, x2, y2, exitY, lane1, lane2, ch1Y, ch2Y, deck2Target = false }) => {
+        const pts = [];
+        const push = (x, y) => {
+          const px = Math.round(x * 10) / 10, py = Math.round(y * 10) / 10;
+          if (!pts.length || Math.abs(pts[pts.length - 1].x - px) > 0.05 || Math.abs(pts[pts.length - 1].y - py) > 0.05) pts.push({ x: px, y: py });
+        };
+        if (Math.abs(exitY - y1) > 0.05) push(x1, exitY);
+        push(lane1, exitY);
+        if (deck2Target) {
+          if (Math.abs(lane1 - lane2) > 0.05) { push(lane1, ch1Y); push(lane2, ch1Y); }
+          push(lane2, y2);
+          return pts;
+        }
+        const straightThrough = Math.abs(lane2 - x2) < 0.05;
+        if (Math.abs(lane1 - lane2) > 0.05) { push(lane1, ch1Y); push(lane2, ch1Y); }
+        if (!straightThrough) {
+          push(lane2, ch2Y);
+          push(x2, ch2Y);
+        }
+        return pts;
+      };
+
       if (step >= 7) {
         // 1) W65C22S VIA på Däck 3 (0,600" bred DIP-40)
         s.push(drawRealisticDIP(3, viaC, W65C22_BOT, W65C22_TOP_R2L, 'W65C22S', 'VIA', true, isNewAt('7'), '7',
@@ -2594,21 +2588,21 @@
             const x1 = colX(cpuC + 3), y1 = d1.b, x2 = colX(viaC + 15), y2 = d3.b;
             s.push(drawWire(x1, y1, x2, y2, '#22c55e', 'NET_PHI2', isNewAt('7'), '7', 'PHI2 (CPU pin 37 → VIA pin 25)', 'Synkroniserar VIA med processorns klockpuls.', {
               width: 1.85, forceFlat: true,
-              waypoints: busWaypoints({ x1, y1, x2, y2, exitY: 145, lane1: 676, lane2: x2, ch1Y: busCh1[11] })
+              waypoints: busWaypoints({ x1, y1, x2, y2, exitY: 145, lane1: 646.5, lane2: x2, ch1Y: busCh1[11] })
             }));
           }
           {
             const x1 = colX(cpuC + 6), y1 = d1.b, x2 = colX(viaC + 18), y2 = d3.b;
             s.push(drawWire(x1, y1, x2, y2, '#10b981', 'NET_RW', isNewAt('7'), '7', 'RWB (CPU pin 34 → VIA pin 22)', 'Läs/skriv-signal till VIA.', {
               width: 1.85, forceFlat: true,
-              waypoints: busWaypoints({ x1, y1, x2, y2, exitY: 140, lane1: 682, lane2: 584, ch1Y: busCh1[10], ch2Y: busCh2(8) })
+              waypoints: busWaypoints({ x1, y1, x2, y2, exitY: 140, lane1: 652, lane2: 584, ch1Y: busCh1[10], ch2Y: busCh2(8) })
             }));
           }
           {
             const x1 = colX(cpuC), y1 = d1.b, x2 = colX(viaC + 6), y2 = d3.b;
             s.push(drawWire(x1, y1, x2, y2, '#eab308', 'NET_RESET', isNewAt('7'), '7', 'RESB (CPU pin 40 → VIA pin 34)', 'Nollställer VIA vid reset.', {
               width: 1.85, forceFlat: true,
-              waypoints: busWaypoints({ x1, y1, x2, y2, exitY: 150, lane1: 670, lane2: 596, ch1Y: busCh1[9], ch2Y: busCh2(7) })
+              waypoints: busWaypoints({ x1, y1, x2, y2, exitY: 150, lane1: 641, lane2: 596, ch1Y: busCh1[9], ch2Y: busCh2(7) })
             }));
           }
 
@@ -2619,7 +2613,7 @@
               const x1 = colX(cpuC + 15), y1 = d1.b, x2 = colX(hc00C), y2 = d2.g;
               s.push(drawWire(x1, y1, x2, y2, '#d97706', 'NET_A15', isNewAt('7'), '7', 'CPU A15 → 74HC00 pin 1 & 2 (U4A)', 'Skapar NOT A15 på pin 3.', {
                 width: 1.8, forceFlat: true,
-                waypoints: busWaypoints({ x1, y1, x2, y2, exitY: 135, lane1: 688, lane2: 560, ch1Y: busCh1[12], deck2Target: true })
+                waypoints: busWaypoints({ x1, y1, x2, y2, exitY: 135, lane1: 657.5, lane2: 560, ch1Y: busCh1[12], deck2Target: true })
               }));
             }
             s.push(drawWire(colX(hc00C), d2.h, colX(hc00C + 1), d2.h, '#d97706', 'NET_A15', isNewAt('7'), '7', 'Bygel 74HC00 pin 1–2', 'Inverterar A15.', { shortJumper: true, arc: -5 }));
@@ -2628,7 +2622,7 @@
               const x1 = colX(cpuC + 16), y1 = d1.b, x2 = colX(hc00C + 4), y2 = d2.h;
               s.push(drawWire(x1, y1, x2, y2, '#d97706', 'NET_A14', isNewAt('7'), '7', 'CPU A14 → 74HC00 pin 5 (U4B)', 'NAND(NOT A15, A14) ger LÅG vid $4000–$7FFF.', {
                 width: 1.8, forceFlat: true,
-                waypoints: busWaypoints({ x1, y1, x2, y2, exitY: 131, lane1: 694, lane2: 548, ch1Y: busCh1[13], deck2Target: true })
+                waypoints: busWaypoints({ x1, y1, x2, y2, exitY: 131, lane1: 663, lane2: 548, ch1Y: busCh1[13], deck2Target: true })
               }));
             }
             s.push(drawWire(colX(hc00C + 5), d2.j, colX(viaC + 17), d3.a, '#eab308', 'VIA_CS2', isNewAt('7'), '7', '74HC00 pin 6 → VIA /CS2 (pin 23)', 'Aktiverar VIA på $4000–$7FFF!', { width: 2.0 }));
@@ -2638,14 +2632,14 @@
               const x1 = colX(cpuC + 15), y1 = d1.b, x2 = colX(viaC + 16), y2 = d3.a;
               s.push(drawWire(x1, y1, x2, y2, '#eab308', 'NET_A15', isNewAt('11'), '11', 'CPU A15 → VIA CS1 (pin 24 direkt!)', 'VIA flyttad till $8000–$BFFF utan en enda logikgrind!', {
                 width: 1.9, forceFlat: true,
-                waypoints: busWaypoints({ x1, y1, x2, y2, exitY: 135, lane1: 688, lane2: x2, ch1Y: busCh1[12] })
+                waypoints: busWaypoints({ x1, y1, x2, y2, exitY: 135, lane1: 657.5, lane2: x2, ch1Y: busCh1[12] })
               }));
             }
             {
               const x1 = colX(cpuC + 16), y1 = d1.b, x2 = colX(viaC + 17), y2 = d3.a;
               s.push(drawWire(x1, y1, x2, y2, '#f59e0b', 'NET_A14', isNewAt('11'), '11', 'CPU A14 → VIA /CS2 (pin 23 direkt!)', 'Aktiv när A15=1 och A14=0 ($8000–$BFFF).', {
                 width: 1.9, forceFlat: true,
-                waypoints: busWaypoints({ x1, y1, x2, y2, exitY: 131, lane1: 694, lane2: x2, ch1Y: busCh1[13] })
+                waypoints: busWaypoints({ x1, y1, x2, y2, exitY: 131, lane1: 663, lane2: x2, ch1Y: busCh1[13] })
               }));
             }
           }
@@ -2668,10 +2662,10 @@
           }
         }
         if (showData) {
-          const dataLane1 = [91, 182, 187, 280, 285, 314, 318.5, 323];
+          const dataLane1 = [92, 97, 102, 195, 200, 292, 296.5, 300.5];
           const dataExitY = [123.4, 127.0, 130.5, 133.6, 137.1, 140.6, 144.2, 147.8];
-          const dataLane2 = [91, 100, 110, 120, 128, 314, 318.5, null]; // null = rakt ner i målkolumnen (D7)
-          const dataCh1 = [null, 0, 1, 2, 3, 2, 3, 4];
+          const dataLane2 = [92, 97, 102, 116, 122, 128, 348, null]; // null = rakt ner i målkolumnen (D7)
+          const dataCh1 = [null, null, null, 0, 1, 2, 3, 4];
           const dataCh2 = [0, 1, 2, 3, 4, 5, 6, null];
           for (let bit = 0; bit < 8; bit++) {
             const x1 = colX(cpuC + 7 + bit), y1 = d1.c, x2 = colX(viaC + 7 + bit), y2 = d3.c;
