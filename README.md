@@ -29,6 +29,14 @@ cd /var/www/6502.smutje.se
 
 Simulatorns flik **Stegbeskrivning** visar samma text som stegsidorna, genererad från `docs/step*.md` av `scripts/build_simulator_steps.py`. Kodblock i panelen färgas med Pygments via `pymdownx.highlight`. Kodfliken får sin färgning från `code-html.js`, som laddas lazy första gången fliken öppnas; kopiering använder fortfarande rå text ur `code-data.js`. Redigera aldrig de genererade filerna i `docs/assets/simulator/` för hand — ändra källorna och kör skripten. Vilka avsnitt som visas i panelen styrs av `INCLUDED_SECTIONS` i `build_simulator_steps.py`.
 
+### Simulatorns data och kontroll
+
+Simulatorns geometri och kablar är på väg att flyttas till JSON-filer i `data/simulator/` (se `data/simulator/README.md`). `scripts/simulator-check.js` genererar SVG per steg i en Node-sandbox och jämför mot incheckade snapshots-hashar och en layoutbaslinje:
+
+```bash
+node scripts/simulator-check.js --verify
+```
+
 ### Regler att hålla
 
 - **Blankrader kring tabeller** — en tabell måste ha tomrad före och efter. Utan tomrad efter tabellen slukar tabellen nästa rubrik som tabellrad.

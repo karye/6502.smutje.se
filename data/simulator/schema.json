@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://6502.smutje.se/simulator/schema.json",
+  "title": "6502-simulatorns datamodell",
+  "description": "Schema för de datadrivna delarna av kopplingsdäckssimulatorn: brädor, kretsplaceringar, logiska nät och kablar samt rutter. Rendering och simulering ligger kvar i simulator.html.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "boards": { "$ref": "#/$defs/boards" },
+    "componentTypes": { "$ref": "#/$defs/componentTypes" },
+    "placements": { "$ref": "#/$defs/placements" },
+    "nets": { "$ref": "#/$defs/nets" },
+    "routes": { "$ref": "#/$defs/routes" }
+  },
+  "$defs": {
+    "hole": {
+      "description": "Ett fysiskt hål på ett kopplingsdäck.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["deck", "col", "row"],
+      "properties": {
+        "deck": { "type": "integer", "minimum": 1, "maximum": 3 },
+        "col": { "type": "integer", "minimum": 1, "maximum": 63 },
+        "row": { "type": "string", "enum": ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "top5V", "topGnd", "bot5V", "botGnd"] }
+      }
+    },
+    "pinRef": {
+      "description": "Referens till en anslutning: antingen krets.pinN (räknas ut ur placering + pinout) eller ett uttryckligt hål.",
+      "oneOf": [
+        { "type": "string", "pattern": "^[a-z][a-z0-9_]*\\.(pin[0-9]+|[a-z][a-z0-9_]*)$" },
+        { "$ref": "#/$defs/hole" }
+      ]
+    },
+    "boards": {
+      "description": "Fast fysik: mått, däck och kolumner. Oföränderligt mellan stegen.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pitchPx", "columns", "rows", "decks"],
+      "properties": {
+        "pitchPx": { "type": "number", "description": "1 kolumn = 0,1 tum; 12.2 px i ritytan." },
+        "columns": { "type": "integer", "const": 63 },
+        "rows": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "decks": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["deck", "y0"],
+            "properties": {
+              "deck": { "type": "integer" },
+              "y0": { "type": "number" }
+            }
+          }
+        }
+      }
+    },
+    "componentTypes": {
+      "description": "Krets- och komponenttyper med pinout. Exempel: dip40, dip28, dip14, dil14-osc, lcd16x2, resistor, capacitor, led, arduino-mega.",
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/componentType" }
+    },
+    "componentType": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["package"],
+      "properties": {
+        "package": { "type": "string" },
+        "widthCols": { "type": "integer", "minimum": 1 },
+        "wide600": { "type": "boolean", "description": "true = ben i rad d och h, false = e och f." },
+        "pins": {
+          "type": "array",
+          "description": "Pinout i fysisk ordning; varje post har nummer och namn.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["pin", "name"],
+            "properties": {
+              "pin": { "type": "integer", "minimum": 1 },
+              "name": { "type": "string" },
+              "row": { "enum": ["d", "h", "e", "f"] },
+              "colOffset": { "type": "integer", "minimum": 0 }
+            }
+          }
+        },
+        "draw": { "type": "string", "description": "Ritprimitive i simulatorn, t.ex. drawRealisticDIP." }
+      }
+    },
+    "placements": {
+      "description": "Kretsars placering per steg. Samma komponent kan finnas i flera steg med samma id.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/placement" }
+    },
+    "placement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "deck", "col", "fromStep"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "type": { "type": "string" },
+        "deck": { "type": "integer", "minimum": 1, "maximum": 3 },
+        "col": { "type": "integer", "minimum": 1, "maximum": 63 },
+        "row": { "type": "string", "description": "För komponenter som inte är DIP, t.ex. resistor eller led." },
+        "fromStep": { "type": "string", "description": "Stegnyckel 1–13, 10a, 10b." },
+        "untilStep": { "type": "string", "description": "Valfri sista stegnyckel (inklusive)." },
+        "rotation": { "type": "number", "default": 0 },
+        "label": { "type": "string" },
+        "overrides": {
+          "type": "object",
+          "description": "Stegberoende etiketter, t.ex. SRAM-storlek eller EEPROM-adressområde.",
+          "additionalProperties": { "type": "object" }
+        }
+      }
+    },
+    "nets": {
+      "description": "Logiska kablar. En post beskriver en kabel mellan två anslutningar; bussar kan genereras av byggskriptet ur kompakta mallar.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/net" }
+    },
+    "net": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "net", "from", "to", "fromStep"],
+      "properties": {
+        "id": { "type": "string" },
+        "net": { "type": "string", "description": "Elektriskt nät, t.ex. D0, A15, PWR_5V." },
+        "category": { "enum": ["power", "address", "data", "control", "io", "clock"] },
+        "from": { "$ref": "#/$defs/pinRef" },
+        "to": { "$ref": "#/$defs/pinRef" },
+        "fromStep": { "type": "string" },
+        "untilStep": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "style": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "color": { "type": "string" },
+            "width": { "type": "number" },
+            "shortJumper": { "type": "boolean" },
+            "arc": { "type": "number" }
+          }
+        },
+        "route": { "type": "string", "description": "Id för en rutt i routes, om kabeln ska dras enligt kabelgata." }
+      }
+    },
+    "routes": {
+      "description": "Ruttlager: kabelgator (fria vertikala spår per däck) och regler för hur kablar dras. Här ändras dragningar utan att kopplingarna rörs.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "corridors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "deck", "x", "fromStep"],
+            "properties": {
+              "id": { "type": "string" },
+              "deck": { "type": "integer" },
+              "x": { "type": "number", "description": "Lodrät kanal x i px." },
+              "column": { "type": "number", "description": "Motsvarande kolumn (kan vara halvkolumn)." },
+              "fromStep": { "type": "string" },
+              "untilStep": { "type": "string" },
+              "note": { "type": "string" }
+            }
+          }
+        },
+        "wireRoutes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": true,
+            "properties": {
+              "laneDeck1": { "type": "number" },
+              "laneDeck2": { "type": "number" },
+              "exitY": { "type": "number" },
+              "channel1Y": { "type": "number" },
+              "channel2Y": { "type": "number" },
+              "waypoints": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["x", "y"],
+                  "properties": { "x": { "type": "number" }, "y": { "type": "number" } }
+                }
+              },
+              "note": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "note": "SHA-256 för buildFullBreadboardSVG(steg).svg – uppdatera med node scripts/simulator-check.js --update-baseline",
+  "hashes": {
+    "1": "33cf5df80356e8c9a9bbe685fb64223225481e397ed8826d5dcecb943e15d208",
+    "2": "0435d29fdcc9d8ab3e10e36f3556c8bf0e82cbae527897c9003b021d50d69206",
+    "3": "39dd3cd6dc8959a14fefdb25355ae80b5c430de9ca60a5383d81d2af187bd164",
+    "4": "08477add3be77cea86ac8db67329d7c2047caf15eb52685136d734b3716e2dd1",
+    "5": "84e9787f8623c80836524fa37e2bedbf149ecbc5ebd0ef0465afeafe63d9b5b5",
+    "6": "232791540ca3349e3c0da72349ad187595f723e8db7c10023a7a375b073c4666",
+    "7": "83882ebe0fbf12c1f09ee5f5c4facb35c5c9c543e19870346f9cb698f4faf4ab",
+    "8": "46ab72eeb3c21448fc80eace413cd7aa2af2a60a2aeda3d9eaa682683608d21e",
+    "9": "52d9f5f2da3cb6e1aa6e356665c8588cb23b5e2f8f7d86962df5558cb8b03441",
+    "11": "5bf410304f6bde84f8b5d6371ff9be0ccc8d3f6e211fedb556cbce56a619e549",
+    "12": "a8e1cec37317b96b0f85fb108f9d40bc1bef34fb294c622669de27f93881e683",
+    "13": "1b83ca43b16e06b6a8a1fba2efc0307dbe698555177bf43b79fe77d8b9447ed7",
+    "10a": "b06cd037f1a565b02cc61b681f37b22a36dafdb6a89365d6b40ed70d91f80f64",
+    "10b": "de8cf3b13c60277160f60cc008a7ace4b8309bc55e2179b9050df4a3fb1c740c"
+  }
+}

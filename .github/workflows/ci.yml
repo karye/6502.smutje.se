@@ -25,7 +25,11 @@ jobs:
           path: ~/.cache 
           restore-keys: |
             mkdocs-material-
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
       - run: pip install -r requirements.txt
       - run: python3 scripts/build_simulator_code.py
       - run: python3 scripts/build_simulator_steps.py
+      - run: node scripts/simulator-check.js --verify
       - run: mkdocs gh-deploy --force
