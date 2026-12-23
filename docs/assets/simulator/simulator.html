@@ -861,31 +861,11 @@
       return light ? {
         bg: '#f8fafc',
         title: '#0f172a',
-        desc: '#475569',
-        standCardBg: '#ffffff',
-        standInnerBg: '#f1f5f9',
-        standInnerStroke: '#94a3b8',
-        standTitle: '#065f46',
-        standText: '#0f172a',
-        standMuted: '#475569',
-        standGreen: '#166534',
-        standAmber: '#92400e',
-        standPurple: '#6b21a8',
-        standRose: '#9f1239'
+        desc: '#475569'
       } : {
         bg: '#0f172a',
         title: '#f8fafc',
-        desc: '#94a3b8',
-        standCardBg: '#0f172a',
-        standInnerBg: '#1e293b',
-        standInnerStroke: '#334155',
-        standTitle: '#34d399',
-        standText: '#f8fafc',
-        standMuted: '#94a3b8',
-        standGreen: '#86efac',
-        standAmber: '#fcd34d',
-        standPurple: '#d8b4fe',
-        standRose: '#fda4af'
+        desc: '#94a3b8'
       };
     }
 
@@ -2266,6 +2246,23 @@
     function svgDefsAndHeader(stepKey, H) {
       const cfg = STEP_CONFIG[stepKey];
       const pal = svgThemePalette();
+      // I steg 12–13 (fristående dator, ingen Arduino) används hela bredden till kopplingsdäcken.
+      const standaloneHeader = STEP_CONFIG[stepKey].num >= 12;
+      const width = standaloneHeader ? 900 : GEOM.W;
+      const descLines = standaloneHeader ? (() => {
+        const lines = [];
+        let line = '';
+        for (const word of cfg.desc.split(' ')) {
+          if (line && (line + ' ' + word).length > 95) { lines.push(line); line = word; }
+          else line = line ? line + ' ' + word : word;
+        }
+        if (line) lines.push(line);
+        if (lines.length > 2) lines.splice(1, lines.length - 1, lines.slice(1).join(' '));
+        return lines;
+      })() : [cfg.desc];
+      const descSvg = descLines.map((line, i) =>
+        `<text x="48" y="${i === 0 ? 46 : 58}" fill="${pal.desc}" font-family="Inter, sans-serif" font-size="${standaloneHeader ? 10.2 : 10.8}">${esc(line)}</text>`
+      ).join('\n        ');
       return `
         <defs>
           <linearGradient id="bbBodyGrad" x1="0" y1="0" x2="0" y2="1">
@@ -2293,9 +2290,9 @@
           .xray-strip.strip-active { opacity: 0.92 !important; }
           .only-new-step .net-item[data-new="false"] { opacity: 0.20; }
         </style>
-        <rect width="${GEOM.W}" height="${H}" rx="14" fill="${pal.bg}"/>
+        <rect width="${width}" height="${H}" rx="14" fill="${pal.bg}"/>
         <text x="48" y="29" fill="${pal.title}" font-family="Inter, sans-serif" font-size="15" font-weight="700">${esc(cfg.title)}</text>
-        <text x="48" y="46" fill="${pal.desc}" font-family="Inter, sans-serif" font-size="10.8">${esc(cfg.desc)}</text>
+        ${descSvg}
       `;
     }
 
@@ -2311,6 +2308,7 @@
       const cleanMap = step >= 11;
       const standalone = step >= 12;
       const hasIrq = step >= 13;
+      const canvasW = standalone ? 900 : GEOM.W;
 
       const showAddr = document.getElementById('chk-addr')?.checked ?? true;
       const showData = document.getElementById('chk-data')?.checked ?? true;
@@ -2325,7 +2323,7 @@
       };
 
       let s = [];
-      s.push(`<svg id="realistic-bb-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${GEOM.W} ${GEOM.H}" width="100%" role="img" class="${svgStateClasses()}" aria-label="${esc(cfg.title)}">`);
+      s.push(`<svg id="realistic-bb-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvasW} ${GEOM.H}" width="100%" role="img" class="${svgStateClasses()}" aria-label="${esc(cfg.title)}">`);
       s.push(svgDefsAndHeader(stepKey, GEOM.H));
 
       // Rita alla 3 BB830-däcken på låsta platser (Kvarterskartan från Steg 1!)
@@ -2333,32 +2331,10 @@
       s.push(drawRealisticBB830(2, step >= 7 ? 'DÄCK 2 — 62256 SRAM (DIP-28), AT28C256 EEPROM (DIP-28) & 74HC00 (DIP-14)' : 'DÄCK 2 — RESERVERAT FÖR MINNE & 74HC00 (STEG 7–11)', step < 7));
       s.push(drawRealisticBB830(3, step >= 4 ? 'DÄCK 3 — W65C22S VIA (DIP-40), KNAPPAR, TRIMPOT & LCD 16×2' : 'DÄCK 3 — RESERVERAT FÖR KNAPPAR, VIA & LCD 16×2 (STEG 4+)', step < 4));
 
-      // Rita Arduino Mega 2560 Rev3 i Steg 1–11; i Steg 12–13 är datorn 100 % fristående!
+      // Rita Arduino Mega 2560 Rev3 i Steg 1–11; i Steg 12–13 är datorn 100 % fristående
+      // (ingen Arduino ritas – hela kanvasyta ges åt kopplingsdäcken).
       if (!standalone) {
         s.push(drawRealisticArduinoMega(socks, GEOM.ardY));
-      } else {
-        const pal = svgThemePalette();
-        s.push(`
-          <g transform="translate(${GEOM.ardX}, ${GEOM.ardY})">
-            <rect width="${GEOM.ardW}" height="340" rx="14" fill="${pal.standCardBg}" stroke="#10b981" stroke-width="2" stroke-dasharray="7,5"/>
-            <text x="${GEOM.ardW / 2}" y="42" text-anchor="middle" fill="${pal.standTitle}" font-family="Inter, sans-serif" font-size="13.5" font-weight="700">100 % FRISTÅENDE DATOR!</text>
-            <text x="${GEOM.ardW / 2}" y="64" text-anchor="middle" fill="${pal.standMuted}" font-family="Inter, sans-serif" font-size="10.5">Arduino Mega 2560 är bortkopplad.</text>
-            <rect x="18" y="84" width="${GEOM.ardW - 36}" height="232" rx="9" fill="${pal.standInnerBg}" stroke="${pal.standInnerStroke}" stroke-width="1.2"/>
-            <text x="30" y="108" fill="${pal.standText}" font-family="monospace" font-size="10" font-weight="700">AKTIV HÅRDVARA (1,000 MHz):</text>
-            <text x="30" y="132" fill="${pal.standGreen}" font-family="monospace" font-size="9.2">• Klocka: 16 MHz ÷ 16 (74HC393)</text>
-            <text x="30" y="152" fill="${pal.standGreen}" font-family="monospace" font-size="9.2">• Reset:  10 kΩ + 10 µF + Knapp</text>
-            <text x="30" y="172" fill="${pal.standAmber}" font-family="monospace" font-size="9.2">• CPU:    W65C02S (0,600" DIP-40)</text>
-            <text x="30" y="192" fill="${pal.standGreen}" font-family="monospace" font-size="9.2">• RAM:    62256 32 KB ($0000)</text>
-            <text x="30" y="212" fill="${pal.standAmber}" font-family="monospace" font-size="9.2">• I/O:    W65C22 VIA  ($8000)</text>
-            <text x="30" y="232" fill="${pal.standPurple}" font-family="monospace" font-size="9.2">• ROM:    AT28C256    ($C000)</text>
-            ${hasIrq
-              ? `<text x="30" y="262" fill="${pal.standRose}" font-family="monospace" font-size="9.2" font-weight="700">• /IRQ:   VIA(21) → CPU(4) AKTIV!</text>
-                 <text x="30" y="282" fill="${pal.standMuted}" font-family="sans-serif" font-size="9">Klicka direkt på BTN1 eller BTN2</text>
-                 <text x="30" y="297" fill="${pal.standMuted}" font-family="sans-serif" font-size="9">på Däck 3 för att testa avbrott!</text>`
-              : `<text x="30" y="266" fill="${pal.standMuted}" font-family="sans-serif" font-size="9.2">Matas med stabil 5,0 V DC direkt</text>
-                 <text x="30" y="282" fill="${pal.standMuted}" font-family="sans-serif" font-size="9.2">på kopplingsdäckets strömskenor.</text>`}
-          </g>
-        `);
       }
 
       // Gemensamma +5V (röd) och GND (blå) matningsbyglar längs vänsterkanten mellan alla 3 däck
