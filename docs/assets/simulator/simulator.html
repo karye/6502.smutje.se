@@ -2246,23 +2246,8 @@
     function svgDefsAndHeader(stepKey, H) {
       const cfg = STEP_CONFIG[stepKey];
       const pal = svgThemePalette();
-      // I steg 12–13 (fristående dator, ingen Arduino) används hela bredden till kopplingsdäcken.
-      const standaloneHeader = STEP_CONFIG[stepKey].num >= 12;
-      const width = standaloneHeader ? 900 : GEOM.W;
-      const descLines = standaloneHeader ? (() => {
-        const lines = [];
-        let line = '';
-        for (const word of cfg.desc.split(' ')) {
-          if (line && (line + ' ' + word).length > 95) { lines.push(line); line = word; }
-          else line = line ? line + ' ' + word : word;
-        }
-        if (line) lines.push(line);
-        if (lines.length > 2) lines.splice(1, lines.length - 1, lines.slice(1).join(' '));
-        return lines;
-      })() : [cfg.desc];
-      const descSvg = descLines.map((line, i) =>
-        `<text x="48" y="${i === 0 ? 46 : 58}" fill="${pal.desc}" font-family="Inter, sans-serif" font-size="${standaloneHeader ? 10.2 : 10.8}">${esc(line)}</text>`
-      ).join('\n        ');
+      const width = GEOM.W;
+      const descSvg = `<text x="48" y="46" fill="${pal.desc}" font-family="Inter, sans-serif" font-size="10.8">${esc(cfg.desc)}</text>`;
       return `
         <defs>
           <linearGradient id="bbBodyGrad" x1="0" y1="0" x2="0" y2="1">
@@ -2308,7 +2293,6 @@
       const cleanMap = step >= 11;
       const standalone = step >= 12;
       const hasIrq = step >= 13;
-      const canvasW = standalone ? 900 : GEOM.W;
 
       const showAddr = document.getElementById('chk-addr')?.checked ?? true;
       const showData = document.getElementById('chk-data')?.checked ?? true;
@@ -2323,7 +2307,7 @@
       };
 
       let s = [];
-      s.push(`<svg id="realistic-bb-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvasW} ${GEOM.H}" width="100%" role="img" class="${svgStateClasses()}" aria-label="${esc(cfg.title)}">`);
+      s.push(`<svg id="realistic-bb-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${GEOM.W} ${GEOM.H}" width="100%" role="img" class="${svgStateClasses()}" aria-label="${esc(cfg.title)}">`);
       s.push(svgDefsAndHeader(stepKey, GEOM.H));
 
       // Rita alla 3 BB830-däcken på låsta platser (Kvarterskartan från Steg 1!)
@@ -2331,11 +2315,9 @@
       s.push(drawRealisticBB830(2, step >= 7 ? 'DÄCK 2 — 62256 SRAM (DIP-28), AT28C256 EEPROM (DIP-28) & 74HC00 (DIP-14)' : 'DÄCK 2 — RESERVERAT FÖR MINNE & 74HC00 (STEG 7–11)', step < 7));
       s.push(drawRealisticBB830(3, step >= 4 ? 'DÄCK 3 — W65C22S VIA (DIP-40), KNAPPAR, TRIMPOT & LCD 16×2' : 'DÄCK 3 — RESERVERAT FÖR KNAPPAR, VIA & LCD 16×2 (STEG 4+)', step < 4));
 
-      // Rita Arduino Mega 2560 Rev3 i Steg 1–11; i Steg 12–13 är datorn 100 % fristående
-      // (ingen Arduino ritas – hela kanvasyta ges åt kopplingsdäcken).
-      if (!standalone) {
-        s.push(drawRealisticArduinoMega(socks, GEOM.ardY));
-      }
+      // Arduino Mega 2560 Rev3 ritas alltid till höger om kopplingsdäcken.
+      // I Steg 12–13 är den bortkopplad (inga kablar ritas), men finns kvar visuellt.
+      s.push(drawRealisticArduinoMega(socks, GEOM.ardY));
 
       // Gemensamma +5V (röd) och GND (blå) matningsbyglar längs vänsterkanten mellan alla 3 däck
       const c5 = colX(2), cG = colX(3);
