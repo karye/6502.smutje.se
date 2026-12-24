@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 450" role="img" aria-label="Steg 13 tryckknappar på W65C22 VIA CA1 och PA7 med hårdvaruavbrott /IRQ till W65C02S">
+  <rect width="940" height="450" rx="10" fill="#ffffff"/>
+  <text x="28" y="34" fill="#0f172a" font-family="sans-serif" font-size="15.5" font-weight="700">Steg 13 — Knappar och Hårdvaruavbrott (/IRQ) på den fristående 1 MHz-datorn</text>
+  <text x="28" y="53" fill="#64748b" font-family="sans-serif" font-size="11.5">Knapp 1 triggar VIA CA1 på fallande flank → VIA drar /IRQ LÅG → CPU kör irq_handler ($FFFE) och återvänder med RTI!</text>
+
+  <!-- VÄNSTER: TVÅ TRYCKKNAPPAR MED 10 kOhm PULL-UP -->
+  <rect x="28" y="82" width="260" height="330" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.8"/>
+  <text x="158" y="108" text-anchor="middle" fill="#0f172a" font-family="sans-serif" font-size="12.5" font-weight="700">Fysiska knappar + 2× 10 kΩ</text>
+
+  <!-- Knapp 1 (CA1) -->
+  <text x="90" y="138" text-anchor="middle" fill="#dc2626" font-family="monospace" font-size="10.5" font-weight="700">+5V</text>
+  <line x1="90" y1="143" x2="90" y2="156" stroke="#dc2626" stroke-width="1.8"/>
+  <rect x="84" y="156" width="12" height="30" rx="1.5" fill="#ffffff" stroke="#334155" stroke-width="1.6"/>
+  <text x="77" y="175" text-anchor="end" fill="#334155" font-family="monospace" font-size="9.5" font-weight="600">10kΩ</text>
+  <line x1="90" y1="186" x2="90" y2="216" stroke="#e11d48" stroke-width="2"/>
+  <circle cx="90" cy="200" r="3.5" fill="#e11d48"/>
+  <!-- Knapp 1 till GND -->
+  <rect x="60" y="216" width="60" height="24" rx="5" fill="#ffe4e6" stroke="#e11d48" stroke-width="1.6"/>
+  <text x="90" y="232" text-anchor="middle" fill="#9f1239" font-family="monospace" font-size="10" font-weight="700">KNAPP 1</text>
+  <text x="164" y="232" fill="#64748b" font-family="sans-serif" font-size="10">Öka räknare (IRQ)</text>
+  <line x1="90" y1="240" x2="90" y2="255" stroke="#334155" stroke-width="1.8"/>
+  <text x="90" y="268" text-anchor="middle" fill="#334155" font-family="monospace" font-size="9.5" font-weight="700">GND</text>
+
+  <!-- Knapp 2 (PA7) -->
+  <text x="90" y="295" text-anchor="middle" fill="#dc2626" font-family="monospace" font-size="10.5" font-weight="700">+5V</text>
+  <line x1="90" y1="300" x2="90" y2="313" stroke="#dc2626" stroke-width="1.8"/>
+  <rect x="84" y="313" width="12" height="30" rx="1.5" fill="#ffffff" stroke="#334155" stroke-width="1.6"/>
+  <text x="77" y="332" text-anchor="end" fill="#334155" font-family="monospace" font-size="9.5" font-weight="600">10kΩ</text>
+  <line x1="90" y1="343" x2="90" y2="365" stroke="#0284c7" stroke-width="2"/>
+  <circle cx="90" cy="354" r="3.5" fill="#0284c7"/>
+  <rect x="60" y="365" width="60" height="24" rx="5" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.6"/>
+  <text x="90" y="381" text-anchor="middle" fill="#075985" font-family="monospace" font-size="10" font-weight="700">KNAPP 2</text>
+  <text x="164" y="381" fill="#64748b" font-family="sans-serif" font-size="10">Nollställ (Polling)</text>
+  <line x1="90" y1="389" x2="90" y2="400" stroke="#334155" stroke-width="1.8"/>
+  <text x="90" y="409" text-anchor="middle" fill="#334155" font-family="monospace" font-size="9.5" font-weight="700">GND</text>
+
+  <!-- MITTEN: W65C22S VIA ($8000) -->
+  <rect x="348" y="82" width="246" height="330" rx="8" fill="#fefce8" stroke="#ca8a04" stroke-width="2.2"/>
+  <rect x="349" y="83" width="244" height="32" rx="7" fill="#fef9c3"/>
+  <text x="471" y="104" text-anchor="middle" fill="#713f12" font-family="monospace" font-size="12.5" font-weight="700">W65C22S VIA ($8000)</text>
+
+  <!-- Ledningar från Knapp 1 & 2 till VIA -->
+  <line x1="90" y1="200" x2="348" y2="200" stroke="#e11d48" stroke-width="2.2"/>
+  <text x="360" y="204" fill="#9f1239" font-family="monospace" font-size="11" font-weight="700">CA1 (pin 40) — Avbrott</text>
+
+  <line x1="90" y1="354" x2="348" y2="354" stroke="#0284c7" stroke-width="2.2"/>
+  <text x="360" y="358" fill="#075985" font-family="monospace" font-size="11" font-weight="700">PA7 (pin 9)  — Ingång</text>
+
+  <!-- VIA Intern konfiguration -->
+  <rect x="364" y="232" width="214" height="92" rx="6" fill="#ffffff" stroke="#eab308" stroke-width="1.4"/>
+  <text x="376" y="254" fill="#334155" font-family="monospace" font-size="10" font-weight="700">DDRA ($8003) = $7F (PA7=in)</text>
+  <text x="376" y="274" fill="#334155" font-family="monospace" font-size="10">PCR  ($800C) = $00 (↓ flank)</text>
+  <text x="376" y="294" fill="#9f1239" font-family="monospace" font-size="10" font-weight="700">IER  ($800E) = $82 (CA1 på)</text>
+  <text x="376" y="314" fill="#64748b" font-family="monospace" font-size="9.5">IFR  ($800D) = kvittera $02</text>
+
+  <!-- VIA /IRQ ut på högersidan (y=165) -->
+  <text x="582" y="169" text-anchor="end" fill="#e11d48" font-family="monospace" font-size="11.5" font-weight="700">/IRQ (pin 21)</text>
+
+  <!-- HÖGER: W65C02S CPU -->
+  <rect x="692" y="82" width="220" height="330" rx="8" fill="#f8fafc" stroke="#334155" stroke-width="2.2"/>
+  <rect x="693" y="83" width="218" height="32" rx="7" fill="#e2e8f0"/>
+  <text x="802" y="104" text-anchor="middle" fill="#0f172a" font-family="monospace" font-size="12.5" font-weight="700">W65C02S CPU</text>
+
+  <!-- /IRQ-ledning mellan VIA pin 21 och CPU pin 4 + OBLIGATORISKT 10 kOhm pull-up till +5V! -->
+  <line x1="594" y1="165" x2="692" y2="165" stroke="#e11d48" stroke-width="2.6"/>
+  <circle cx="643" cy="165" r="3.8" fill="#e11d48"/>
+  <line x1="643" y1="165" x2="643" y2="136" stroke="#e11d48" stroke-width="1.8"/>
+  <rect x="637" y="106" width="12" height="30" rx="1.5" fill="#ffffff" stroke="#334155" stroke-width="1.6"/>
+  <line x1="643" y1="92" x2="643" y2="106" stroke="#dc2626" stroke-width="1.8"/>
+  <text x="643" y="87" text-anchor="middle" fill="#dc2626" font-family="monospace" font-size="10" font-weight="700">+5V (R2 10kΩ kvar!)</text>
+
+  <text x="704" y="169" fill="#e11d48" font-family="monospace" font-size="11.5" font-weight="700">/IRQ (pin 4)</text>
+
+  <!-- CPU Avbrottsflöde -->
+  <rect x="708" y="205" width="188" height="178" rx="6" fill="#fff1f2" stroke="#fda4af" stroke-width="1.5"/>
+  <text x="802" y="227" text-anchor="middle" fill="#9f1239" font-family="monospace" font-size="10.5" font-weight="700">När /IRQ går LÅG:</text>
+  <text x="718" y="250" fill="#334155" font-family="monospace" font-size="9.8">1. Sparar PC + SR på stack</text>
+  <text x="718" y="270" fill="#334155" font-family="monospace" font-size="9.8">2. Läser vektor $FFFE/$FFFF</text>
+  <text x="718" y="290" fill="#9f1239" font-family="monospace" font-size="9.8" font-weight="700">3. Hoppar till irq_handler:</text>
+  <text x="726" y="310" fill="#475569" font-family="monospace" font-size="9.5">PHA          ; skydda A</text>
+  <text x="726" y="326" fill="#475569" font-family="monospace" font-size="9.5">INC $00      ; öka räknare</text>
+  <text x="726" y="342" fill="#475569" font-family="monospace" font-size="9.5">LDA #$02     ; rensa CA1</text>
+  <text x="726" y="358" fill="#475569" font-family="monospace" font-size="9.5">STA $800D    ; i VIA_IFR</text>
+  <text x="726" y="374" fill="#9f1239" font-family="monospace" font-size="9.5" font-weight="700">PLA · RTI    ; tillbaka!</text>
+</svg>

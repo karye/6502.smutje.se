@@ -1,0 +1,1862 @@
+<!DOCTYPE html><html lang="sv" class="no-js"><head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://6502.smutje.se/index.html">
+      
+      
+      
+        <link rel="next" href="step1.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>W65C02 8-bitarsdator</title>
+      
+    
+    
+      <link rel="stylesheet" href="assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+  
+  
+    
+      
+      
+    
+  
+  
+  <style>:root{--md-admonition-icon--file:url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20d%3D%22M2%201.75C2%20.784%202.784%200%203.75%200h6.586c.464%200%20.909.184%201.237.513l2.914%202.914c.329.328.513.773.513%201.237v9.586A1.75%201.75%200%200%201%2013.25%2016h-9.5A1.75%201.75%200%200%201%202%2014.25Zm1.75-.25a.25.25%200%200%200-.25.25v12.5c0%20.138.112.25.25.25h9.5a.25.25%200%200%200%20.25-.25V6h-2.75A1.75%201.75%200%200%201%209%204.25V1.5Zm6.75.062V4.25c0%20.138.112.25.25.25h2.688l-.011-.013-2.914-2.914z%22/%3E%3C/svg%3E');}</style>
+
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="assets/stylesheets/extra.css">
+    
+    <script>__md_scope=new URL(".",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  <link href="assets/stylesheets/glightbox.min.css" rel="stylesheet"><script src="assets/javascripts/glightbox.min.js"></script><style id="glightbox-style">
+            html.glightbox-open { overflow: initial; height: 100%; }
+            .gslide-title { margin-top: 0px; user-select: text; }
+            .gslide-desc { color: #666; user-select: text; }
+            .gslide-image img { background: white; }
+            .gscrollbar-fixer { padding-right: 15px; }
+            .gdesc-inner { font-size: 0.75rem; }
+            body[data-md-color-scheme="slate"] .gdesc-inner { background: var(--md-default-bg-color); }
+            body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color); }
+            body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color); }
+        </style></head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#w65c02-8-bitarsdator" class="md-skip">
+          Gå till innehållet
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Sidhuvud">
+    <a href="index.html" title="W65C02 8-bitarsdator" class="md-header__button md-logo" aria-label="W65C02 8-bitarsdator" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"></path></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"></path></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            W65C02 8-bitarsdator
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Översikt
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo" aria-hidden="true" type="radio" name="__palette" id="__palette_0">
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Sök" placeholder="Sök" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required="">
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Sök">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Rensa" aria-label="Rensa" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"></path></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix="">
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initialiserar sök
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Flikar" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+    
+  
+  
+    <li class="md-tabs__item md-tabs__item--active">
+      <a href="index.html" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Översikt
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="step1.html" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Steg
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="assets/simulator/simulator.html" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Simulator
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="begrepp.html" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Begrepp
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="index.html" title="W65C02 8-bitarsdator" class="md-nav__button md-logo" aria-label="W65C02 8-bitarsdator" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"></path></svg>
+
+    </a>
+    W65C02 8-bitarsdator
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix="">
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Översikt
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="index.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Översikt
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Innehållsförteckning">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Innehållsförteckning
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#en-hembyggd-dator-fran-grunden" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        En hembyggd dator från grunden
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#en-arduino-som-startmotor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        En Arduino som startmotor
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#hur-det-hanger-ihop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hur det hänger ihop
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#hur-fungerar-en-6502-processor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hur fungerar en 6502-processor?
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Hur fungerar en 6502-processor?">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#tva-bussar-adress-och-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Två bussar — adress och data
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sa-jobbar-processorn-cykel-for-cykel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Så jobbar processorn — cykel för cykel
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Så jobbar processorn — cykel för cykel">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cykel-1-hamta-instruktion-opcode-fetch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cykel 1 — Hämta instruktion (Opcode fetch)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cykel-2-hamta-data-operand-fetch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cykel 2 — Hämta data (Operand fetch)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cykel-3-skriva-till-minne-store" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cykel 3 — Skriva till minne (Store)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#arduino-emulerar-ram-och-rom" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Arduino emulerar ram och rom
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#arduino-laser-adressbussen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Arduino läser adressbussen
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#arduino-kod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Arduino-kod
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#resan-i-13-steg-vad-jag-bygger-och-lar-mig" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Resan i 13 steg — vad jag bygger och lär mig
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#inkopslista-bom-allt-du-behover" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Inköpslista (BOM) — allt du behöver
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Inköpslista (BOM) — allt du behöver">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#integrerade-kretsar-och-moduler" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Integrerade kretsar och moduler
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#motstand-kondensatorer-och-knappar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Motstånd, kondensatorer och knappar
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#kopplingsdack-kablage-och-strom" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Kopplingsdäck, kablage och ström
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verktyg-och-programvara" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verktyg och programvara
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Verktyg och programvara">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fysiska-verktyg" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fysiska verktyg
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#programvara" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Programvara
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2">
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Steg
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Steg
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="step1.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Steg 1 — Ström och klocka
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="step2.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Steg 2 — Adressbuss och reset
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="step3.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Steg 3 — Databuss och minne
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="step4.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Steg 4 — Manuell stegning
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="step5.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Steg 5 — LCD-display
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="step6.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Steg 6 — Eget 6502-program
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="step7.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Steg 7 — VIA + LCD, styrd av 6502
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="step8.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Steg 8 — Assembler-bygge med ca65
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="step9.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Steg 9 — Riktigt RAM (62256 SRAM)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="step10.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Steg 10 — EEPROM som ROM
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="step11.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Steg 11 — Städad adressrymd
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="step12.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Steg 12 — Fristående klocka
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="step13.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Steg 13 — Knappar och avbrott
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="assets/simulator/simulator.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Simulator
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="begrepp.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Begrepp
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Innehållsförteckning">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Innehållsförteckning
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#en-hembyggd-dator-fran-grunden" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        En hembyggd dator från grunden
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#en-arduino-som-startmotor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        En Arduino som startmotor
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#hur-det-hanger-ihop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hur det hänger ihop
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#hur-fungerar-en-6502-processor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hur fungerar en 6502-processor?
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Hur fungerar en 6502-processor?">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#tva-bussar-adress-och-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Två bussar — adress och data
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sa-jobbar-processorn-cykel-for-cykel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Så jobbar processorn — cykel för cykel
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Så jobbar processorn — cykel för cykel">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cykel-1-hamta-instruktion-opcode-fetch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cykel 1 — Hämta instruktion (Opcode fetch)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cykel-2-hamta-data-operand-fetch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cykel 2 — Hämta data (Operand fetch)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cykel-3-skriva-till-minne-store" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cykel 3 — Skriva till minne (Store)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#arduino-emulerar-ram-och-rom" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Arduino emulerar ram och rom
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#arduino-laser-adressbussen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Arduino läser adressbussen
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#arduino-kod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Arduino-kod
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#resan-i-13-steg-vad-jag-bygger-och-lar-mig" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Resan i 13 steg — vad jag bygger och lär mig
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#inkopslista-bom-allt-du-behover" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Inköpslista (BOM) — allt du behöver
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Inköpslista (BOM) — allt du behöver">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#integrerade-kretsar-och-moduler" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Integrerade kretsar och moduler
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#motstand-kondensatorer-och-knappar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Motstånd, kondensatorer och knappar
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#kopplingsdack-kablage-och-strom" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Kopplingsdäck, kablage och ström
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verktyg-och-programvara" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verktyg och programvara
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Verktyg och programvara">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fysiska-verktyg" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fysiska verktyg
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#programvara" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Programvara
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="w65c02-8-bitarsdator">W65C02 8-bitarsdator</h1>
+<p><a class="md-button md-button--primary" href="assets/simulator/simulator.html" target="_blank" rel="noopener">Öppna kopplingsdäckssimulatorn (ny flik)</a></p>
+
+<h2 id="en-hembyggd-dator-fran-grunden">En hembyggd dator från grunden</h2>
+<p>Jag har länge drömt om att bygga en riktig dator från grunden. Inte en emulator i mjukvara, inte en Raspberry Pi eller Arduino som kör Linux — utan en riktig 8-bitarsprocessor med minne och I/O på ett kopplingsdäck. För detta ändamål har jag valt <strong>W65C02S</strong> — en modern variant av den klassiska <strong>MOS 6502</strong>-processorn från 1975. Den är enkel, robust och lätt att förstå.</p>
+<h2 id="en-arduino-som-startmotor">En Arduino som startmotor</h2>
+<p>En <strong>6502</strong>-dator från 1970-talet behövde ROM och RAM som fysiska chips — och för att testa ett nytt program fick man bränna ett nytt EPROM, en process som tog 20 minuter per försök. Här använder jag en <strong>Arduino Mega 2560</strong> som startmotor: den står för klocka, minne och diagnostik i början, så att jag kan fokusera på processorn och se varje signal på kopplingsdäcket. </p>
+<p>Steg för steg ersätter jag Arduinons uppgifter med riktiga kretsar. <strong>SRAM</strong>-chippet tar över minnet, <strong>EEPROM</strong>:et tar över programkoden, <strong>VIA</strong>-kretsen tar över I/O till LCD-displayen. </p>
+<p>Det här är inte en emulator i mjukvara — processorn kör på riktigt, med riktiga elektriska signaler. Allt jag lär mig om 6502:ans instruktionsuppsättning, timing och bussprotokoll gäller på riktigt. </p>
+<h2 id="hur-det-hanger-ihop">Hur det hänger ihop</h2>
+<p>Så här pratar de olika kretsarna med varandra. CPU:n i mitten, adressbussen åt ena hållet och databussen åt det andra. Arduino är startmotorn — streckad, eftersom den fasas ut steg för steg.
+<a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="pinouts/oversikt.svg" data-desc-position="bottom"><img alt="Översikt över 6502-datorn" src="pinouts/oversikt.svg"></a></p>
+<h2 id="hur-fungerar-en-6502-processor">Hur fungerar en 6502-processor?</h2>
+<h3 id="tva-bussar-adress-och-data">Två bussar — adress och data</h3>
+<p>Processorn har två uppsättningar ledningar ut till världen. Den första är adressbussen — 16 ledningar som tillsammans bildar ett tal mellan 0 och 65 535. Det talet är en minnesadress: <em>"jag vill läsa från adress 32 768"</em>, eller i hexadecimalt: <code>$8000</code>. Processorn lägger ut adressen på stiften A0–A15 och alla kretsar på bussen ser den samtidigt.</p>
+<p>Den andra uppsättningen är databussen — 8 ledningar. Här kommer svaret tillbaka. När processorn vill läsa från en adress lägger den ut adressen, sätter R/W-signalen till HÖG (Read), och väntar. Den krets som känner igen adressen — i början Arduino, senare SRAM, EEPROM eller VIA — lägger ut rätt byte på databussen. Processorn läser av den och går vidare till nästa instruktion.</p>
+<h3 id="sa-jobbar-processorn-cykel-for-cykel">Så jobbar processorn — cykel för cykel</h3>
+<p>Allt som processorn gör sker i takt med en klocksignal (<strong>PHI2</strong>). I varje enskild klockcykel sker ett strikt samspel mellan processorn och minnet över bussarna. </p>
+<p>Här är ett konkret exempel i tre cykler på hur processorn först hämtar instruktionen <code>LDA #$42</code> (ladda talet 42 i ackumulatorn) och därefter sparar det i minnet med <code>STA $0200</code>:</p>
+<h4 id="cykel-1-hamta-instruktion-opcode-fetch">Cykel 1 — Hämta instruktion (Opcode fetch)</h4>
+<p>I den första cykeln hämtar processorn själva ordern (opkoden) från programminnet. Detta sker i två tydliga faser i takt med klocksignalens två halvor:</p>
+<p><strong>Fas 1A — Adressering (Klockan LÅG):</strong></p>
+<p>När klockan går LÅG lägger processorn ut adressen <code>$8000</code> på adressbussen och sätter <strong>R/W</strong> till HÖG (läs) samt <strong>SYNC = 1</strong>. Databussen är ännu tyst medan minnet söker fram adressen:</p>
+<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="pinouts/cpu-cykel-1a.svg" data-desc-position="bottom"><img alt="Cykel 1, Fas A: Adressering" src="pinouts/cpu-cykel-1a.svg"></a></p>
+<p><strong>Fas 1B — Svar från minnet (Klockan HÖG):</strong></p>
+<p>När klockan slår om till HÖG aktiverar minnet sina datastift och driver ut opkoden <code>$A9</code> på databussen. Vid klockcykelns slut klockas byten in i CPU:n, som nu förstår ordern: <em>"Ladda A-registret med nästa byte"</em>:</p>
+<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="pinouts/cpu-cykel-1b.svg" data-desc-position="bottom"><img alt="Cykel 1, Fas B: Datahämtning" src="pinouts/cpu-cykel-1b.svg"></a></p>
+<h4 id="cykel-2-hamta-data-operand-fetch">Cykel 2 — Hämta data (Operand fetch)</h4>
+<p>I nästa cykel hämtar processorn det värde som instruktionen behöver (operanden). Även detta sker i två faser:</p>
+<p><strong>Fas 2A — Adressering (Klockan LÅG):</strong></p>
+<p>Processorn stegar fram programräknaren till <code>$8001</code> och lägger ut adressen på adressbussen. <strong>R/W</strong> är fortfarande HÖG (läs) och <strong>SYNC</strong> slår om till LÅG (eftersom detta är data, inte en ny instruktion). Databussen väntar:</p>
+<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="pinouts/cpu-cykel-2a.svg" data-desc-position="bottom"><img alt="Cykel 2, Fas A: Adressering" src="pinouts/cpu-cykel-2a.svg"></a></p>
+<p><strong>Fas 2B — Svar från minnet och lagring i A (Klockan HÖG):</strong></p>
+<p>Minnet lägger ut operanden <code>$42</code> på databussen. Vid cykelns slut läser processorn av databen D0–D7 och sparar värdet i sitt interna ackumulatorregister (<strong>A = $42</strong>). Instruktionen <code>LDA #$42</code> är nu helt klar:</p>
+<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="pinouts/cpu-cykel-2b.svg" data-desc-position="bottom"><img alt="Cykel 2, Fas B: Datahämtning" src="pinouts/cpu-cykel-2b.svg"></a></p>
+<h4 id="cykel-3-skriva-till-minne-store">Cykel 3 — Skriva till minne (Store)</h4>
+<p>Nu körs nästa instruktion: <code>STA $0200</code> (spara ackumulatorns värde till minnesadress <code>$0200</code> i RAM). </p>
+<p>Här finns en viktig skillnad mot läsning: vid skrivning behöver processorn inte vänta på något svar från minnet. Processorn kontrollerar hela bussen och skickar <strong>adress</strong>, <strong>skrivsignal</strong> och <strong>data</strong> samtidigt i ett enda sammanhängande flöde:</p>
+<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="pinouts/cpu-cykel-3.svg" data-desc-position="bottom"><img alt="Cykel 3: Skrivning till minne" src="pinouts/cpu-cykel-3.svg"></a></p>
+<ol>
+<li><strong>Processorn</strong> lägger ut måladressen <code>$0200</code> på adressbussen och sänker <strong>R/W</strong> till LÅG (skrivläge).</li>
+<li><strong>Processorn</strong> kopplar om sina egna datastift till utgångar och driver själv ut värdet <code>$42</code> (från A-registret) på databussen.</li>
+<li><strong>RAM-minnet</strong> känner av skrivsignalen på sitt skrivstift (<code>/WE</code>) och sparar byten <code>$42</code> direkt i minnescell <code>$0200</code>. Instruktionen <code>STA $0200</code> är klar!</li>
+</ol>
+<h3 id="arduino-emulerar-ram-och-rom">Arduino emulerar ram och rom</h3>
+<p>En <strong>6502</strong>-dator från 1970-talet hade ROM och RAM som fysiska chips. Varje gång man vill testa ett nytt program får man bränna ett nytt EPROM under UV-ljus — en process som tar 20 minuter per försök. Arduino vänder på det här: jag laddar upp ett nytt program på två sekunder över USB. Arduino läser av processorns adressbuss, slår upp rätt byte i sin interna array, och lägger ut den på databussen — allt inom samma klockcykel. </p>
+<p>Detta är inte en emulator i mjukvara — processorn kör på riktigt, med riktiga elektriska signaler. Arduinon är bara minnet. Det betyder att allt jag lär mig om 6502:ans instruktionsuppsättning, timing och bussprotokoll gäller på riktigt. Jag kan ta bort Arduino och ersätta den med ett EEPROM och ett SRAM-chip — och datorn fungerar precis likadant. </p>
+<h3 id="arduino-laser-adressbussen">Arduino läser adressbussen</h3>
+<p><strong>Arduino Mega 2560</strong> har 54 digitala I/O-pinnar — nästan tillräckligt för att täcka 16 adresslinjer + 8 datalinjer + kontrollsignaler. Men den har också något bättre: portregister. Istället för att läsa en pinne i taget med <code>digitalRead()</code> (långsamt!) läser jag hela 8-bitarsportar på en gång: </p>
+<ul>
+<li>PORTF — 8 bitar, läser CPU:ns A0–A7 i en enda maskininstruktion</li>
+<li>PORTK — 8 bitar, läser CPU:ns A8–A15</li>
+<li>PORTA — 8 bitar, driver databussen D0–D7 (eller går tri-state)</li>
+</ul>
+<p>Tre registerläsningar, en villkorssats, och jag vet exakt vad processorn vill göra — redo att svara inom samma klockcykel. </p>
+<h2 id="arduino-kod">Arduino-kod</h2>
+<p>Arduino-koden fungerar som datorns "startmotor" och minnesemulator. Mjukvaran är uppbyggd kring tre grundläggande funktioner med tydliga roller:</p>
+<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="pinouts/arduino-funktioner.svg" data-desc-position="bottom"><img alt="Översikt över funktionerna i Arduino-koden: setup, loop och pulse" src="pinouts/arduino-funktioner.svg"></a></p>
+<ol>
+<li><strong><code>setup()</code> — Initiering (körs 1 gång vid start):</strong> Ställer in I/O-portar, laddar programmet och reset-vektorn i minnet samt startar 6502-processorn.</li>
+<li><strong><code>loop()</code> — Huvudloop (snurrar för evigt):</strong> Håller klocktakten (500 Hz eller manuell knappstegning) och anropar <code>pulse()</code> om och om igen.</li>
+<li><strong><code>pulse()</code> — Klockpuls &amp; minnesemulering (en cykel):</strong> Genererar klocksignalen (PHI2), läser CPU:ns adressbuss, svarar med rätt byte på databussen (PORTA) och loggar resultatet till seriemonitorn.</li>
+</ol>
+<h2 id="resan-i-13-steg-vad-jag-bygger-och-lar-mig">Resan i 13 steg — vad jag bygger och lär mig</h2>
+<p>Hela resan från en blinkande lysdiod till en fristående 1 MHz-dator med hårdvaruavbrott. Varje steg bygger vidare på det förra och avvecklar successivt Arduinons roll som startmotor.</p>
+<table>
+<thead>
+<tr>
+<th>Steg</th>
+<th>Fokus</th>
+<th>Ny hårdvara</th>
+<th>Vad du lär dig</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Steg 1</td>
+<td>Ström och klocka</td>
+<td>W65C02S, LED, motstånd, 100 nF</td>
+<td>Statisk CMOS, pull-up-motstånd, avkoppling, 1 Hz klockpuls</td>
+</tr>
+<tr>
+<td>Steg 2</td>
+<td>Adressbuss och reset</td>
+<td>17 kopplingstrådar</td>
+<td>16-bitars adressrymd, hexadecimala adresser, reset-vektorn <code>$FFFC</code>/<code>$FFFD</code>, Arduinons portregister</td>
+</tr>
+<tr>
+<td>Steg 3</td>
+<td>Databuss och minne</td>
+<td>8 × 100 Ω motstånd, 1 tråd</td>
+<td>Dubbelriktad databuss, <code>R/W</code>, tri-state, minnesemulering, <code>NOP</code> (<code>$EA</code>) + automatisk kabeltest</td>
+</tr>
+<tr>
+<td>Steg 4</td>
+<td>Manuell stegning</td>
+<td>2 tryckknappar, 1 tråd</td>
+<td><code>SYNC</code>-signalen, skillnaden mellan klockcykel och instruktion, kontaktstuds (debounce)</td>
+</tr>
+<tr>
+<td>Steg 5</td>
+<td>LCD-display</td>
+<td>LCD 16×2, 10 kΩ pot, 220 Ω</td>
+<td>HD44780 i 4-bitarsläge, fristående buss-debugger på kopplingsdäcket</td>
+</tr>
+<tr>
+<td>Steg 6</td>
+<td>Eget 6502-program</td>
+<td>Ingen ny hårdvara</td>
+<td>Maskinkod (opcode + operand), little-endian, X-registret, minnesskrivning (<code>STX</code>)</td>
+</tr>
+<tr>
+<td>Steg 7</td>
+<td>VIA + LCD, styrd av 6502</td>
+<td>W65C22 VIA, 74HC00, 100 nF</td>
+<td>Minnesmappad I/O, datariktningsregister (<code>DDR</code>), adressavkodning med NAND, 8-bitars LCD-styrning</td>
+</tr>
+<tr>
+<td>Steg 8</td>
+<td>Assembler med ca65</td>
+<td>Endast mjukvara: <code>cc65</code></td>
+<td>Riktig 6502-assembler, labels, subrutiner (<code>JSR</code>/<code>RTS</code>), stacken, automatisk byggkedja i PlatformIO</td>
+</tr>
+<tr>
+<td>Steg 9</td>
+<td>Riktigt RAM (62256)</td>
+<td>62256 SRAM, 100 nF</td>
+<td>Fysiskt arbetsminne, zero page (<code>$00–$FF</code>), carry-aritmetik (<code>ADC</code>/<code>SBC</code>), Fibonacci i 8 bitar</td>
+</tr>
+<tr>
+<td>Steg 10</td>
+<td>EEPROM som ROM</td>
+<td>AT28C256 EEPROM, 100 nF</td>
+<td>Icke-flyktigt ROM, EEPROM-bränning och sidverifiering över serieporten</td>
+</tr>
+<tr>
+<td>Steg 11</td>
+<td>Städad adressrymd</td>
+<td>Omkoppling, inga nya kretsar</td>
+<td>Klassisk 64 KB-minneskarta (32 KB RAM, 16 KB I/O, 16 KB ROM) + <code>PHI2</code>-synkroniserad skrivsignal</td>
+</tr>
+<tr>
+<td>Steg 12</td>
+<td>Fristående klocka</td>
+<td>16 MHz-oscillator, 74HC393, RC-reset</td>
+<td>Frekvensdelning (÷16 → 1 MHz), power-on-reset med RC-krets, mjukvaru-delays vid 1 MHz</td>
+</tr>
+<tr>
+<td>Steg 13</td>
+<td>Knappar och avbrott (<code>/IRQ</code>)</td>
+<td>Återanvänder 2 knappar + 2 × 10 kΩ</td>
+<td>Hårdvaruavbrott (<code>/IRQ</code>), interrupt service routine (ISR), <code>CLI</code>/<code>RTI</code>, interaktiv dator</td>
+</tr>
+</tbody>
+</table>
+<h2 id="inkopslista-bom-allt-du-behover">Inköpslista (BOM) — allt du behöver</h2>
+<p>Här är en samlad inköpslista för hela bygget. Den viktigaste förenklingen jämfört med äldre varianter av projektet är att det bara behövs <strong>en enda 74HC00</strong>: i Steg 10 återanvänds den befintliga <code>NOT A15</code>-signalen från pin 3, och i Steg 11–13 används tre av chippets fyra grindar.</p>
+<div class="admonition tip">
+<p class="admonition-title">Har du redan en Arduino Mega 2560?</p>
+<p>Det går utmärkt att klara hela projektet med <strong>en</strong> Arduino Mega 2560. En extra Arduino gör EEPROM-bränningen i Steg 10–13 smidigare, men du kan också flytta över din Arduino till ett litet programmeringskopplingsdäck när EEPROM:et ska brännas.</p>
+</div>
+<h3 id="integrerade-kretsar-och-moduler">Integrerade kretsar och moduler</h3>
+<table>
+<thead>
+<tr>
+<th>Antal</th>
+<th>Komponent</th>
+<th>Används i</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>W65C02S (DIP-40)</td>
+<td>Steg 1–13</td>
+</tr>
+<tr>
+<td>1</td>
+<td>W65C22S VIA (DIP-40)</td>
+<td>Steg 7–13</td>
+</tr>
+<tr>
+<td>1</td>
+<td>62256 SRAM, 32 KB (DIP-28)</td>
+<td>Steg 9–13</td>
+</tr>
+<tr>
+<td>1</td>
+<td>AT28C256 EEPROM, 32 KB (DIP-28)</td>
+<td>Steg 10–13</td>
+</tr>
+<tr>
+<td>1</td>
+<td>74HC00, quad NAND (DIP-14)</td>
+<td>Steg 7–13</td>
+</tr>
+<tr>
+<td>1</td>
+<td>74HC393, dubbel 4-bitars ripple-räknare (DIP-14)</td>
+<td>Steg 12–13</td>
+</tr>
+<tr>
+<td>1</td>
+<td>16 MHz kristalloscillator, DIL-14, 5 V</td>
+<td>Steg 12–13</td>
+</tr>
+<tr>
+<td>1</td>
+<td>LCD 16×2 med HD44780, 5 V</td>
+<td>Steg 5–13</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Arduino Mega 2560</td>
+<td>Steg 1–11 (startmotor)</td>
+</tr>
+<tr>
+<td>0–1</td>
+<td>Arduino Mega 2560 (extra, valfritt)</td>
+<td>Steg 10–13 (EEPROM-programmerare)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="motstand-kondensatorer-och-knappar">Motstånd, kondensatorer och knappar</h3>
+<table>
+<thead>
+<tr>
+<th>Antal</th>
+<th>Komponent</th>
+<th>Används till</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>8</td>
+<td>100 Ω motstånd</td>
+<td>Databuss-skydd <code>D0–D7</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>220 Ω motstånd</td>
+<td>Klock-LED och LCD-bakgrundsbelysning</td>
+</tr>
+<tr>
+<td>8</td>
+<td>10 kΩ motstånd</td>
+<td>5 CPU pull-ups (<code>RDY</code>, <code>/IRQ</code>, <code>/NMI</code>, <code>BE</code>, <code>/SO</code>) + reset pull-up + 2 VIA-knappar i Steg 13</td>
+</tr>
+<tr>
+<td>1</td>
+<td>10 kΩ trimpotentiometer</td>
+<td>LCD-kontrast</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Röd lysdiod</td>
+<td>Klockindikering</td>
+</tr>
+<tr>
+<td>6</td>
+<td>100 nF keramiska kondensatorer</td>
+<td>Avkoppling, cirka en per IC + marginal</td>
+</tr>
+<tr>
+<td>2</td>
+<td>10 µF elektrolytkondensatorer</td>
+<td>Strömskena + reset-RC i Steg 12</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Taktila tryckknappar för kopplingsdäck</td>
+<td>Klocksteg, instruktionssteg och reset</td>
+</tr>
+</tbody>
+</table>
+<h3 id="kopplingsdack-kablage-och-strom">Kopplingsdäck, kablage och ström</h3>
+<table>
+<thead>
+<tr>
+<th>Antal</th>
+<th>Komponent</th>
+<th>Not</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3–4</td>
+<td>Fullstora kopplingsdäck, 830 hål (t.ex. BB830)</td>
+<td>Se kvarterskartan i Steg 1</td>
+</tr>
+<tr>
+<td>1 sats</td>
+<td>Solid kopplingstråd 22 AWG / 0,6 mm i minst 5 färger</td>
+<td>Röd, svart, gul/orange, blå, grön/vit</td>
+</tr>
+<tr>
+<td>1 sats</td>
+<td>Dupont-kablar hane–hane</td>
+<td>Från kopplingsdäck till Arduino Mega</td>
+</tr>
+<tr>
+<td>1</td>
+<td>9–12 V DC-nätadapter med centerpositiv 2,1 mm barrelplugg</td>
+<td>Till Arduino Mega</td>
+</tr>
+<tr>
+<td>1</td>
+<td>5 V reglerad matning</td>
+<td>För fristående drift i Steg 12–13</td>
+</tr>
+</tbody>
+</table>
+<h2 id="verktyg-och-programvara">Verktyg och programvara</h2>
+<h3 id="fysiska-verktyg">Fysiska verktyg</h3>
+<ul>
+<li>En enkel <strong>digital multimeter</strong> för att mäta 5 V och kontinuitet.</li>
+<li>Avbitare och skaltång om du kapar egen 22 AWG-tråd.</li>
+<li>En liten plattång eller IC-utdragare för att flytta AT28C256 i Steg 10–13 utan att böja benen.</li>
+</ul>
+<h3 id="programvara">Programvara</h3>
+<p>Allt är gratis och plattformsoberoende:</p>
+<ol>
+<li><strong>VS Code</strong> med tillägget <strong>PlatformIO IDE</strong> — kompilerar och laddar upp Arduino-koden i Steg 1–11.</li>
+<li><strong>Python 3</strong> med paketet <code>pyserial</code> (<code>pip install pyserial</code>) — används för EEPROM-uppladdning i Steg 10–13.</li>
+<li><strong>cc65</strong> (<code>ca65</code> och <code>ld65</code>) — 6502-assembler och länkare som används från Steg 8 och framåt.</li>
+</ol>
+<div class="language-bash highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">Bash</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-1">1</a></span>
+<span class="normal"><a href="#__codelineno-0-2">2</a></span>
+<span class="normal"><a href="#__codelineno-0-3">3</a></span>
+<span class="normal"><a href="#__codelineno-0-4">4</a></span>
+<span class="normal"><a href="#__codelineno-0-5">5</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1"></a><span class="c1"># Linux (Debian/Ubuntu)</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2"></a>sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>cc65
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3"></a>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4"></a><span class="c1"># macOS</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5"></a>brew<span class="w"> </span>install<span class="w"> </span>cc65
+</span></code></pre></div></td></tr></tbody></table></div>
+<p>Windows-binärer finns på <a href="https://cc65.github.io">cc65.github.io</a>.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden="">
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"></path></svg>
+  Tillbaka till toppen
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Sidfot">
+        
+        
+          
+          <a href="step1.html" class="md-footer__link md-footer__link--next" aria-label="Nästa: Steg 1 — Ström och klocka">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Nästa
+              </span>
+              <div class="md-ellipsis">
+                Steg 1 — Ström och klocka
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"></path></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": ".", "features": ["navigation.indexes", "navigation.tabs", "navigation.tabs.sticky", "navigation.expand", "navigation.top", "navigation.footer", "content.tabs.link", "content.code.copy"], "search": "assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Kopierat till urklipp", "clipboard.copy": "Kopiera till urklipp", "search.result.more.one": "1 till p\u00e5 denna sida", "search.result.more.other": "# till p\u00e5 denna sida", "search.result.none": "Inga s\u00f6kresultat", "search.result.one": "1 s\u00f6kresultat", "search.result.other": "# s\u00f6kresultat", "search.result.placeholder": "Skriv s\u00f6kord", "search.result.term.missing": "Saknas", "select.version": "V\u00e4lj version"}, "version": null}</script>
+    
+    
+      <script src="assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  
+<script id="init-glightbox">const lightbox = GLightbox({"touchNavigation": true, "loop": false, "zoomable": true, "draggable": true, "openEffect": "zoom", "closeEffect": "zoom", "slideEffect": "slide"});
+document$.subscribe(()=>{ lightbox.reload(); });
+</script></body></html>

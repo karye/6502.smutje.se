@@ -1,0 +1,117 @@
+/* 6502.smutje.se — anpassade komponenter */
+
+/* Etikett ovanför LCD-mockup (i "Exempel på körning") */
+.xlabel {
+  font-size: .75rem;
+  color: #6b7280;
+  font-weight: 600;
+  margin: 0 0 .3rem;
+}
+
+/* LCD-mockup */
+.lcd {
+  background: #15803d;
+  color: #bbf7d0;
+  padding: .75rem;
+  border-radius: .5rem;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  text-align: center;
+  min-width: 250px;
+  font-size: 0.6rem;
+}
+.lcd-badge {
+  background: #14532d;
+  color: #86efac;
+  display: inline-block;
+  padding: .1rem .4rem;
+  border-radius: .2rem;
+  font-size: .7rem;
+  margin-bottom: .5rem;
+}
+.lcd-screen {
+  background: #052e16;
+  border-radius: .25rem;
+  padding: .5rem;
+}
+
+/* Minnestarta — staplade regioner */
+.memmap {
+  border: 1px solid #e5e7eb;
+  border-radius: .5rem;
+  overflow: hidden;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: .75rem;
+  line-height: 1.25;
+  margin: 1rem 0;
+}
+.memrow {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid #f3f4f6;
+}
+.memrow:last-child {
+  border-bottom: none;
+}
+.mem-addr {
+  width: 4.75rem;
+  flex-shrink: 0;
+  text-align: right;
+  padding: .35rem .6rem;
+  color: #6b7280;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.mem-addr small {
+  color: #9ca3af;
+  font-size: .65rem;
+}
+.mem-label {
+  flex: 1;
+  padding: .4rem .6rem;
+  border-left: 1px solid #e5e7eb;
+  border-right: 1px solid #e5e7eb;
+}
+.mem-size {
+  width: 3.5rem;
+  flex-shrink: 0;
+  text-align: right;
+  padding: .35rem .6rem;
+  color: #6b7280;
+  font-size: .65rem;
+}
+
+/* GLightbox — responsiv förstoring och stor bildvy */
+.glightbox-container .ginner-container {
+  width: 92vw !important;
+  max-width: 1400px !important;
+  height: 90vh !important;
+  margin: auto !important;
+}
+
+.glightbox-container .gslide-media {
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.glightbox-container .gslide-image {
+  width: 100% !important;
+  height: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.glightbox-container .gslide-image img {
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+  max-height: 85vh !important;
+  object-fit: contain !important;
+}
+
