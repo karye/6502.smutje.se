@@ -236,16 +236,16 @@ SCOPE_TIPS = {
 }
 
 DEFAULT_CHANNELS_BY_NUM = {
-    4: ["PHI2", "RESB", "RWB", "ADDR", "DATA"],
-    5: ["PHI2", "RESB", "RWB", "ADDR", "DATA"],
-    6: ["PHI2", "RESB", "RWB", "ADDR", "DATA"],
-    7: ["PHI2", "RESB", "RWB", "ADDR", "DATA"],
-    8: ["PHI2", "RESB", "RWB", "ADDR", "DATA"],
-    9: ["PHI2", "RESB", "RWB", "ADDR", "DATA"],
-    10: ["PHI2", "RESB", "RWB", "ADDR", "DATA"],
-    11: ["PHI2", "RESB", "RWB", "ADDR", "DATA"],
-    12: ["PHI2", "PHI1O", "RESB", "RWB", "ADDR"],
-    13: ["PHI2", "PHI1O", "RESB", "RWB", "ADDR"],
+    4: ["PHI2", "RESB", "RWB", "ADDR"],
+    5: ["PHI2", "RESB", "RWB", "ADDR", "DATA", "LCD_E"],
+    6: ["PHI2", "RESB", "RWB", "ADDR", "DATA", "LCD_E"],
+    7: ["PHI2", "RESB", "RWB", "ADDR", "DATA", "LCD_E"],
+    8: ["PHI2", "RESB", "RWB", "ADDR", "DATA", "LCD_E"],
+    9: ["PHI2", "RESB", "RWB", "ADDR", "DATA", "LCD_E", "RAM_CE"],
+    10: ["PHI2", "RESB", "RWB", "ADDR", "DATA", "RAM_CE", "ROM_CE"],
+    11: ["PHI2", "RESB", "RWB", "ADDR", "DATA", "RAM_CE", "ROM_CE", "LCD_E"],
+    12: ["PHI2", "PHI1O", "RESB", "RESB_RC", "RWB", "ADDR", "DATA"],
+    13: ["PHI2", "PHI1O", "RESB_RC", "RWB", "IRQB", "ADDR", "DATA"],
 }
 
 

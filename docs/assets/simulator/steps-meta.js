@@ -17,8 +17,7 @@ window.SIMULATOR_STEP_META_EXTRA = {
       "PHI2",
       "RESB",
       "RWB",
-      "ADDR",
-      "DATA"
+      "ADDR"
     ],
     "checklist": [
       {
@@ -53,7 +52,8 @@ window.SIMULATOR_STEP_META_EXTRA = {
       "RESB",
       "RWB",
       "ADDR",
-      "DATA"
+      "DATA",
+      "LCD_E"
     ],
     "checklist": [
       {
@@ -94,7 +94,8 @@ window.SIMULATOR_STEP_META_EXTRA = {
       "RESB",
       "RWB",
       "ADDR",
-      "DATA"
+      "DATA",
+      "LCD_E"
     ],
     "checklist": [],
     "code": "// ===== src/step6.inc =====\n// ==============================================================\n// Steg 6 — Första egna 6502-programmet (räknare)\n// ==============================================================\n// CPU:n kör ett riktigt maskinkodsprogram på 9 bytes:\n//   LDX #$00 · INX · STX $0200 · JMP $8002\n// X-registret räknar 0→255 i oändlig loop. LCD:n visar\n// adress och instruktion i realtid.\n\n#include <Arduino.h>\n#include <LiquidCrystal.h>\n\n// --- Pindefinitioner ---\n#define PHI2     2\n#define RESB     4\n#define RWB      3\n#define SYNC     13\n#define BTN_CLK  11\n#define BTN_INSTR 12\n\n#define CLOCK_HZ 500                         // Klockfrekvens i Hz\n#define CLOCK_DELAY (1000 / (CLOCK_HZ * 2))  // ms per klockfas\n\n// --- LCD-konfiguration ---\nLiquidCrystal lcd(5, 6, 10, 9, 8, 7);\n\n// --- Minnesarrayer ---\nuint8_t ram[1024];       // $0000–$03FF\nuint8_t vectors[6];      // $FFFA–$FFFF\n\n// --- read_mem() — slå upp minnesvärde ---\nuint8_t read_mem(uint16_t addr) {\n  if (addr >= 0xFFFA && addr <= 0xFFFF) return vectors[addr - 0xFFFA];\n  if (addr < 1024) return ram[addr];\n  return 0xEA;\n}\n\n// --- write_mem() — spara minnesvärde ---\nvoid write_mem(uint16_t addr, uint8_t val) {\n  if (addr >= 0xFFFA && addr <= 0xFFFF)\n    { vectors[addr - 0xFFFA] = val; return; }\n  if (addr < 1024) ram[addr] = val;\n}\n\n// --- pulse() — en klockcykel + LCD-uppdatering ---\nvoid pulse() {\n  digitalWrite(PHI2, LOW);\n  delay(CLOCK_DELAY);\n\n  uint16_t a = (PINF << 0) | (PINK << 8);\n  bool rw = digitalRead(RWB);\n  uint8_t data = 0;\n\n  if (rw) { DDRA = 0xFF; PORTA = read_mem(a); data = PORTA; }\n  else    { DDRA = 0x00; }\n\n  digitalWrite(PHI2, HIGH);\n  delay(CLOCK_DELAY);\n\n  if (!rw) { data = PINA; write_mem(a, data); }\n\n  // LCD-uppdatering\n  lcd.setCursor(0, 0);\n  lcd.print(\"A:$\"); lcd.print(a, HEX);\n  if (a < 0x1000) lcd.print(\" \");\n  if (a < 0x100)  lcd.print(\" \");\n  lcd.print(\"    \");\n\n  lcd.setCursor(0, 1);\n  lcd.print(\"D:$\");\n  if (data < 0x10) lcd.print(\"0\");\n  lcd.print(data, HEX);\n  lcd.print(\"    \");\n}\n\n// --- setup() — ladda räknarprogrammet ---\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(PHI2, OUTPUT);\n  pinMode(RESB, OUTPUT);\n  pinMode(RWB,  INPUT);\n  pinMode(SYNC, INPUT);\n  pinMode(BTN_CLK,   INPUT_PULLUP);\n  pinMode(BTN_INSTR, INPUT_PULLUP);\n  DDRK = 0x00; DDRF = 0x00; DDRA = 0x00;\n\n  lcd.begin(16, 2);\n  lcd.print(\"Steg 6 Raknare\");\n\n  // --- Ladda räknarprogrammet ---\n  // Reset-vektor → $8000\n  write_mem(0xFFFC, 0x00);\n  write_mem(0xFFFD, 0x80);\n\n  // LDX #$00   — ladda X-registret med 0 (körs bara en gång)\n  write_mem(0x8000, 0xA2);\n  write_mem(0x8001, 0x00);\n\n  // INX        — öka X med 1 (loop-start, 1 byte)\n  write_mem(0x8002, 0xE8);\n\n  // STX $0200  — spara X till minnesadress $0200 (3 bytes)\n  write_mem(0x8003, 0x8E);\n  write_mem(0x8004, 0x00);  // Låg byte av $0200\n  write_mem(0x8005, 0x02);  // Hög byte av $0200\n\n  // JMP $8002  — hoppa tillbaka till INX (3 bytes)\n  write_mem(0x8006, 0x4C);\n  write_mem(0x8007, 0x02);  // Låg byte av $8002\n  write_mem(0x8008, 0x80);  // Hög byte av $8002\n\n  Serial.println(\"Steg 6 — Räknarprogram\");\n  Serial.println(\"Program: LDX #$00 · INX · STX $0200 · JMP $8002\");\n\n  // Reset-sekvens\n  digitalWrite(RESB, LOW);\n  for (int i = 0; i < 5; i++) pulse();\n  digitalWrite(RESB, HIGH);\n}\n\n// --- loop() — knappstyrning ---\nvoid loop() {\n  if (!digitalRead(BTN_CLK)) {\n    delay(50); while (!digitalRead(BTN_CLK)); delay(50);\n    pulse();\n  }\n  if (!digitalRead(BTN_INSTR)) {\n    delay(50); while (!digitalRead(BTN_INSTR)); delay(50);\n    do { pulse(); } while (!digitalRead(SYNC));\n  }\n}\n"
@@ -116,7 +117,8 @@ window.SIMULATOR_STEP_META_EXTRA = {
       "RESB",
       "RWB",
       "ADDR",
-      "DATA"
+      "DATA",
+      "LCD_E"
     ],
     "checklist": [
       {
@@ -163,7 +165,8 @@ window.SIMULATOR_STEP_META_EXTRA = {
       "RESB",
       "RWB",
       "ADDR",
-      "DATA"
+      "DATA",
+      "LCD_E"
     ],
     "checklist": [
       {
@@ -198,7 +201,9 @@ window.SIMULATOR_STEP_META_EXTRA = {
       "RESB",
       "RWB",
       "ADDR",
-      "DATA"
+      "DATA",
+      "LCD_E",
+      "RAM_CE"
     ],
     "checklist": [
       {
@@ -239,7 +244,9 @@ window.SIMULATOR_STEP_META_EXTRA = {
       "RESB",
       "RWB",
       "ADDR",
-      "DATA"
+      "DATA",
+      "RAM_CE",
+      "ROM_CE"
     ],
     "checklist": [
       {
@@ -292,7 +299,9 @@ window.SIMULATOR_STEP_META_EXTRA = {
       "RESB",
       "RWB",
       "ADDR",
-      "DATA"
+      "DATA",
+      "RAM_CE",
+      "ROM_CE"
     ],
     "checklist": [
       {
@@ -345,7 +354,10 @@ window.SIMULATOR_STEP_META_EXTRA = {
       "RESB",
       "RWB",
       "ADDR",
-      "DATA"
+      "DATA",
+      "RAM_CE",
+      "ROM_CE",
+      "LCD_E"
     ],
     "checklist": [
       {
@@ -385,8 +397,10 @@ window.SIMULATOR_STEP_META_EXTRA = {
       "PHI2",
       "PHI1O",
       "RESB",
+      "RESB_RC",
       "RWB",
-      "ADDR"
+      "ADDR",
+      "DATA"
     ],
     "checklist": [
       {
@@ -443,9 +457,11 @@ window.SIMULATOR_STEP_META_EXTRA = {
     "defaultChannels": [
       "PHI2",
       "PHI1O",
-      "RESB",
+      "RESB_RC",
       "RWB",
-      "ADDR"
+      "IRQB",
+      "ADDR",
+      "DATA"
     ],
     "checklist": [
       {

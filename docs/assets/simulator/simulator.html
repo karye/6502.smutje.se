@@ -447,7 +447,9 @@
       panY: 0,
       highlightedNet: null,
       checkedItems: new Set(),
-      hoverSampleIdx: null
+      hoverSampleIdx: null,
+      subCycle: 0, regX: 0, ram0200: 0, fibIdx: 0, lcdCharIdx: 0, spinnerIdx: 0, irqClicks: 0, progPage: 1,
+      dataTemp: null, lcdE: 0, irqb: 1, ramCe: 1, romCe: 1, vResb: 5, rcTimeMs: 0
     };
 
     // Oscilloskopets kanaler (enstaka logiklinjer + 16-bitars ADDR-kuvert + 8-bitars DATA-kuvert)
@@ -459,7 +461,12 @@
       { id: 'ADDR',   kind: 'bus', net: 'BUS_ADDR',   minStep: 2, label: 'ADDR [A15:A0]',        color: '#fb923c', active: false, desc: '16-bitars adressbuss till Arduino A0–A15 (PORTF & PORTK). Sätts under PHI2 = LÅG!' },
       { id: 'DATA',   kind: 'bus', net: 'BUS_DATA',   minStep: 3, label: 'DATA [D7:D0]',         color: '#38bdf8', active: false, desc: '8-bitars databuss via 8× 100 Ω till PORTA (D22–D29). High-Z under PHI2 = LÅG, giltig under PHI2 = HÖG!' },
       { id: 'PULLUP', kind: 'bit', net: 'NET_PULLUP', minStep: 1, label: 'RDY/IRQB/NMIB/BE',     color: '#fdba74', active: true,  desc: '5× 10 kΩ pull-up håller styringångarna stabilt på +5,0 V' },
-      { id: 'VDD',    kind: 'bit', net: 'PWR_5V',     minStep: 1, label: 'VDD (+5,0 V)',         color: '#ef4444', active: false, desc: '+5,0 V matning filtrerad med 100 nF (104) vid pin 8' }
+      { id: 'VDD',    kind: 'bit', net: 'PWR_5V',     minStep: 1, label: 'VDD (+5,0 V)',         color: '#ef4444', active: false, desc: '+5,0 V matning filtrerad med 100 nF (104) vid pin 8' },
+      { id: 'LCD_E',  kind: 'bit', net: 'VIA_LCD_E',  minStep: 5, label: 'LCD_E (VIA skrivpuls)', color: '#2dd4bf', active: false, desc: 'Enable-puls till LCD-displayen vid skrivning' },
+      { id: 'RAM_CE', kind: 'bit', net: 'IC_62256',   minStep: 9, label: '/RAM_CE (SRAM vald)',   color: '#f97316', active: false, desc: 'Aktiv låg när adressen ligger i SRAM-området' },
+      { id: 'ROM_CE', kind: 'bit', net: 'IC_AT28C256', minStep: 10, label: '/ROM_CE (EEPROM vald)', color: '#e879f9', active: false, desc: 'Aktiv låg när adressen ligger i EEPROM-området' },
+      { id: 'RESB_RC', kind: 'analog', net: 'NET_RESET', minStep: 12, label: '/RESB (RC 0–5 V)',   color: '#fbbf24', active: false, desc: 'Analog RC-uppladdning över 10 kΩ + 10 µF, tröskel 2,4 V' },
+      { id: 'IRQB',   kind: 'bit', net: 'NET_IRQ',    minStep: 13, label: '/IRQB (avbrott)',      color: '#fb7185', active: false, desc: 'Aktiv låg när VIA begär avbrott' }
     ];
 
     const MAX_HISTORY = 40;
@@ -1899,19 +1906,34 @@ void stepHalfCycles() {
     }
 
     function recordSample(note) {
+      const key = String(state.step);
+      const num = stepNum();
+      const addr = state.addr || 0;
+      let ramCe = 1, romCe = 1;
+      if (key === '9' || key === '10a' || key === '10b') ramCe = addr < 0x4000 ? 0 : 1;
+      if (key === '10b') romCe = addr >= 0x8000 ? 0 : 1;
+      if (num >= 11) { ramCe = addr < 0x8000 ? 0 : 1; romCe = addr >= 0xC000 ? 0 : 1; }
+      state.ramCe = ramCe; state.romCe = romCe;
       signalHistory.push({
         halfCycle: state.halfCycle,
         phi2: state.phi2,
         phi1o: state.phi2 ? 0 : 1,
         resb: state.resb,
         rwb: state.rwb,
-        addr: stepNum() >= 2 ? state.addr : null,
-        data: stepNum() >= 3 ? state.data : null,
+        addr: num >= 2 ? state.addr : null,
+        data: num >= 3 ? state.data : null,
+        ramCe,
+        romCe,
+        req: state.irqb === 0 ? 0 : 1,
+        lcdE: state.lcdE ? 1 : 0,
+        vResb: typeof state.vResb === 'number' ? state.vResb : (state.resb ? 5 : 0),
         tag: state.cycleTag,
         note
       });
       if (signalHistory.length > MAX_HISTORY) signalHistory.shift();
     }
+
+    // Stegar exakt EN halv klockcykel (PHI2 LÅG -> adressfas, PHI2 HÖG -> datafas)
 
     function appendSerial(text, colorClass = 'text-slate-300') {
       const ts = (state.halfCycle * (0.5 / state.freqHz)).toFixed(2) + 's';
@@ -1975,12 +1997,26 @@ void stepHalfCycles() {
       }
     }
 
-    // Stegar exakt EN halv klockcykel (PHI2 LÅG -> adressfas, PHI2 HÖG -> datafas)
     function stepHalfCycle(silent = false) {
-      if (!['1', '2', '3'].includes(String(state.step))) {
+      if (stepNum() >= 4) {
         state.phi2 = state.phi2 ? 0 : 1;
         state.halfCycle++;
-        recordSample(`PHI2=${state.phi2 ? 'HÖG' : 'LÅG'} (steg ${state.step})`);
+        if (state.phi2 === 0) {
+          prepareStep4PlusCycle();
+          state.data = null;
+          state.lcdE = 0;
+          advanceStepRc();
+          recordSample(`PHI2=LÅG: adress $${hex4(state.addr || 0)} (${state.cycleTag || 'steg ' + state.step})`);
+        } else {
+          state.data = (state.dataTemp !== null && state.dataTemp !== undefined) ? state.dataTemp : null;
+          state.lcdE = (state.rwb === 0 || state.rwb === false) ? 1 : 0;
+          advanceStepRc();
+          recordSample(`PHI2=HÖG: ADDR=$${hex4(state.addr || 0)} DATA=${state.data !== null ? '$' + hex2(state.data) : 'High-Z'} ${state.cycleTag || ''}`);
+          if (!silent) {
+            appendSerial(`$${hex4(state.addr || 0)}  ${state.rwb ? 'r' : 'W'}  ${state.data !== null ? '$' + hex2(state.data) : 'Hi-Z'}  ${state.cycleTag || ''}`, 'text-sky-200');
+          }
+          if (stepNum() === 13 && state.irqb === 0) state.irqb = 1;
+        }
         if (!silent) { updateStatusBadges(); renderBoard(); drawOscilloscope(); }
         return;
       }
@@ -2143,6 +2179,121 @@ void stepHalfCycles() {
       stepHalfCycle(false);
     }
 
+    const FIB_SEQ = [0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233];
+    const SPINNER_CHARS = ['|', '/', '-', '*'];
+
+    function advanceStepRc() {
+      if (stepNum() < 12) { state.vResb = state.resb ? 5 : 0; return; }
+      if (state.resb === 0) {
+        state.rcTimeMs = Math.min(2000, (state.rcTimeMs || 0) + 12);
+        state.vResb = 5 * (1 - Math.exp(-state.rcTimeMs / 100));
+        if (state.vResb >= 2.4) state.resb = 1;
+      } else {
+        state.vResb = 5;
+      }
+    }
+
+    function resetStep4PlusState() {
+      const key = String(state.step);
+      const num = stepNum();
+      state.phi2 = 0;
+      state.data = null;
+      state.dataTemp = null;
+      state.rwb = 1;
+      state.sync = false;
+      state.cycleTag = '';
+      state.addr = 0x0000;
+      state.pc = key === '10a' ? 0x8000 : (num >= 11 ? 0xC000 : 0x8000);
+      state.subCycle = 0; state.regX = 0; state.ram0200 = 0; state.fibIdx = 0;
+      state.spinnerIdx = 0; state.irqClicks = 0; state.lcdCharIdx = 0; state.progPage = 1;
+      state.lcdE = 0; state.irqb = 1; state.ramCe = 1; state.romCe = 1;
+      if (num >= 12) { state.resb = 0; state.vResb = 0; state.rcTimeMs = 0; }
+      else { state.resb = 1; state.vResb = 5; state.rcTimeMs = 0; }
+    }
+
+    function prepareStep4PlusCycle() {
+      const key = String(state.step);
+      const num = stepNum();
+      state.dataTemp = null;
+      state.sync = false;
+      state.cycleTag = '';
+
+      if (key === '10a') {
+        state.progPage = ((state.progPage || 0) % 16) + 1;
+        state.addr = (state.progPage * 256 - 1) & 0x7FFF;
+        state.dataTemp = (state.progPage * 17) & 0xFF;
+        state.rwb = 0;
+        state.sync = true;
+        state.cycleTag = `PROG sida ${state.progPage}`;
+        return;
+      }
+      if (num <= 5) {
+        if (!state.subCycle) {
+          state.addr = state.pc & 0xFFFF; state.dataTemp = 0xEA; state.rwb = 1; state.sync = true; state.subCycle = 1;
+          state.cycleTag = 'OPCODE';
+        } else {
+          state.addr = (state.pc + 1) & 0xFFFF; state.dataTemp = 0xEA; state.rwb = 1; state.sync = false;
+          state.pc = (state.pc + 1) & 0xFFFF; state.subCycle = 0;
+          state.cycleTag = 'NOP';
+        }
+        return;
+      }
+      if (key === '6') {
+        const seq = [
+          { pc: 0x8000, c: 0, a: 0x8000, d: () => 0xA2, rw: 1, sync: true, act: () => {} },
+          { pc: 0x8000, c: 1, a: 0x8001, d: () => 0x00, rw: 1, sync: false, act: () => { state.regX = 0; state.pc = 0x8002; state.subCycle = 0; } },
+          { pc: 0x8002, c: 0, a: 0x8002, d: () => 0xE8, rw: 1, sync: true, act: () => {} },
+          { pc: 0x8002, c: 1, a: 0x8003, d: () => 0x8E, rw: 1, sync: false, act: () => { state.regX = (state.regX + 1) & 0xFF; state.pc = 0x8003; state.subCycle = 0; } },
+          { pc: 0x8003, c: 0, a: 0x8003, d: () => 0x8E, rw: 1, sync: true, act: () => {} },
+          { pc: 0x8003, c: 1, a: 0x8004, d: () => 0x00, rw: 1, sync: false, act: () => {} },
+          { pc: 0x8003, c: 2, a: 0x8005, d: () => 0x02, rw: 1, sync: false, act: () => {} },
+          { pc: 0x8003, c: 3, a: 0x0200, d: () => state.regX, rw: 0, sync: false, act: () => { state.ram0200 = state.regX; state.pc = 0x8006; state.subCycle = 0; } },
+          { pc: 0x8006, c: 0, a: 0x8006, d: () => 0x4C, rw: 1, sync: true, act: () => {} },
+          { pc: 0x8006, c: 1, a: 0x8007, d: () => 0x02, rw: 1, sync: false, act: () => {} },
+          { pc: 0x8006, c: 2, a: 0x8008, d: () => 0x80, rw: 1, sync: false, act: () => { state.pc = 0x8002; state.subCycle = 0; } }
+        ];
+        const cur = seq.find(x => x.pc === state.pc && x.c === state.subCycle) || seq[2];
+        state.addr = cur.a; state.rwb = cur.rw; state.sync = cur.sync; state.dataTemp = cur.d();
+        state.cycleTag = cur.sync ? (cur.a === 0x8000 ? 'LDX #$00' : cur.a === 0x8002 ? 'INX' : cur.a === 0x8003 ? 'STX $0200' : 'JMP $8002') : '';
+        const prevPc = state.pc; cur.act(); if (state.pc === prevPc && !cur.sync) state.subCycle++;
+        return;
+      }
+      if (key === '9') {
+        state.fibIdx = ((state.fibIdx || 0) + 1) % FIB_SEQ.length;
+        state.addr = (state.fibIdx % 2 === 0) ? 0x0002 : 0x4000;
+        state.dataTemp = FIB_SEQ[state.fibIdx];
+        state.rwb = 0; state.sync = true;
+        state.cycleTag = `FIB ${FIB_SEQ[state.fibIdx]}`;
+        return;
+      }
+      if (key === '13') {
+        state.spinnerIdx = ((state.spinnerIdx || 0) + 1) % SPINNER_CHARS.length;
+        state.addr = 0x8000;
+        state.dataTemp = SPINNER_CHARS[state.spinnerIdx].charCodeAt(0);
+        state.rwb = 0; state.sync = true;
+        state.cycleTag = state.irqb === 0 ? 'IRQ-hanterare' : `LCD ${SPINNER_CHARS[state.spinnerIdx]}`;
+        return;
+      }
+      state.lcdCharIdx = ((state.lcdCharIdx || 0) % 16) + 1;
+      const viaBase = num >= 11 ? 0x8000 : 0x4000;
+      state.addr = (state.lcdCharIdx % 2 === 0) ? viaBase : ((num >= 11 ? 0xC010 : 0x8010) + state.lcdCharIdx);
+      state.rwb = state.addr >= (num >= 11 ? 0xC000 : 0x8000) ? 1 : 0;
+      state.dataTemp = state.rwb ? 0x8D : 0x41 + (state.lcdCharIdx % 15);
+      state.sync = state.rwb === 1;
+      state.cycleTag = state.rwb ? 'LDA ROM' : 'VIA LCD';
+    }
+
+    function triggerIrqButton() {
+      if (stepNum() !== 13) return;
+      state.irqClicks = (state.irqClicks || 0) + 1;
+      state.irqb = 0;
+      state.cycleTag = `IRQ #${state.irqClicks}`;
+      state.halfCycle++;
+      recordSample('/IRQ låg — knapptryck på BTN1 (VIA CA1)');
+      appendSerial(`[BTN1 ↓ CA1] VIA /IRQ = LÅG -> IRQ-hanterare (Tryck=${state.irqClicks})`, 'text-rose-300 font-semibold');
+      updateStatusBadges(); renderBoard(); drawOscilloscope();
+    }
+
     function triggerCpuResetSequence(seedCycles = 0) {
       state.phi2 = 1;
       state.resb = 0;
@@ -2170,6 +2321,12 @@ void stepHalfCycles() {
             : 'Arduino D4 -> /RESB = LÅG (0.0 V). W65C02S hålls tryggt i reset.',
           'text-amber-300'
         );
+      } else if (stepNum() >= 4) {
+        resetStep4PlusState();
+        appendSerial(`--- /RESET pulsad LÅG (steg ${state.step}) — startar om sekvensen ---`, 'text-rose-300 font-semibold');
+        state.halfCycle++;
+        recordSample('/RESET pulsad LÅG');
+        for (let i = 0; i < 6; i++) stepHalfCycle(true);
       } else {
         appendSerial('--- /RESET pulsad LÅG (2 cykler) -> W65C02S startar resetsekvens mot $FFFC/$FFFD ---', 'text-rose-300 font-semibold');
         triggerCpuResetSequence(2);
@@ -2381,7 +2538,7 @@ void stepHalfCycles() {
         ctx.font = '500 9px "JetBrains Mono", monospace';
         ctx.fillText(ch.label.replace(/^[^\s]+\s*/, ''), 12, yMid + 10);
 
-        if (ch.kind === 'bit') {
+        if (ch.kind === 'bit' || ch.kind === 'analog') {
           ctx.fillText('5V', leftPad - 20, yTop + 4);
           ctx.fillText('0V', leftPad - 20, yBot + 2);
         } else {
@@ -2396,6 +2553,10 @@ void stepHalfCycles() {
             if (ch.id === 'PHI1O') return s.phi1o;
             if (ch.id === 'RESB') return s.resb;
             if (ch.id === 'RWB') return s.rwb;
+            if (ch.id === 'LCD_E') return s.lcdE || 0;
+            if (ch.id === 'RAM_CE') return s.ramCe === 0 ? 0 : 1;
+            if (ch.id === 'ROM_CE') return s.romCe === 0 ? 0 : 1;
+            if (ch.id === 'IRQB') return s.req === 0 ? 0 : 1;
             return 1;
           };
 
@@ -2422,6 +2583,22 @@ void stepHalfCycles() {
             const y = valOf(signalHistory[i]) ? yTop : yBot;
             if (i === 0) ctx.moveTo(x0, y);
             else ctx.lineTo(x0, y);
+            ctx.lineTo(x1, y);
+          }
+          ctx.stroke();
+        } else if (ch.kind === 'analog') {
+          const yVal = v => yBot - (Math.max(0, Math.min(5, v)) / 5) * (yBot - yTop);
+          const yThr = yVal(2.4);
+          ctx.save(); ctx.strokeStyle = 'rgba(148,163,184,0.55)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+          ctx.beginPath(); ctx.moveTo(leftPad, yThr); ctx.lineTo(leftPad + plotW, yThr); ctx.stroke(); ctx.restore();
+          ctx.fillStyle = '#64748b'; ctx.font = '8px "JetBrains Mono", monospace';
+          ctx.fillText('2,4 V', leftPad + 3, yThr - 2);
+          ctx.beginPath(); ctx.strokeStyle = ch.color; ctx.lineWidth = 2;
+          for (let i = 0; i < signalHistory.length; i++) {
+            const x0 = leftPad + (startCol + i) * stepW;
+            const x1 = x0 + stepW;
+            const y = yVal(signalHistory[i].vResb !== undefined ? signalHistory[i].vResb : 0);
+            if (i === 0) ctx.moveTo(x0, y); else ctx.lineTo(x0, y);
             ctx.lineTo(x1, y);
           }
           ctx.stroke();
@@ -2565,12 +2742,11 @@ void stepHalfCycles() {
         triggerCpuResetSequence(0);
         for (let i = 0; i < 16; i++) stepHalfCycle(false);
       } else {
-        state.phi2 = 0;
-        state.resb = 0;
-        state.data = null;
-        recordSample(`Steg ${key}: hårdvaran portas nästa fas`);
+        resetStep4PlusState();
         appendSerial(`=== Steg ${key}: ${meta.title || ''} ===`, 'text-emerald-400 font-semibold');
-        appendSerial('Hårdvaran och simuleringen för detta steg portas in i nästa fas.');
+        appendSerial('Kör/Stega med +½ Φ2 eller +1 Cykel — följ signalerna i oscilloskopet.', 'text-slate-300');
+        recordSample(`Startläge Steg ${key}: redo`);
+        for (let i = 0; i < 10; i++) stepHalfCycle(true);
       }
 
       updateStatusBadges();
