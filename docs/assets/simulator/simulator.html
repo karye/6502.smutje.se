@@ -35,7 +35,17 @@
     ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.55); }
 
     /* Interaktiv framhävning på kopplingsdäcket */
-    #board-mount svg { display: block; max-width: 100%; max-height: calc(100vh - 190px); width: auto; height: auto; }
+    #lab-main { --dock-h: 320px; }
+    #board-section { flex: 1 1 0; min-height: 180px; }
+    #board-stage { width: 100%; height: 100%; }
+    #board-mount { width: 100%; height: 100%; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
+    #board-mount svg { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; }
+    #instrument-dock { flex: 0 0 var(--dock-h); height: var(--dock-h); min-height: 0; }
+    #dock-resizer { height: 8px; flex: 0 0 8px; cursor: ns-resize; touch-action: none; position: relative; display: flex; align-items: center; justify-content: center; background: #cbd5e1; border-top: 1px solid #94a3b8; border-bottom: 1px solid #64748b; outline: none; user-select: none; }
+    html.dark #dock-resizer { background: #1e293b; border-top-color: #334155; border-bottom-color: #0f172a; }
+    #dock-resizer::before { content: ''; width: 64px; height: 3px; border-radius: 9999px; background: #64748b; opacity: 0.65; transition: background 0.15s ease, opacity 0.15s ease, width 0.15s ease; }
+    #dock-resizer:hover::before, #dock-resizer.dragging::before, #dock-resizer:focus-visible::before { background: #10b981; opacity: 1; width: 84px; }
+    #dock-resizer:focus-visible { box-shadow: inset 0 0 0 2px rgba(16, 185, 129, 0.55); }
     /* Låsta UI-rutnät i procent + ellipsis (oberoende av dynamisk text) */
     .slot-hidden { visibility: hidden !important; pointer-events: none !important; }
     header.app-header { display: grid !important; grid-template-columns: 64% 34%; column-gap: 2%; align-items: center; }
@@ -267,10 +277,10 @@
     </aside>
 
     <!-- HÖGERKOLUMN: Labbänk (Kopplingsdäck uppe + Oscilloskop/Instrument nere) -->
-    <main class="flex-1 flex flex-col min-w-0 overflow-hidden bg-slate-100 dark:bg-slate-950">
+    <main id="lab-main" class="flex-1 flex flex-col min-w-0 overflow-hidden bg-slate-100 dark:bg-slate-950">
 
       <!-- ÖVRE DEL: Kopplingsdäckets Canvas med flytande kontroller -->
-      <section class="relative flex-1 min-h-[290px] flex flex-col overflow-hidden">
+      <section id="board-section" class="relative flex-1 flex flex-col overflow-hidden">
 
         <!-- Flytande verktygskapslar: låsta rutnätszoner i procent -->
         <div id="board-toolbar">
@@ -382,7 +392,10 @@
       <!-- ================================================================= -->
       <!-- 3. DOCKAT INSTRUMENTRACK: OSCILLOSKOP, SERIEMONITOR, KOD, TABELL  -->
       <!-- ================================================================= -->
-      <section id="instrument-dock" class="h-[255px] shrink-0 bg-slate-900 text-slate-100 border-t border-slate-300 dark:border-slate-800 flex flex-col transition-all duration-150">
+      <!-- Dragbar avdelare mellan kopplingsdäck och instrumentpanel -->
+      <div id="dock-resizer" role="separator" aria-orientation="horizontal" aria-label="Dra för att ändra höjd på instrumentpanelen" title="Dra för att ändra höjd · dubbelklick återställer" tabindex="0"></div>
+
+      <section id="instrument-dock" class="shrink-0 bg-slate-900 text-slate-100 border-t border-slate-300 dark:border-slate-800 flex flex-col">
         <!-- Flikrad -->
         <div class="dock-tabbar h-9 shrink-0 bg-slate-950/90 border-b border-slate-800 px-3 flex items-center justify-between gap-2 text-xs">
           <div class="dock-tabs flex items-center gap-1">
@@ -3156,11 +3169,146 @@ const STEP_CONFIG = {
       if (tab === 'scope') drawOscilloscope();
     }
 
+    // =========================================================================
+    // Dragbar avdelare för instrumentpanelen (38 % standard, minne i localStorage)
+    // =========================================================================
+    const DOCK_HEIGHT_KEY = 'bb-sim-dock-height';
+    const DOCK_DEFAULT_FRAC = 0.38;
+    const DOCK_MIN_H = 120;
+    const DOCK_BOARD_MIN_H = 180;
+    const DOCK_RESIZER_H = 8;
+    let dockDrag = null;
+
+    function dockMainEl() { return document.getElementById('lab-main'); }
+    function dockMaxHeight() {
+      const main = dockMainEl();
+      if (!main) return 600;
+      return Math.max(DOCK_MIN_H, main.clientHeight - DOCK_BOARD_MIN_H - DOCK_RESIZER_H);
+    }
+    function defaultDockHeight() {
+      const main = dockMainEl();
+      if (!main) return 320;
+      const h = Math.round(main.clientHeight * DOCK_DEFAULT_FRAC);
+      return Math.max(DOCK_MIN_H, Math.min(h, dockMaxHeight()));
+    }
+    function tallDockHeight() {
+      const main = dockMainEl();
+      if (!main) return 520;
+      const h = Math.round(main.clientHeight * 0.62);
+      return Math.max(DOCK_MIN_H, Math.min(h, dockMaxHeight()));
+    }
+    function currentDockHeight() {
+      const main = dockMainEl();
+      if (!main) return 320;
+      const raw = getComputedStyle(main).getPropertyValue('--dock-h');
+      const n = parseFloat(raw);
+      return Number.isFinite(n) ? n : defaultDockHeight();
+    }
+    function updateDockButton() {
+      const btn = document.querySelector('button[onclick="toggleDockHeight()"]');
+      if (!btn) return;
+      const nearTall = Math.abs(currentDockHeight() - tallDockHeight()) < 30;
+      btn.title = nearTall ? 'Växla till standardhöjd (38 %)' : 'Växla till stor höjd (62 %)';
+      btn.setAttribute('aria-pressed', nearTall ? 'true' : 'false');
+    }
+    function applyDockHeight(px, opts = {}) {
+      const main = dockMainEl();
+      if (!main) return;
+      const h = Math.round(Math.max(DOCK_MIN_H, Math.min(Number(px) || defaultDockHeight(), dockMaxHeight())));
+      main.style.setProperty('--dock-h', h + 'px');
+      const res = document.getElementById('dock-resizer');
+      if (res) {
+        res.setAttribute('aria-valuemin', String(DOCK_MIN_H));
+        res.setAttribute('aria-valuemax', String(dockMaxHeight()));
+        res.setAttribute('aria-valuenow', String(h));
+      }
+      if (opts.persist) {
+        try { localStorage.setItem(DOCK_HEIGHT_KEY, String(h)); } catch (e) {}
+      }
+      updateDockButton();
+      requestAnimationFrame(() => drawOscilloscope());
+      return h;
+    }
+    function initDockResizer() {
+      const res = document.getElementById('dock-resizer');
+      const main = dockMainEl();
+      if (!res || !main) return;
+
+      let saved = NaN;
+      try { saved = parseFloat(localStorage.getItem(DOCK_HEIGHT_KEY)); } catch (e) {}
+      applyDockHeight(Number.isFinite(saved) && saved > 0 ? saved : defaultDockHeight());
+
+      res.addEventListener('pointerdown', (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        e.preventDefault();
+        dockDrag = { pointerId: e.pointerId };
+        res.classList.add('dragging');
+        try { res.setPointerCapture(e.pointerId); } catch (err) {}
+      });
+      res.addEventListener('pointermove', (e) => {
+        if (!dockDrag || e.pointerId !== dockDrag.pointerId) return;
+        const rect = main.getBoundingClientRect();
+        applyDockHeight(rect.bottom - e.clientY);
+      });
+      const endDrag = (e) => {
+        if (!dockDrag) return;
+        if (e && e.pointerId !== undefined && e.pointerId !== dockDrag.pointerId) return;
+        const id = dockDrag.pointerId;
+        dockDrag = null;
+        res.classList.remove('dragging');
+        try { if (res.hasPointerCapture && res.hasPointerCapture(id)) res.releasePointerCapture(id); } catch (err) {}
+        const h = currentDockHeight();
+        try { localStorage.setItem(DOCK_HEIGHT_KEY, String(Math.round(h))); } catch (err) {}
+        state.dockTall = Math.abs(h - tallDockHeight()) < 30;
+        updateDockButton();
+        drawOscilloscope();
+      };
+      res.addEventListener('pointerup', endDrag);
+      res.addEventListener('pointercancel', endDrag);
+
+      res.addEventListener('dblclick', () => {
+        state.dockTall = false;
+        applyDockHeight(defaultDockHeight(), { persist: true });
+      });
+      res.addEventListener('keydown', (e) => {
+        const cur = currentDockHeight();
+        const inc = e.shiftKey ? 50 : 20;
+        let next = null;
+        if (e.key === 'ArrowUp') next = cur + inc;
+        else if (e.key === 'ArrowDown') next = cur - inc;
+        else if (e.key === 'Home') next = DOCK_MIN_H;
+        else if (e.key === 'End') next = dockMaxHeight();
+        else if (e.key === 'Enter') { state.dockTall = false; next = defaultDockHeight(); }
+        if (next !== null) {
+          e.preventDefault();
+          applyDockHeight(next, { persist: true });
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        if (dockDrag) return;
+        applyDockHeight(currentDockHeight());
+      });
+
+      if (window.ResizeObserver) {
+        let raf = null;
+        const dock = document.getElementById('instrument-dock');
+        if (dock) {
+          new ResizeObserver(() => {
+            if (raf) cancelAnimationFrame(raf);
+            raf = requestAnimationFrame(() => drawOscilloscope());
+          }).observe(dock);
+        }
+      }
+    }
+
     function toggleDockHeight() {
-      state.dockTall = !state.dockTall;
-      const dock = document.getElementById('instrument-dock');
-      dock.style.height = state.dockTall ? '360px' : '255px';
-      setTimeout(drawOscilloscope, 160);
+      const cur = currentDockHeight();
+      const def = defaultDockHeight();
+      const tall = tallDockHeight();
+      const target = Math.abs(cur - tall) < 30 ? def : tall;
+      state.dockTall = Math.abs(target - tall) < 2;
+      applyDockHeight(target, { persist: true });
     }
 
     function toggleGuidePanel() {
@@ -3269,6 +3417,7 @@ const STEP_CONFIG = {
     // 9. INITIERING VID SIDLADDNING
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
+      initDockResizer();
       initPanAndZoom();
       initStepNav();
       selectStep('1');
