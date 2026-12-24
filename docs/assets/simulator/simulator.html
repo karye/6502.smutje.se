@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>W65C02S DIY-dator — Steg 1–3: Klocka, Adressbuss &amp; Databuss</title>
+  <title>W65C02S DIY-dator — interaktiv labbänk</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -57,13 +57,13 @@
     #guide-panel > #hdr-nav { flex: 0 0 auto; }
     #hdr-nav { display: grid !important; grid-template-columns: 28px minmax(0, 1fr) 28px; column-gap: 4px; align-items: center; width: 100%; min-width: 0; }
     #hdr-nav > button { width: 28px; padding-left: 0; padding-right: 0; text-align: center; }
+    #hdr-nav > button:disabled { opacity: 0.3; cursor: not-allowed; }
     #step-select { width: 100%; max-width: none !important; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    #hdr-actions { display: grid !important; grid-template-columns: 32% 22% 22% 20%; column-gap: 1.33%; align-items: center; width: 100%; min-width: 0; }
+    #hdr-actions { display: grid !important; grid-template-columns: 32% 32% 32%; column-gap: 2%; align-items: center; width: 100%; min-width: 0; }
     #hdr-actions > * { min-width: 0; width: 100%; overflow: hidden; }
     #hdr-actions > *:nth-child(1) { grid-column: 1; justify-content: center; white-space: nowrap; text-overflow: ellipsis; }
     #hdr-actions > *:nth-child(2) { grid-column: 2; }
     #hdr-actions > *:nth-child(3) { grid-column: 3; }
-    #hdr-actions > *:nth-child(4) { grid-column: 4; }
     #hdr-actions button { padding-left: 6px; padding-right: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
     #hdr-actions span { overflow: hidden; text-overflow: ellipsis; }
 
@@ -95,6 +95,7 @@
     #guide-tag { text-align: right; }
     #guide-title { line-height: 1.25; min-height: 2.5em; max-height: 2.5em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     #guide-quote { line-height: 1.4; min-height: 2.8em; max-height: 2.8em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    #guide-quote.hidden { display: none !important; min-height: 0; max-height: none; }
     #guide-arch-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
     /* Instrumentdockan: fasta flikzoner */
@@ -128,6 +129,9 @@
     #breadboard-svg.probe-cursor,
     #breadboard-svg.probe-cursor .net-item {
       cursor: crosshair;
+    }
+    #breadboard-svg.probe-cursor .net-item:hover {
+      filter: drop-shadow(0 0 5px rgba(16, 185, 129, 0.9));
     }
 
     /* Valbara transportkorridorer */
@@ -254,10 +258,6 @@
 
     <!-- Högerknappar -->
     <div id="hdr-actions" class="hdr-actions flex items-center gap-1.5 shrink-0">
-      <span class="hidden 2xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/70 text-[11px] font-medium text-emerald-800 dark:text-emerald-300 mr-1">
-        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-        <span>0 kretskorsningar</span>
-      </span>
       <button id="btn-toggle-guide" onclick="toggleGuidePanel()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 transition">
         📖 Dölj guide
       </button>
@@ -279,9 +279,9 @@
     <aside id="guide-panel" class="w-full sm:w-[360px] lg:w-[395px] shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 overflow-y-auto p-5 select-text flex flex-col gap-4">
     <!-- Kompakt Stegväljare (alla steg) mitt i toppbaren -->
     <div id="hdr-nav" class="flex items-center gap-1 bg-slate-100 dark:bg-slate-800/90 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
-      <button onclick="stepDelta(-1)" class="px-2 py-1 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 transition" title="Föregående steg">&larr;</button>
+      <button id="btn-step-prev" onclick="stepDelta(-1)" class="px-2 py-1 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 transition" title="Föregående steg">&larr;</button>
       <select id="step-select" onchange="selectStep(this.value)" class="max-w-[46vw] sm:max-w-[340px] bg-transparent border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 text-xs font-semibold text-slate-800 dark:text-slate-100 mono outline-none cursor-pointer" title="Välj steg"></select>
-      <button onclick="stepDelta(1)" class="px-2 py-1 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 transition" title="Nästa steg">&rarr;</button>
+      <button id="btn-step-next" onclick="stepDelta(1)" class="px-2 py-1 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 transition" title="Nästa steg">&rarr;</button>
     </div>
 
       <div>
@@ -340,7 +340,7 @@
         <div id="exec-capsule" class="bg-white/95 dark:bg-slate-900/95 backdrop-blur px-2.5 py-1.5 rounded-xl border border-slate-200/90 dark:border-slate-700 shadow-md text-xs">
           <button id="btn-play" onclick="toggleClockRun()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition flex items-center gap-1 shadow-sm">
             <span>&#9654;</span>
-            <span>Kör 1 Hz</span>
+            <span>Kör 1,0 Hz</span>
           </button>
           <button onclick="stepHalfCycle()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-medium border border-slate-200 dark:border-slate-700 transition" title="Stega exakt en halv klockcykel (PHI2 växlar mellan LÅG adressfas och HÖG datafas)">
             +&frac12; &Phi;2
@@ -393,10 +393,6 @@
                 <span class="text-slate-700 dark:text-slate-300">Röntgen (inre bleck)</span>
                 <input type="checkbox" id="chk-xray" onchange="setXray(this.checked)" class="accent-amber-500 rounded" />
               </label>
-              <label class="flex items-center justify-between cursor-pointer">
-                <span class="text-slate-700 dark:text-slate-300">Visa kabelkorridorer</span>
-                <input type="checkbox" id="chk-corridors" onchange="setCorridors(this.checked)" class="accent-sky-500 rounded" />
-              </label>
               <div class="pt-1 border-t border-slate-100 dark:border-slate-800">
                 <div class="text-[11px] text-slate-500 dark:text-slate-400 mb-1">Kabelstil</div>
                 <div class="grid grid-cols-2 gap-1">
@@ -430,13 +426,15 @@
         <!-- Diskret färgförklaring i nederkant av däckytan -->
         <div class="px-4 py-1.5 bg-white/75 dark:bg-slate-900/75 border-t border-slate-200/80 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
           <div class="flex flex-wrap items-center gap-3">
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>+5V</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-slate-700 dark:bg-slate-400"></span>GND</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>PHI2 Klocka</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>/RESB</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span>Adress A0–A15</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>Data D0–D7</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span>RWB</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full" style="background:#dc2626"></span>+5V</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full" style="background:#1d4ed8"></span>GND</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full" style="background:#22c55e"></span>PHI2 Klocka</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full" style="background:#eab308"></span>/RESB</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full" style="background:#f59e0b"></span>Adress A0–A15</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full" style="background:#2563eb"></span>Data D0–D7</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full" style="background:#10b981"></span>RWB</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full" style="background:#0ea5e9"></span>VIA ↔ LCD</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full" style="background:#e11d48"></span>/IRQ Avbrott</span>
           </div>
           <span class="hidden sm:inline mono text-[10.5px]">Rullhjul = zooma · Dra = panorera · Klicka på kabel = mät i oscilloskop</span>
         </div>
@@ -502,7 +500,7 @@
         <!-- FLIK 2: SERIEMONITOR -->
         <div id="panel-serial" class="hidden flex-1 flex flex-col min-h-0 bg-[#060b14]">
           <div class="px-3 py-1.5 border-b border-slate-800 flex items-center justify-between text-[11px] mono text-slate-400">
-            <span>/dev/ttyACM0 · 115200 baud · Arduino Mega 2560</span>
+            <span id="serial-port-header">/dev/ttyACM0 · 115200 baud · Arduino Mega 2560</span>
             <button onclick="clearSerial()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200">Töm logg</button>
           </div>
           <div id="serial-log" class="flex-1 overflow-y-auto p-3 mono text-xs space-y-1 text-slate-200 select-text"></div>
@@ -2074,20 +2072,6 @@ const STEP_CONFIG = {
         addLog('13', true, 'Knappar & /IRQ (VIA → CPU)', 'BTN1→a6(CA1), BTN2→j14(PA7), VIA a25(/IRQ)', 'W65C02S i29 (IRQB pin 4 + R2 10kΩ)', 'Klicka på BTN1/BTN2 på Däck 3 för att provköra!');
       }
 
-      // Kompakt färgkodningsrad längst ner
-      s.push(`
-        <g transform="translate(48, 994)">
-          <circle cx="5" cy="0" r="4" fill="#dc2626"/><text x="14" y="3.5" fill="#cbd5e1" font-family="Inter, sans-serif" font-size="10" font-weight="600">+5V</text>
-          <circle cx="62" cy="0" r="4" fill="#1d4ed8"/><text x="71" y="3.5" fill="#cbd5e1" font-family="Inter, sans-serif" font-size="10" font-weight="600">GND</text>
-          <circle cx="122" cy="0" r="4" fill="#22c55e"/><text x="131" y="3.5" fill="#cbd5e1" font-family="Inter, sans-serif" font-size="10" font-weight="600">PHI2 / RWB / RESB</text>
-          <circle cx="258" cy="0" r="4" fill="#f59e0b"/><text x="267" y="3.5" fill="#cbd5e1" font-family="Inter, sans-serif" font-size="10" font-weight="600">Adress A0–A15</text>
-          <circle cx="378" cy="0" r="4" fill="#2563eb"/><text x="387" y="3.5" fill="#cbd5e1" font-family="Inter, sans-serif" font-size="10" font-weight="600">Data D0–D7</text>
-          <circle cx="482" cy="0" r="4" fill="#0ea5e9"/><text x="491" y="3.5" fill="#cbd5e1" font-family="Inter, sans-serif" font-size="10" font-weight="600">VIA ↔ LCD</text>
-          <circle cx="578" cy="0" r="4" fill="#e11d48"/><text x="587" y="3.5" fill="#cbd5e1" font-family="Inter, sans-serif" font-size="10" font-weight="600">/IRQ Avbrott</text>
-          <text x="1296" y="3.5" text-anchor="end" fill="#64748b" font-family="monospace" font-size="9.5">1:1 skala (2,54 mm = 12,2 px) · ${esc(cfg.file)}.svg</text>
-        </g>
-      `);
-
       s.push(`</svg>`);
       return { svg: s.join('\n'), wiringRows };
     }
@@ -2217,20 +2201,35 @@ const STEP_CONFIG = {
         state.phi2 = state.phi2 ? 0 : 1;
         state.halfCycle++;
         if (state.phi2 === 0) {
-          prepareStep4PlusCycle();
-          state.data = null;
-          state.lcdE = 0;
           advanceStepRc();
-          recordSample(`PHI2=LÅG: adress $${hex4(state.addr || 0)} (${state.cycleTag || 'steg ' + state.step})`);
-        } else {
-          state.data = (state.dataTemp !== null && state.dataTemp !== undefined) ? state.dataTemp : null;
-          state.lcdE = (state.rwb === 0 || state.rwb === false) ? 1 : 0;
-          advanceStepRc();
-          recordSample(`PHI2=HÖG: ADDR=$${hex4(state.addr || 0)} DATA=${state.data !== null ? '$' + hex2(state.data) : 'High-Z'} ${state.cycleTag || ''}`);
-          if (!silent) {
-            appendSerial(`$${hex4(state.addr || 0)}  ${state.rwb ? 'r' : 'W'}  ${state.data !== null ? '$' + hex2(state.data) : 'Hi-Z'}  ${state.cycleTag || ''}`, 'text-sky-200');
+          if (stepNum() >= 12 && state.resb === 0) {
+            state.data = null;
+            state.lcdE = 0;
+            state.rwb = 1;
+            state.addr = 0x0000;
+            state.cycleTag = 'RESET (RC)';
+            recordSample(`PHI2=LÅG: CPU hålls i reset (/RESB=${state.vResb.toFixed(2)} V < 2,4 V)`);
+          } else {
+            prepareStep4PlusCycle();
+            state.data = null;
+            state.lcdE = 0;
+            recordSample(`PHI2=LÅG: adress $${hex4(state.addr || 0)} (${state.cycleTag || 'steg ' + state.step})`);
           }
-          if (stepNum() === 13 && state.irqb === 0) state.irqb = 1;
+        } else {
+          advanceStepRc();
+          if (stepNum() >= 12 && state.resb === 0) {
+            state.data = null;
+            state.lcdE = 0;
+            recordSample(`PHI2=HÖG: CPU i reset (/RESB=${state.vResb.toFixed(2)} V < 2,4 V)`);
+          } else {
+            state.data = (state.dataTemp !== null && state.dataTemp !== undefined) ? state.dataTemp : null;
+            state.lcdE = (state.rwb === 0 || state.rwb === false) ? 1 : 0;
+            recordSample(`PHI2=HÖG: ADDR=$${hex4(state.addr || 0)} DATA=${state.data !== null ? '$' + hex2(state.data) : 'High-Z'} ${state.cycleTag || ''}`);
+            if (!silent) {
+              appendSerial(`$${hex4(state.addr || 0)}  ${state.rwb ? 'r' : 'W'}  ${state.data !== null ? '$' + hex2(state.data) : 'Hi-Z'}  ${state.cycleTag || ''}`, 'text-sky-200');
+            }
+            if (stepNum() === 13 && state.irqb === 0) state.irqb = 1;
+          }
         }
         if (!silent) { updateStatusBadges(); renderBoard(); drawOscilloscope(); }
         return;
@@ -2399,13 +2398,9 @@ const STEP_CONFIG = {
 
     function advanceStepRc() {
       if (stepNum() < 12) { state.vResb = state.resb ? 5 : 0; return; }
-      if (state.resb === 0) {
-        state.rcTimeMs = Math.min(2000, (state.rcTimeMs || 0) + 12);
-        state.vResb = 5 * (1 - Math.exp(-state.rcTimeMs / 100));
-        if (state.vResb >= 2.4) state.resb = 1;
-      } else {
-        state.vResb = 5;
-      }
+      state.rcTimeMs = Math.min(2000, (state.rcTimeMs || 0) + 12);
+      state.vResb = 5 * (1 - Math.exp(-state.rcTimeMs / 100));
+      if (state.resb === 0 && state.vResb >= 2.4) state.resb = 1;
     }
 
     function resetStep4PlusState() {
@@ -2580,8 +2575,8 @@ const STEP_CONFIG = {
         clearInterval(state.timer);
         state.timer = null;
         state.running = false;
-        btn.innerHTML = `<span>&#9654;</span><span>Kör ${state.freqHz} Hz</span>`;
-        btn.title = `Kör ${state.freqHz} Hz`;
+        btn.innerHTML = `<span>&#9654;</span><span>Kör ${formatFreq(state.freqHz)}</span>`;
+        btn.title = `Kör ${formatFreq(state.freqHz)}`;
         btn.classList.remove('is-running');
       } else {
         state.running = true;
@@ -2600,8 +2595,8 @@ const STEP_CONFIG = {
         state.timer = setInterval(() => stepHalfCycle(false), Math.round(500 / state.freqHz));
       } else {
         const playBtn = document.getElementById('btn-play');
-        playBtn.innerHTML = `<span>&#9654;</span><span>Kör ${state.freqHz} Hz</span>`;
-        playBtn.title = `Kör ${state.freqHz} Hz`;
+        playBtn.innerHTML = `<span>&#9654;</span><span>Kör ${formatFreq(state.freqHz)}</span>`;
+        playBtn.title = `Kör ${formatFreq(state.freqHz)}`;
       }
     }
 
@@ -2610,6 +2605,65 @@ const STEP_CONFIG = {
     // =========================================================================
     function visibleScopeChannels() {
       return SCOPE_CHANNELS.filter(c => c.minStep <= stepNum());
+    }
+
+    function scopeChannelLabel(ch) {
+      const num = stepNum();
+      if (ch.id === 'PHI2') return num >= 12 ? 'PHI2 1 MHz (74HC393 → CPU pin 37)' : 'PHI2 (D2 → pin 37)';
+      if (ch.id === 'RESB') return num >= 12 ? '/RESB (RC-reset → pin 40)' : '/RESB (D4 → pin 40)';
+      if (ch.id === 'RWB') return num >= 12 ? 'RWB (pin 34 → minne/VIA)' : (num >= 7 ? 'RWB (pin 34 → VIA/minne)' : 'RWB (pin 34 → D3)');
+      if (ch.id === 'LCD_E') return num >= 7 ? 'LCD_E (VIA PA2 → LCD E)' : 'LCD_E (Arduino D10 → LCD E)';
+      return ch.label;
+    }
+
+    function scopeSampleReadout(s) {
+      const num = stepNum();
+      const parts = [`Markör #${s.halfCycle}`, `PHI2=${s.phi2 ? '5V' : '0V'}`];
+      if (num >= 2) parts.push(`ADDR=$${hex4(s.addr ?? 0)}`);
+      if (num >= 3) {
+        parts.push(`DATA=${s.data !== null && s.data !== undefined ? '$' + hex2(s.data) : 'High-Z'}`);
+        parts.push(`RWB=${s.rwb ? 'R' : 'W'}`);
+      }
+      if (num >= 5) parts.push(`LCD_E=${s.lcdE ? 'H' : 'L'}`);
+      if (num >= 9) parts.push(`/RAM_CE=${s.ramCe === 0 ? 'L' : 'H'}`);
+      if (num >= 10) parts.push(`/ROM_CE=${s.romCe === 0 ? 'L' : 'H'}`);
+      if (num >= 12) parts.push(`/RESB=${Number(s.vResb ?? 0).toFixed(2)} V`);
+      if (num >= 13) parts.push(`/IRQB=${s.req === 0 ? 'L' : 'H'}`);
+      if (s.note) parts.push(s.note);
+      return parts.join(' · ');
+    }
+
+    function expandNetAliases(net) {
+      const out = new Set([net]);
+      const add = (arr) => arr.forEach(n => out.add(n));
+      if (net === 'IC_CPU' || net === 'IC_W65C02S') add(['IC_W65C02S', 'IC_CPU']);
+      if (net === 'NET_RESB' || net === 'NET_RESET') add(['NET_RESET', 'NET_RESB']);
+      if (net === 'NET_RWB' || net === 'NET_RW') add(['NET_RW', 'NET_RWB']);
+      if (net === 'NET_PULLUP') add(['NET_PULLUP', 'PU_RDY', 'PU_NMI', 'PU_BE', 'PU_SO', 'NET_IRQ']);
+      if (net === 'NET_PHI2') add(['NET_PHI2', 'CLK_16M']);
+      if (net === 'BUS_ADDR' || /^NET_A\d+$/.test(net)) {
+        out.add('BUS_ADDR');
+        for (let i = 0; i < 16; i++) out.add('NET_A' + i);
+        for (let i = 0; i < 15; i++) out.add('PROG_A' + i);
+        for (let i = 1; i <= 9; i++) out.add('NET_EEP_A_' + i);
+        out.add('NOT_A15');
+      }
+      if (net === 'BUS_DATA' || /^NET_D\d+$/.test(net)) {
+        out.add('BUS_DATA');
+        for (let i = 0; i < 8; i++) { out.add('NET_D' + i); out.add('PROG_D' + i); }
+      }
+      if (net === 'IC_62256' || net === 'RAM_CE' || net === 'SRAM_CE') add(['IC_62256', 'SRAM_CE', 'SRAM_WE_SYNC', 'RAM_CE']);
+      if (net === 'IC_AT28C256' || net === 'ROM_CE' || net === 'EEP_CE') add(['IC_AT28C256', 'EEP_CE', 'ROM_CE']);
+      if (net === 'VIA_LCD_E' || net === 'LCD_E') add(['VIA_LCD_E', 'LCD_E']);
+      if (net === 'NET_IRQ' || net === 'IRQB') add(['NET_IRQ', 'IRQB']);
+      return out;
+    }
+
+    function fitCanvasText(ctx, text, maxW) {
+      if (ctx.measureText(text).width <= maxW) return text;
+      let t = text;
+      while (t.length > 2 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+      return t + '…';
     }
 
     function renderScopePills() {
@@ -2623,7 +2677,7 @@ const STEP_CONFIG = {
           }"
           title="${esc(ch.desc)}">
           <span class="w-2 h-2 rounded-full" style="background:${ch.color}"></span>
-          <span>${esc(ch.label)}</span>
+          <span>${esc(scopeChannelLabel(ch))}</span>
         </button>
       `).join('');
     }
@@ -2652,12 +2706,17 @@ const STEP_CONFIG = {
       signalHistory.length = 0;
       state.halfCycle = 0;
       if (stepNum() === 1) {
+        state.phi2 = 0; state.resb = 0; state.data = null; state.cycleTag = '';
         recordSample('Startläge: PHI2 = 0,0 V, /RESB = 0,0 V');
-      } else {
+      } else if (stepNum() <= 3) {
         triggerCpuResetSequence(2);
+      } else {
+        resetStep4PlusState();
+        recordSample('Startläge: redo');
       }
-      drawOscilloscope();
       updateStatusBadges();
+      renderBoard();
+      drawOscilloscope();
     }
 
     function drawBusEnvelope(ctx, x0, x1, yTop, yBot, color, text) {
@@ -2730,20 +2789,26 @@ const STEP_CONFIG = {
 
       const startCol = Math.max(0, cols - signalHistory.length);
 
-      // Cykel-/instruktionsetiketter högst upp i Steg 2–3 (VEC LO, VEC HI, NOP, JMP)
+      // Cykel-/instruktionsetiketter högst upp (utan överlapp)
       if (stepNum() >= 2 && signalHistory.length) {
         ctx.font = '600 9px "JetBrains Mono", monospace';
+        let lastLabelEnd = leftPad;
         for (let i = 0; i < signalHistory.length; i++) {
           const s = signalHistory[i];
           if (s.phi2 === 0 && s.tag) {
             const x = leftPad + (startCol + i) * stepW + 2;
-            const isVec = s.tag.startsWith('VEC');
-            ctx.fillStyle = isVec ? '#fcd34d' : '#93c5fd';
-            ctx.fillText(s.tag, x, 13);
+            const tw = ctx.measureText(s.tag).width;
+            if (x >= lastLabelEnd + 4 && x + tw <= W - rightPad) {
+              const isVec = s.tag.startsWith('VEC');
+              ctx.fillStyle = isVec ? '#fcd34d' : '#93c5fd';
+              ctx.fillText(s.tag, x, 13);
+              lastLabelEnd = x + tw;
+            }
           }
         }
       }
 
+      const compactRows = rowH < 30;
       activeCh.forEach((ch, idx) => {
         const yTop = topPad + idx * rowH + 5;
         const yBot = topPad + (idx + 1) * rowH - 6;
@@ -2756,19 +2821,26 @@ const STEP_CONFIG = {
         ctx.lineTo(W, topPad + (idx + 1) * rowH);
         ctx.stroke();
 
-        // Kanaletikett till vänster
-        ctx.fillStyle = ch.color;
-        ctx.font = '600 10.5px "JetBrains Mono", monospace';
-        ctx.fillText(ch.id, 12, yMid - 1);
-        ctx.fillStyle = '#64748b';
-        ctx.font = '500 9px "JetBrains Mono", monospace';
-        ctx.fillText(ch.label.replace(/^[^\s]+\s*/, ''), 12, yMid + 10);
-
-        if (ch.kind === 'bit' || ch.kind === 'analog') {
-          ctx.fillText('5V', leftPad - 20, yTop + 4);
-          ctx.fillText('0V', leftPad - 20, yBot + 2);
+        // Kanaletikett till vänster (kompakt vid många kanaler)
+        if (compactRows) {
+          ctx.fillStyle = ch.color;
+          ctx.font = '600 8.5px "JetBrains Mono", monospace';
+          ctx.fillText(ch.id, 12, yMid + 3);
         } else {
-          ctx.fillText('HEX', leftPad - 25, yMid + 3);
+          ctx.fillStyle = ch.color;
+          ctx.font = '600 10.5px "JetBrains Mono", monospace';
+          ctx.fillText(ch.id, 12, yMid - 1);
+          ctx.fillStyle = '#64748b';
+          ctx.font = '500 9px "JetBrains Mono", monospace';
+          const fullLbl = scopeChannelLabel(ch);
+          const subLbl = fullLbl.replace(new RegExp('^' + ch.id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*'), '');
+          ctx.fillText(fitCanvasText(ctx, subLbl, 128), 12, yMid + 10);
+          if (ch.kind === 'bit' || ch.kind === 'analog') {
+            ctx.fillText('5V', leftPad - 20, yTop + 4);
+            ctx.fillText('0V', leftPad - 20, yBot + 2);
+          } else {
+            ctx.fillText('HEX', leftPad - 25, yMid + 3);
+          }
         }
 
         if (!signalHistory.length) return;
@@ -2904,12 +2976,24 @@ const STEP_CONFIG = {
       document.getElementById('hdr-step-subtitle').textContent = meta.subtitle || '';
       const sel = document.getElementById('step-select');
       if (sel) sel.value = key;
+      const idx = STEP_KEYS.indexOf(key);
+      const prevBtn = document.getElementById('btn-step-prev');
+      const nextBtn = document.getElementById('btn-step-next');
+      if (prevBtn) prevBtn.disabled = idx <= 0;
+      if (nextBtn) nextBtn.disabled = idx >= STEP_KEYS.length - 1;
+      const serialHeader = document.getElementById('serial-port-header');
+      if (serialHeader) serialHeader.textContent = num >= 12
+        ? 'Fristående 1 MHz-dator · Arduino bortkopplad'
+        : '/dev/ttyACM0 · 115200 baud · Arduino Mega 2560';
       document.getElementById('guide-kicker').textContent = meta.kicker || '';
       const tagEl = document.getElementById('guide-tag');
       if (tagEl) tagEl.textContent = meta.tag || '';
       document.getElementById('guide-title').textContent = meta.title || '';
       const quoteEl = document.getElementById('guide-quote');
-      if (quoteEl) quoteEl.textContent = meta.quote || '';
+      if (quoteEl) {
+        quoteEl.textContent = meta.quote || '';
+        quoteEl.classList.toggle('hidden', !meta.quote);
+      }
       document.getElementById('guide-arch-title').textContent = 'Datorns arkitektur';
       document.getElementById('guide-arch-body').innerHTML = meta.arch || '';
       document.getElementById('guide-prose').innerHTML = meta.prose || '';
@@ -2975,7 +3059,7 @@ const STEP_CONFIG = {
     function stepDelta(delta) {
       const idx = STEP_KEYS.indexOf(state.step);
       const next = STEP_KEYS[Math.max(0, Math.min(STEP_KEYS.length - 1, idx + delta))];
-      if (next) selectStep(next);
+      if (next && next !== state.step) selectStep(next);
     }
 
     function toggleOnlyNew() {
@@ -2999,8 +3083,9 @@ const STEP_CONFIG = {
       }
       box.innerHTML = items.map(item => {
         const done = state.checkedItems.has(item.id);
+        const hoverNet = item.net || guessNetForWiringRow({ sig: item.title || '', fromHole: item.loc || '', toDest: '', note: '' }) || '';
         return `
-          <div onmouseenter="setHighlightedNet('${item.net}')"
+          <div onmouseenter="setHighlightedNet('${hoverNet}')"
                onmouseleave="setHighlightedNet(null)"
                onclick="toggleChecklistItem('${item.id}')"
                class="px-2.5 py-2 rounded-xl border cursor-pointer transition flex items-center justify-between gap-2 text-xs ${
@@ -3025,14 +3110,39 @@ const STEP_CONFIG = {
       renderChecklist();
     }
 
+    function guessNetForWiringRow(r) {
+      const t = `${r.sig || ''} ${r.fromHole || ''} ${r.toDest || ''} ${r.note || ''}`;
+      if (/\bPHI2\b/.test(t)) return 'NET_PHI2';
+      if (/RWB/.test(t)) return 'NET_RW';
+      if (/SYNC/.test(t)) return 'NET_SYNC';
+      if (/(RESB|\/RESET|RESET)/i.test(t)) return 'NET_RESET';
+      if (/IRQ/.test(t)) return 'NET_IRQ';
+      if (/(ADDR|A0|A1[0-5]|\bA[0-9]\b|Adress)/.test(t)) return 'BUS_ADDR';
+      if (/(DATA|\bD[0-7]\b|Databuss)/.test(t)) return 'BUS_DATA';
+      if (/LCD/.test(t)) return 'VIA_LCD_E';
+      if (/(SRAM|62256|RAM-minne)/i.test(t)) return 'IC_62256';
+      if (/(EEPROM|AT28C256|ROM)/i.test(t)) return 'IC_AT28C256';
+      if (/\+5V|VCC|VDD/.test(t)) return 'PWR_5V';
+      if (/\bGND\b|VSS/.test(t)) return 'PWR_GND';
+      return null;
+    }
+
+    function hoverWiringRow(idx) {
+      const rows = window._lastWiringRows || [];
+      const r = rows[idx];
+      if (!r) return;
+      const net = guessNetForWiringRow(r);
+      if (net) setHighlightedNet(net);
+    }
+
     function populateWiringTable() {
       const rows = (window._lastWiringRows || []).slice();
       const labelEl = document.getElementById('tab-table-lbl');
       if (labelEl) { labelEl.textContent = `Hål-för-hål (${rows.length})`; labelEl.title = labelEl.textContent; }
       const tbody = document.getElementById('wiring-tbody');
       if (!tbody) return;
-      tbody.innerHTML = rows.map(r => `
-        <tr class="hover:bg-slate-800/70 transition ${r.isNew ? 'bg-emerald-500/10' : ''}">
+      tbody.innerHTML = rows.map((r, idx) => `
+        <tr onmouseenter="hoverWiringRow(${idx})" onmouseleave="setHighlightedNet(null)" class="hover:bg-slate-800/70 cursor-pointer transition ${r.isNew ? 'bg-emerald-500/10' : ''}">
           <td class="py-1.5 pr-3 text-emerald-300 font-medium">${esc(r.sig)}${r.isNew ? ' <span class="ml-1 px-1 py-0.5 rounded text-[9px] uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">ny</span>' : ''}</td>
           <td class="py-1.5 pr-3 text-slate-300">${esc(r.fromHole)}</td>
           <td class="py-1.5 pr-3 text-amber-300">${esc(r.toDest)}</td>
@@ -3046,20 +3156,29 @@ const STEP_CONFIG = {
       applyHighlightToDOM();
     }
 
+    function clearActiveStrips() {
+      document.querySelectorAll('#breadboard-svg .xray-strip.strip-active').forEach(el => el.classList.remove('strip-active'));
+    }
+
+    function setActiveStrips(str) {
+      clearActiveStrips();
+      if (!str) return;
+      str.split(',').forEach(id => {
+        const el = document.getElementById(id.trim());
+        if (el) el.classList.add('strip-active');
+      });
+    }
+
     function applyHighlightToDOM() {
       const svg = document.getElementById('breadboard-svg');
       if (!svg) return;
       if (!state.highlightedNet) {
         svg.classList.remove('dim-others');
         svg.querySelectorAll('.is-highlighted').forEach(el => el.classList.remove('is-highlighted'));
+        clearActiveStrips();
         return;
       }
-      const aliasMap = {
-        IC_CPU: 'IC_W65C02S', NET_RESB: 'NET_RESET', NET_RWB: 'NET_RW',
-        NET_RESET: 'NET_RESB', NET_RW: 'NET_RWB', IC_W65C02S: 'IC_CPU'
-      };
-      const wanted = new Set([state.highlightedNet]);
-      if (aliasMap[state.highlightedNet]) wanted.add(aliasMap[state.highlightedNet]);
+      const wanted = expandNetAliases(state.highlightedNet);
       svg.classList.add('dim-others');
       svg.querySelectorAll('.net-item').forEach(el => {
         el.classList.toggle('is-highlighted', wanted.has(el.dataset.net));
@@ -3078,9 +3197,13 @@ const STEP_CONFIG = {
           ttTitle.textContent = item.dataset.title || '';
           ttSub.textContent = item.dataset.desc || '';
           tt.classList.remove('hidden');
+          setActiveStrips(item.dataset.strips || '');
           if (!state.highlightedNet) {
             svg.classList.add('dim-others');
-            svg.querySelectorAll(`.net-item[data-net="${item.dataset.net}"]`).forEach(m => m.classList.add('is-highlighted'));
+            const wanted = expandNetAliases(item.dataset.net);
+            svg.querySelectorAll('.net-item').forEach(m => {
+              m.classList.toggle('is-highlighted', wanted.has(m.dataset.net));
+            });
           }
         });
 
@@ -3097,15 +3220,17 @@ const STEP_CONFIG = {
         });
 
         item.addEventListener('click', (e) => {
+          if (item.getAttribute('onclick')) return;
+          if (boardDragMoved) return;
           e.stopPropagation();
           const net = item.dataset.net;
-          const match = SCOPE_CHANNELS.find(c => c.net === net && c.minStep <= stepNum());
+          const match = SCOPE_CHANNELS.find(c => c.minStep <= stepNum() && expandNetAliases(c.net).has(net));
           if (match) {
             match.active = true;
             switchDockTab('scope');
             renderScopePills();
             drawOscilloscope();
-            showToast(`Mäter ${match.label} i oscilloskopet`);
+            showToast(`Mäter ${scopeChannelLabel(match)} i oscilloskopet`);
           } else if (net === 'PWR_GND') {
             showToast('GND (0,0 V) — referensjord för alla kanaler i oscilloskopet');
           }
@@ -3132,6 +3257,8 @@ const STEP_CONFIG = {
       applyTransform();
     }
 
+    let boardDragMoved = false;
+
     function initPanAndZoom() {
       const vp = document.getElementById('board-viewport');
       let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
@@ -3143,6 +3270,7 @@ const STEP_CONFIG = {
 
       vp.addEventListener('pointerdown', (e) => {
         if (e.target.closest('button, select, #view-menu')) return;
+        boardDragMoved = false;
         dragging = true;
         sx = e.clientX; sy = e.clientY;
         ox = state.panX; oy = state.panY;
@@ -3150,6 +3278,7 @@ const STEP_CONFIG = {
 
       window.addEventListener('pointermove', (e) => {
         if (!dragging) return;
+        if (Math.hypot(e.clientX - sx, e.clientY - sy) > 4) boardDragMoved = true;
         state.panX = ox + (e.clientX - sx);
         state.panY = oy + (e.clientY - sy);
         applyTransform();
@@ -3171,11 +3300,11 @@ const STEP_CONFIG = {
 
         if (idx >= 0 && idx < signalHistory.length) {
           state.hoverSampleIdx = idx;
-          const s = signalHistory[idx];
-          const addrPart = s.addr !== null ? ` · ADDR=$${hex4(s.addr)}` : '';
-          const dataPart = stepNum() >= 3 ? ` · DATA=${s.data !== null ? '$' + hex2(s.data) : 'High-Z'}` : '';
-          document.getElementById('scope-readout').textContent =
-            `Markör #${s.halfCycle} · PHI2=${s.phi2 ? '5V' : '0V'}${addrPart}${dataPart} — ${s.note}`;
+          document.getElementById('scope-readout').textContent = scopeSampleReadout(signalHistory[idx]);
+          drawOscilloscope();
+        } else if (state.hoverSampleIdx !== null) {
+          state.hoverSampleIdx = null;
+          updateStatusBadges();
           drawOscilloscope();
         }
       });
@@ -3352,13 +3481,30 @@ const STEP_CONFIG = {
       setTimeout(drawOscilloscope, 60);
     }
 
-    function toggleTheme() {
-      const root = document.documentElement;
-      const dark = root.classList.toggle('dark');
+    const THEME_KEY = 'bb-sim-theme';
+    function applyTheme(dark, persist = false) {
+      document.documentElement.classList.toggle('dark', !!dark);
       const themeBtn = document.getElementById('btn-theme');
-      themeBtn.textContent = dark ? '☀️ Ljust' : '🌙 Mörkt';
-      themeBtn.title = themeBtn.textContent;
+      if (themeBtn) {
+        themeBtn.textContent = dark ? '☀️ Ljust' : '🌙 Mörkt';
+        themeBtn.title = themeBtn.textContent;
+      }
+      if (persist) {
+        try { localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light'); } catch (e) {}
+      }
+    }
+    function initTheme() {
+      let saved = null;
+      try { saved = localStorage.getItem(THEME_KEY); } catch (e) {}
+      applyTheme(saved === 'dark');
+    }
+    function toggleTheme() {
+      const dark = !document.documentElement.classList.contains('dark');
+      applyTheme(dark, true);
       renderBoard();
+    }
+    function formatFreq(hz) {
+      return Number(hz || 0).toFixed(1).replace('.', ',') + ' Hz';
     }
 
     function toggleViewMenu() {
@@ -3375,11 +3521,6 @@ const STEP_CONFIG = {
 
     function setXray(checked) {
       state.xray = checked;
-      renderBoard();
-    }
-
-    function setCorridors(checked) {
-      state.showCorridors = checked;
       renderBoard();
     }
 
@@ -3443,6 +3584,7 @@ const STEP_CONFIG = {
     // 9. INITIERING VID SIDLADDNING
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
+      initTheme();
       initDockResizer();
       initPanAndZoom();
       initStepNav();
