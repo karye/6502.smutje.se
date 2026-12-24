@@ -52,7 +52,6 @@
     header.app-header .hdr-left { min-width: 0; overflow: hidden; }
     header.app-header .hdr-left > div:last-child { min-width: 0; flex: 1 1 auto; }
     header.app-header .hdr-left .font-semibold { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    #hdr-step-badge { width: 6.9rem; flex: 0 0 6.9rem; justify-content: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #hdr-step-subtitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #guide-panel > #hdr-nav { flex: 0 0 auto; }
     #hdr-nav { display: grid !important; grid-template-columns: 28px minmax(0, 1fr) 28px; column-gap: 4px; align-items: center; width: 100%; min-width: 0; }
@@ -186,9 +185,6 @@
       <div class="min-w-0">
         <div class="flex items-center gap-2">
           <span class="font-semibold text-sm text-slate-900 dark:text-white truncate">W65C02S 8-bitarsdator</span>
-          <span id="hdr-step-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 mono">
-            Steg 1 av 3
-          </span>
         </div>
         <p id="hdr-step-subtitle" class="text-[11px] text-slate-500 dark:text-slate-400 truncate hidden lg:block">
           Strömmatning, 5× 10 kΩ pull-up, kontrollerad reset och 1 Hz systemklocka
@@ -230,7 +226,7 @@
 
       <div>
         <div class="guide-meta-row flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mono">
-          <span id="guide-kicker">Steg 1 · Grundläggande hårdvara</span>
+          <span id="guide-kicker">Grundläggande hårdvara</span>
           <span id="guide-tag">1 Hz Puls</span>
         </div>
         <h1 id="guide-title" class="text-lg font-bold text-slate-900 dark:text-white mt-1 leading-snug">
@@ -246,7 +242,7 @@
       <div class="rounded-xl bg-sky-50/90 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/70 p-3 text-xs space-y-1">
         <div class="font-semibold text-sky-900 dark:text-sky-200 flex items-center gap-1.5">
           <span>🧭</span>
-          <span id="guide-arch-title">Datorns arkitektur i Steg 1</span>
+          <span id="guide-arch-title">Datorns arkitektur</span>
         </div>
         <p id="guide-arch-body" class="text-sky-800 dark:text-sky-300/90 leading-relaxed text-[11.5px]"></p>
       </div>
@@ -258,7 +254,7 @@
       <div class="space-y-2">
         <div class="flex items-center justify-between">
           <h2 id="guide-checklist-title" class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wide">
-            🔧 Byggchecklista (Steg 1)
+            🔧 Byggchecklista
           </h2>
           <span class="text-[11px] text-slate-400">Hovra = visa på däcket</span>
         </div>
@@ -469,7 +465,6 @@
           <table class="w-full text-left text-xs border-collapse">
             <thead>
               <tr class="border-b border-slate-800 text-slate-400">
-                <th class="py-1.5 pr-3">Steg</th>
                 <th class="py-1.5 pr-3">Komponent / Signal</th>
                 <th class="py-1.5 pr-3">Från hål (BB830)</th>
                 <th class="py-1.5 pr-3">Till hål / Arduino</th>
@@ -557,7 +552,7 @@
     const STEP_META = {
       1: {
         badge: 'Steg 1 av 3',
-        kicker: 'Steg 1 · Grundläggande hårdvara',
+        kicker: 'Grundläggande hårdvara',
         tag: '1 Hz Puls',
         title: 'Strömmatning och klocka',
         subtitle: 'Strömmatning, 5× 10 kΩ pull-up, kontrollerad reset och 1 Hz systemklocka',
@@ -603,7 +598,7 @@ void loop() {
       },
       2: {
         badge: 'Steg 2 av 3',
-        kicker: 'Steg 2 · 16-bitars Adressbuss',
+        kicker: '16-bitars Adressbuss',
         tag: '65 536 Adresser',
         title: 'Adressbuss (A0–A15) och resetsekvens',
         subtitle: '16 adresskablar kopplas till Arduino PORTF (A0–A7) och PORTK (A8–A15) — CPU:n efterfrågar $FFFC & $FFFD',
@@ -663,7 +658,7 @@ void loop() {
       },
       3: {
         badge: 'Steg 3 av 3',
-        kicker: 'Steg 3 · Databuss & Emulerat ROM',
+        kicker: 'Databuss & Emulerat ROM',
         tag: '$EA NOP Exekvering',
         title: 'Databuss (D0–D7), RWB och emulerat minne',
         subtitle: '8× 100 Ω skyddsmotstånd, D0–D7 till PORTA (D22–D29) och RWB till D3 — CPU:n hämtar $8000 och kör NOP!',
@@ -1355,7 +1350,7 @@ const STEP_CONFIG = {
       const addLog = (sig, f, t, n) => rows.push({ st: '10a', isNew: true, sig, fromHole: f, toDest: t, note: n });
 
       let s = [];
-      s.push(`<svg id="breadboard-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${GEOM.W} ${H10}" width="${GEOM.W}" height="${H10}" role="img" class="${svgStateClasses()}" aria-label="${esc(STEP_CONFIG['10a'].title)}">`);
+      s.push(`<svg id="breadboard-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${GEOM.W} ${H10}" width="${GEOM.W}" height="${H10}" role="img" class="${svgStateClasses()}" aria-label="${esc(boardDisplayTitle(STEP_CONFIG['10a'].title))}">`);
       s.push(svgDefsAndHeader('10a', H10));
 
       s.push(drawRealisticBB830(1, 'SEPARAT BRÄNNARDÄCK (BB830) — AT28C256 (0,600" DIP-28) & 8× 100 Ω', false));
@@ -1412,6 +1407,10 @@ const STEP_CONFIG = {
       return { svg: s.join('\n'), wiringRows: rows };
     }
 
+    function boardDisplayTitle(t) {
+      return String(t || '').replace(/^Steg\s+\S+\s*[—–-]\s*/, '');
+    }
+
     function svgDefsAndHeader(stepKey, H) {
       const cfg = STEP_CONFIG[stepKey];
       const pal = svgThemePalette();
@@ -1445,7 +1444,7 @@ const STEP_CONFIG = {
           .only-new-step .net-item[data-new="false"] { opacity: 0.20; }
         </style>
         <rect width="${width}" height="${H}" rx="14" fill="${pal.bg}"/>
-        <text x="48" y="29" fill="${pal.title}" font-family="Inter, sans-serif" font-size="15" font-weight="700">${esc(cfg.title)}</text>
+        <text x="48" y="29" fill="${pal.title}" font-family="Inter, sans-serif" font-size="15" font-weight="700">${esc(boardDisplayTitle(cfg.title))}</text>
         ${descSvg}
       `;
     }
@@ -1476,7 +1475,7 @@ const STEP_CONFIG = {
       };
 
       let s = [];
-      s.push(`<svg id="breadboard-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${GEOM.W} ${GEOM.H}" width="${GEOM.W}" height="${GEOM.H}" role="img" class="${svgStateClasses()}" aria-label="${esc(cfg.title)}">`);
+      s.push(`<svg id="breadboard-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${GEOM.W} ${GEOM.H}" width="${GEOM.W}" height="${GEOM.H}" role="img" class="${svgStateClasses()}" aria-label="${esc(boardDisplayTitle(cfg.title))}">`);
       s.push(svgDefsAndHeader(stepKey, GEOM.H));
 
       // Rita alla 3 BB830-däcken på låsta platser (Kvarterskartan från Steg 1!)
@@ -2234,7 +2233,7 @@ const STEP_CONFIG = {
               state.addr = state.pc & 0xFFFF;
               state.pc = (state.pc + 1) & 0xFFFF;
               state.cycleTag = 'FREE-RUN';
-              recordSample(`PHI2=LÅG: CPU sätter ut $${hex4(state.addr)} på A0–A15 (databuss öppen i Steg 2)`);
+              recordSample(`PHI2=LÅG: CPU sätter ut $${hex4(state.addr)} på A0–A15 (databuss öppen)`);
             } else {
               if (state.instrSubCycle === 0) {
                 state.addr = state.pc;
@@ -2492,7 +2491,7 @@ const STEP_CONFIG = {
         );
       } else if (stepNum() >= 4) {
         resetStep4PlusState();
-        appendSerial(`--- /RESET pulsad LÅG (steg ${state.step}) — startar om sekvensen ---`, 'text-rose-300 font-semibold');
+        appendSerial('--- /RESET pulsad LÅG — startar om sekvensen ---', 'text-rose-300 font-semibold');
         state.halfCycle++;
         recordSample('/RESET pulsad LÅG');
         for (let i = 0; i < 6; i++) stepHalfCycle(true);
@@ -2852,7 +2851,6 @@ const STEP_CONFIG = {
       if (num === 1) state.onlyNew = false;
 
       const meta = STEP_META[key] || {};
-      document.getElementById('hdr-step-badge').textContent = meta.badge || `Steg ${key}`;
       document.getElementById('hdr-step-subtitle').textContent = meta.subtitle || '';
       const sel = document.getElementById('step-select');
       if (sel) sel.value = key;
@@ -2864,18 +2862,18 @@ const STEP_CONFIG = {
           : 'h-1.5 flex-1 rounded-full bg-slate-200 dark:bg-slate-800 transition-colors';
       });
 
-      document.getElementById('guide-kicker').textContent = meta.kicker || `Steg ${key}`;
+      document.getElementById('guide-kicker').textContent = meta.kicker || '';
       const tagEl = document.getElementById('guide-tag');
       if (tagEl) tagEl.textContent = meta.tag || '';
       document.getElementById('guide-title').textContent = meta.title || '';
       const quoteEl = document.getElementById('guide-quote');
       if (quoteEl) quoteEl.textContent = meta.quote || '';
-      document.getElementById('guide-arch-title').textContent = `Datorns arkitektur i Steg ${key}`;
+      document.getElementById('guide-arch-title').textContent = 'Datorns arkitektur';
       document.getElementById('guide-arch-body').innerHTML = meta.arch || '';
       document.getElementById('guide-prose').innerHTML = meta.prose || '';
       document.getElementById('guide-checklist-title').textContent = num === 1
-        ? '🔧 Byggchecklista (Steg 1)'
-        : `🔧 Nytt på kopplingsdäcket i Steg ${key}`;
+        ? '🔧 Byggchecklista'
+        : '🔧 Nytt på kopplingsdäcket';
       document.getElementById('guide-scope-tip').innerHTML = meta.scopeTip || 'Stega med +½ Φ2 och följ signalerna i oscilloskopet.';
 
       const btnNew = document.getElementById('btn-new-only');
@@ -2909,21 +2907,21 @@ const STEP_CONFIG = {
         state.data = null;
         recordSample('Startläge: CPU hålls i reset (/RESB = 0 V)');
         for (let i = 0; i < 6; i++) stepHalfCycle(true);
-        appendSerial('=== Steg 1: W65C02S 1 Hz Klocktest ===', 'text-emerald-400 font-semibold');
+        appendSerial('=== W65C02S 1 Hz Klocktest ===', 'text-emerald-400 font-semibold');
         appendSerial('RESB = LÅG (CPU i reset), 1 Hz klockpuls aktiv på PHI2 (D2).');
       } else if (key === '2') {
-        appendSerial('=== Steg 2: 16-bitars Adressbuss (A0–A15 -> PORTF & PORTK) ===', 'text-emerald-400 font-semibold');
+        appendSerial('=== 16-bitars Adressbuss (A0–A15 -> PORTF & PORTK) ===', 'text-emerald-400 font-semibold');
         triggerCpuResetSequence(0);
         for (let i = 0; i < 14; i++) stepHalfCycle(false);
       } else if (key === '3') {
-        appendSerial('=== Steg 3: Adress + Databuss (PORTA) + RWB — Emulerat ROM ($EA NOP) ===', 'text-emerald-400 font-semibold');
+        appendSerial('=== Adress + Databuss (PORTA) + RWB — Emulerat ROM ($EA NOP) ===', 'text-emerald-400 font-semibold');
         triggerCpuResetSequence(0);
         for (let i = 0; i < 16; i++) stepHalfCycle(false);
       } else {
         resetStep4PlusState();
-        appendSerial(`=== Steg ${key}: ${meta.title || ''} ===`, 'text-emerald-400 font-semibold');
+        appendSerial(`=== ${meta.title || meta.kicker || ''} ===`, 'text-emerald-400 font-semibold');
         appendSerial('Kör/Stega med +½ Φ2 eller +1 Cykel — följ signalerna i oscilloskopet.', 'text-slate-300');
-        recordSample(`Startläge Steg ${key}: redo`);
+        recordSample('Startläge: redo');
         for (let i = 0; i < 10; i++) stepHalfCycle(true);
       }
 
@@ -2996,10 +2994,7 @@ const STEP_CONFIG = {
       if (!tbody) return;
       tbody.innerHTML = rows.map(r => `
         <tr class="hover:bg-slate-800/70 transition ${r.isNew ? 'bg-emerald-500/10' : ''}">
-          <td class="py-1.5 pr-3">
-            <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${r.isNew ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-800 text-slate-400'}">${r.isNew ? `Steg ${esc(r.st)} (NY)` : `Steg ${esc(r.st)}`}</span>
-          </td>
-          <td class="py-1.5 pr-3 text-emerald-300 font-medium">${esc(r.sig)}</td>
+          <td class="py-1.5 pr-3 text-emerald-300 font-medium">${esc(r.sig)}${r.isNew ? ' <span class="ml-1 px-1 py-0.5 rounded text-[9px] uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">ny</span>' : ''}</td>
           <td class="py-1.5 pr-3 text-slate-300">${esc(r.fromHole)}</td>
           <td class="py-1.5 pr-3 text-amber-300">${esc(r.toDest)}</td>
           <td class="py-1.5 text-slate-400 font-sans">${esc(r.note)}</td>
@@ -3376,7 +3371,7 @@ const STEP_CONFIG = {
       ta.select();
       document.execCommand('copy');
       ta.remove();
-      showToast(`Arduino-koden för Steg ${state.step} kopierad!`);
+      showToast('Arduino-koden kopierad!');
     }
 
     function downloadSVG() {

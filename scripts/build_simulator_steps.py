@@ -334,14 +334,15 @@ def build_step_meta(key: str, filename: str, steps: dict) -> dict:
     plain = re.sub(r"<[^>]+>", "", html)
     first_para = next((p.strip() for p in re.split(r"\n+", plain) if len(p.strip()) > 20), title)
     subtitle = first_para[:150]
+    clean_title = re.sub(r"^Steg\s+\S+\s*[—–-]\s*", "", title).strip() or title
     return {
         "badge": f"Steg {key} av {len(STEP_SOURCES)}",
-        "kicker": f"Steg {key} · {title}",
-        "tag": f"Steg {key}",
+        "kicker": clean_title,
+        "tag": "",
         "title": title,
         "subtitle": subtitle,
         "quote": "",
-        "arch": arch or f"<strong>Steg {key}:</strong> {esc_html(title)}",
+        "arch": arch or f"<strong>{esc_html(clean_title)}:</strong>",
         "prose": prose or "<p>Ingen stegtext hittades.</p>",
         "scopeTip": SCOPE_TIPS.get(key, "Stega med +½ Φ2 eller +1 Cykel och följ signalerna i oscilloskopet."),
         "codeFile": code_file,
