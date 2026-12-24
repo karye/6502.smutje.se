@@ -36,11 +36,12 @@
 
     /* Interaktiv framhävning på kopplingsdäcket */
     #lab-main { --dock-h: 320px; }
-    #board-section { flex: 1 1 0; min-height: 180px; }
+    #board-section { flex: 1 1 0; min-height: 180px; min-width: 0; }
+    #board-viewport { min-height: 0; }
     #board-stage { width: 100%; height: 100%; }
     #board-mount { width: 100%; height: 100%; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
     #board-mount svg { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; }
-    #instrument-dock { flex: 0 0 var(--dock-h); height: var(--dock-h); min-height: 0; }
+    #instrument-dock { flex: 0 0 var(--dock-h); height: var(--dock-h); min-height: 0; overflow: hidden; }
     #dock-resizer { height: 8px; flex: 0 0 8px; cursor: ns-resize; touch-action: none; position: relative; display: flex; align-items: center; justify-content: center; background: #cbd5e1; border-top: 1px solid #94a3b8; border-bottom: 1px solid #64748b; outline: none; user-select: none; }
     html.dark #dock-resizer { background: #1e293b; border-top-color: #334155; border-bottom-color: #0f172a; }
     #dock-resizer::before { content: ''; width: 64px; height: 3px; border-radius: 9999px; background: #64748b; opacity: 0.65; transition: background 0.15s ease, opacity 0.15s ease, width 0.15s ease; }
@@ -105,8 +106,9 @@
     #scope-controls { min-width: 0; overflow: hidden; }
     #scope-controls > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #scope-controls > button, .dock-actions > button { flex: 0 0 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    #scope-channel-bar { display: grid !important; grid-template-columns: 52% 46%; column-gap: 2%; align-items: center; }
-    #scope-pills { min-width: 0; overflow: hidden; }
+    #scope-channel-bar { display: grid !important; grid-template-columns: 52% 46%; column-gap: 2%; align-items: center; min-height: 0; }
+    #scope-pills { min-width: 0; overflow-x: auto; overflow-y: hidden; flex-wrap: nowrap !important; gap: 6px; padding-bottom: 2px; scrollbar-width: thin; }
+    #scope-pills > * { flex: 0 0 auto; }
     #scope-readout { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
 
     #breadboard-svg .net-item {
@@ -271,7 +273,7 @@
   <!-- ===================================================================== -->
   <!-- 2. SAMMANHÅLLEN SPLIT-SCREEN: STEGGUIDE TILL VÄNSTER, LABB TILL HÖGER -->
   <!-- ===================================================================== -->
-  <div class="flex-1 flex overflow-hidden">
+  <div class="flex-1 flex min-h-0 overflow-hidden">
 
     <!-- VÄNSTERKOLUMN: Pedagogisk Steg 1–3-guide + interaktiv byggchecklista -->
     <aside id="guide-panel" class="w-full sm:w-[360px] lg:w-[395px] shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 overflow-y-auto p-5 select-text flex flex-col gap-4">
@@ -328,7 +330,7 @@
     </aside>
 
     <!-- HÖGERKOLUMN: Labbänk (Kopplingsdäck uppe + Oscilloskop/Instrument nere) -->
-    <main id="lab-main" class="flex-1 flex flex-col min-w-0 overflow-hidden bg-slate-100 dark:bg-slate-950">
+    <main id="lab-main" class="flex-1 flex flex-col min-h-0 min-w-0 overflow-hidden bg-slate-100 dark:bg-slate-950">
 
       <!-- ÖVRE DEL: Kopplingsdäckets Canvas med flytande kontroller -->
       <section id="board-section" class="relative flex-1 flex flex-col overflow-hidden">
