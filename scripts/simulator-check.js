@@ -81,6 +81,10 @@ function extractSvgs() {
   sandbox.window.localStorage = sandbox.localStorage;
   sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
+  const metaPath = path.join(ROOT, 'docs', 'assets', 'simulator', 'steps-meta.js');
+  if (fs.existsSync(metaPath)) {
+    vm.runInContext(fs.readFileSync(metaPath, 'utf8'), sandbox, { filename: 'steps-meta.js' });
+  }
   vm.runInContext(code, sandbox, { timeout: 20000 });
   let initError = null;
   try { domReady.forEach(cb => cb()); } catch (e) { initError = e; }

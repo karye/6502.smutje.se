@@ -18,6 +18,72 @@
       "components": 1,
       "crossingCount": 0,
       "sharedVerticalPairs": 0
+    },
+    "4": {
+      "wires": 0,
+      "components": 0,
+      "crossingCount": 0,
+      "sharedVerticalPairs": 0
+    },
+    "5": {
+      "wires": 0,
+      "components": 0,
+      "crossingCount": 0,
+      "sharedVerticalPairs": 0
+    },
+    "6": {
+      "wires": 0,
+      "components": 0,
+      "crossingCount": 0,
+      "sharedVerticalPairs": 0
+    },
+    "7": {
+      "wires": 0,
+      "components": 0,
+      "crossingCount": 0,
+      "sharedVerticalPairs": 0
+    },
+    "8": {
+      "wires": 0,
+      "components": 0,
+      "crossingCount": 0,
+      "sharedVerticalPairs": 0
+    },
+    "9": {
+      "wires": 0,
+      "components": 0,
+      "crossingCount": 0,
+      "sharedVerticalPairs": 0
+    },
+    "11": {
+      "wires": 0,
+      "components": 0,
+      "crossingCount": 0,
+      "sharedVerticalPairs": 0
+    },
+    "12": {
+      "wires": 0,
+      "components": 0,
+      "crossingCount": 0,
+      "sharedVerticalPairs": 0
+    },
+    "13": {
+      "wires": 0,
+      "components": 0,
+      "crossingCount": 0,
+      "sharedVerticalPairs": 0
+    },
+    "10a": {
+      "wires": 0,
+      "components": 0,
+      "crossingCount": 0,
+      "sharedVerticalPairs": 0
+    },
+    "10b": {
+      "wires": 0,
+      "components": 0,
+      "crossingCount": 0,
+      "sharedVerticalPairs": 0
     }
   },
   "crossings": []

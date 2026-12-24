@@ -215,6 +215,163 @@ def render_step(key: str, filename: str) -> dict:
     }
 
 
+
+META_OUT = DOCS / "assets" / "simulator" / "steps-meta.js"
+
+# Steg som redan har en hårdkodad, utökad STEP_META i simulatorn (behålls orörda).
+CURATED_STEPS = {"1", "2", "3"}
+
+SCOPE_TIPS = {
+    "4": "Stega med +1 Instr och se SYNC-pulsen markera varje ny instruktionshämtning.",
+    "5": "Följ hur LCD_E pulserar när Arduino skriver tecken till displayen.",
+    "6": "Se SYNC markera LDX, INX, STX och JMP i spåret ovanför vågformerna.",
+    "7": "VIA styr nu LCD:n. Titta på adressen $4000 och skrivpulserna i oscilloskopet.",
+    "8": "Samma hårdvara som steg 7, men koden byggs med ca65 och PlatformIO.",
+    "9": "SRAM tar över låga adresser — följ adress- och databussen under Fibonacci-programmet.",
+    "10a": "Programmeraren stegar sida för sida; följ adressen som räknas upp.",
+    "10b": "Programmet ligger nu i EEPROM:et; resetvektorn läses från $FFFC/$FFFD.",
+    "11": "Adressavkodningen delar upp $0000–$7FFF (SRAM), $8000–$BFFF (VIA) och $C000–$FFFF (EEPROM).",
+    "12": "Tryck /RESET och följ RC-kurvan på /RESB som långsamt stiger mot 5 V.",
+    "13": "Klicka på BTN1 på däcket och se hur /IRQ drar processorn in i avbrottsrutinen.",
+}
+
+DEFAULT_CHANNELS_BY_NUM = {
+    4: ["PHI2", "RESB", "RWB", "ADDR", "DATA"],
+    5: ["PHI2", "RESB", "RWB", "ADDR", "DATA"],
+    6: ["PHI2", "RESB", "RWB", "ADDR", "DATA"],
+    7: ["PHI2", "RESB", "RWB", "ADDR", "DATA"],
+    8: ["PHI2", "RESB", "RWB", "ADDR", "DATA"],
+    9: ["PHI2", "RESB", "RWB", "ADDR", "DATA"],
+    10: ["PHI2", "RESB", "RWB", "ADDR", "DATA"],
+    11: ["PHI2", "RESB", "RWB", "ADDR", "DATA"],
+    12: ["PHI2", "PHI1O", "RESB", "RWB", "ADDR"],
+    13: ["PHI2", "PHI1O", "RESB", "RWB", "ADDR"],
+}
+
+
+def extract_arch_and_prose(html: str):
+    """Lyft ut abstract-admonition till arkitekturkortet och returnera (arch_html, prose_html)."""
+    m = re.search(r'<div class="admonition abstract">\s*<p class="admonition-title">([\s\S]*?)</p>([\s\S]*?)</div>', html)
+    if not m:
+        return "", html
+    title, body = m.group(1).strip(), m.group(2).strip()
+    arch = f"<strong>{title}</strong> " + body
+    prose = (html[:m.start()] + html[m.end():]).strip()
+    return arch, prose
+
+
+def extract_checklist(md_text: str, key: str):
+    """Plocka komponentrader ur markdown-tabeller under komponent-/verktygsrubriker."""
+    items = []
+    in_comp = False
+    for line in md_text.splitlines():
+        heading = re.match(r"^#{2,3}\s+(.*\S)\s*$", line)
+        if heading:
+            low = heading.group(1).strip().lower()
+            in_comp = ("komponent" in low or "verktyg" in low) and "pinout" not in low
+            continue
+        if not in_comp:
+            continue
+        s = line.strip()
+        if not s.startswith("|"):
+            continue
+        cells = [c.strip() for c in s.strip("|").split("|")]
+        if len(cells) < 2:
+            continue
+        if all(set(c) <= set("-: ") for c in cells):
+            continue
+        if cells[0].lower().startswith(("antal", "verktyg")):
+            continue
+        qty, comp = cells[0], cells[1]
+        name = cells[2] if len(cells) > 2 else ""
+        title = (comp + (" — " + name if name else "")).replace("**", "").strip()
+        if not title:
+            continue
+        loc = (qty + " st") if qty and qty not in ("—", "-") else ""
+        items.append({
+            "id": f"{key}_{len(items) + 1}",
+            "net": "",
+            "title": title[:90],
+            "loc": loc[:40],
+        })
+        if len(items) >= 10:
+            break
+    return items
+
+
+def build_code_entry(key: str):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import build_simulator_code as codegen  # noqa: E402
+    rel_paths = codegen.STEP_FILES.get(key, [])
+    chunks = []
+    names = []
+    for rel in rel_paths:
+        source = codegen.SRC_ROOT / rel
+        if not source.is_file():
+            continue
+        names.append(rel)
+        chunks.append(f"// ===== {rel} =====\n" + source.read_text(encoding="utf-8"))
+    code = "\n\n".join(chunks) if chunks else "// Ingen kod registrerad för detta steg."
+    if not names:
+        return "Kod", "Ingen kodfil", code
+    first = names[0]
+    extra = f" m.fl. ({len(names)} filer)" if len(names) > 1 else ""
+    base = Path(first).name
+    return f"Kod ({base}{extra})", f"Mega_2560_6502/{first}{extra}", code
+
+
+def build_step_meta(key: str, filename: str, steps: dict) -> dict:
+    import markdown
+    source = DOCS / filename
+    md_text = source.read_text(encoding="utf-8")
+    entry = steps.get(key, {})
+    html = entry.get("html", "")
+    arch, prose = extract_arch_and_prose(html)
+    num = int(re.sub(r"\D", "", key) or 1)
+    code_tab, code_file, code = build_code_entry(key)
+    title = entry.get("title") or first_heading(md_text) or key
+    # Första meningen i inledningen blir underrubrik om ingen bättre finns
+    plain = re.sub(r"<[^>]+>", "", html)
+    first_para = next((p.strip() for p in re.split(r"\n+", plain) if len(p.strip()) > 20), title)
+    subtitle = first_para[:150]
+    return {
+        "badge": f"Steg {key} av {len(STEP_SOURCES)}",
+        "kicker": f"Steg {key} · {title}",
+        "tag": f"Steg {key}",
+        "title": title,
+        "subtitle": subtitle,
+        "quote": "",
+        "arch": arch or f"<strong>Steg {key}:</strong> {esc_html(title)}",
+        "prose": prose or "<p>Ingen stegtext hittades.</p>",
+        "scopeTip": SCOPE_TIPS.get(key, "Stega med +½ Φ2 eller +1 Cykel och följ signalerna i oscilloskopet."),
+        "codeFile": code_file,
+        "codeTab": code_tab,
+        "defaultChannels": DEFAULT_CHANNELS_BY_NUM.get(num, ["PHI2", "RESB"]),
+        "checklist": extract_checklist(md_text, key),
+        "code": code,
+    }
+
+
+def esc_html(value: str) -> str:
+    return (value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            .replace('"', "&quot;"))
+
+
+def write_steps_meta(steps: dict) -> None:
+    meta = {}
+    for key, filename in STEP_SOURCES.items():
+        if key in CURATED_STEPS:
+            continue
+        meta[key] = build_step_meta(key, filename, steps)
+    payload = (
+        "// Genererad av scripts/build_simulator_steps.py – redigera docs/stepN.md, inte denna fil!\n"
+        f"window.SIMULATOR_STEP_KEYS = {json.dumps(list(STEP_SOURCES.keys()), ensure_ascii=False)};\n"
+        f"window.SIMULATOR_STEP_META_EXTRA = {json.dumps(meta, ensure_ascii=False, indent=2)};\n"
+    )
+    META_OUT.write_text(payload, encoding="utf-8")
+    print(f"Skrev {META_OUT.relative_to(ROOT)} ({len(payload)} tecken, {len(meta)} genererade steg)")
+
+
 def main() -> int:
     ensure_markdown()
     steps = {}
@@ -230,6 +387,7 @@ def main() -> int:
     )
     OUT.write_text(payload, encoding="utf-8")
     print(f"Skrev {OUT.relative_to(ROOT)} ({len(payload)} tecken)")
+    write_steps_meta(steps)
     return 0
 
 

@@ -57,7 +57,46 @@
     /* Valbara transportkorridorer */
     #breadboard-svg .router-corridors { display: none; pointer-events: none; }
     #breadboard-svg.show-corridors .router-corridors { display: block; }
-  </style>
+  
+    /* Fas 1: genererad stegtext (från docs/step*.md) i guidepanelen */
+    #guide-prose h2 { font-size: 0.82rem; font-weight: 700; margin: 1rem 0 0.35rem; color: #0f172a; }
+    html.dark #guide-prose h2 { color: #a7f3d0; }
+    #guide-prose h3 { font-size: 0.78rem; font-weight: 700; margin: 0.8rem 0 0.25rem; color: #334155; }
+    html.dark #guide-prose h3 { color: #e2e8f0; }
+    #guide-prose p { margin: 0.45rem 0; }
+    #guide-prose ul, #guide-prose ol { margin: 0.45rem 0; padding-left: 1.2rem; }
+    #guide-prose ul { list-style: disc; }
+    #guide-prose ol { list-style: decimal; }
+    #guide-prose li { margin: 0.2rem 0; }
+    #guide-prose strong { font-weight: 600; color: #0f172a; }
+    html.dark #guide-prose strong { color: #f8fafc; }
+    #guide-prose a { color: #047857; text-decoration: underline; }
+    html.dark #guide-prose a { color: #34d399; }
+    #guide-prose code { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; background: rgba(148,163,184,.18); color: #b45309; padding: 0.05rem 0.28rem; border-radius: 0.3rem; }
+    html.dark #guide-prose code { color: #fde68a; }
+    #guide-prose pre { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 0.5rem; padding: 0.6rem 0.75rem; overflow-x: auto; margin: 0.6rem 0; font-size: 0.72rem; }
+    html.dark #guide-prose pre { background: rgba(2,6,23,.7); border-color: rgba(148,163,184,.16); }
+    #guide-prose pre code { background: transparent; padding: 0; color: inherit; }
+    #guide-prose table { width: 100%; border-collapse: collapse; margin: 0.6rem 0; font-size: 0.72rem; }
+    #guide-prose th, #guide-prose td { text-align: left; padding: 0.25rem 0.45rem; border-bottom: 1px solid rgba(148,163,184,.25); vertical-align: top; }
+    #guide-prose details { margin: 0.7rem 0; padding: 0.5rem 0.75rem; border: 1px solid rgba(148,163,184,.25); border-radius: 0.6rem; }
+    #guide-prose details > summary { cursor: pointer; font-weight: 600; font-size: 0.78rem; }
+    #guide-prose .admonition { margin: 0.75rem 0; padding: 0.6rem 0.8rem; border-radius: 0.6rem; border: 1px solid rgba(148,163,184,.25); border-left: 3px solid #10b981; background: #f8fafc; }
+    html.dark #guide-prose .admonition { background: rgba(30,41,59,.55); }
+    #guide-prose .admonition-title { margin: 0 0 0.3rem; font-size: 0.74rem; font-weight: 700; color: #047857; }
+    html.dark #guide-prose .admonition-title { color: #6ee7b7; }
+    #guide-prose .admonition.warning { border-left-color: #f59e0b; }
+    #guide-prose .admonition.warning .admonition-title { color: #b45309; }
+    html.dark #guide-prose .admonition.warning .admonition-title { color: #fcd34d; }
+    #guide-prose .admonition.tip, #guide-prose .admonition.note { border-left-color: #0ea5e9; }
+    #guide-prose .admonition.tip .admonition-title, #guide-prose .admonition.note .admonition-title { color: #0369a1; }
+    html.dark #guide-prose .admonition.tip .admonition-title, html.dark #guide-prose .admonition.note .admonition-title { color: #7dd3fc; }
+    #guide-prose ul.task-list { list-style: none; padding-left: 0; }
+    #guide-prose li.task-list-item { display: flex; align-items: flex-start; gap: 0.4rem; }
+    #guide-prose .task-list-indicator { display: none; }
+    #guide-prose label.task-list-control input { accent-color: #10b981; margin-top: 0.16rem; }
+    #guide-arch-body code { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; }
+</style>
 </head>
 <body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 h-screen overflow-hidden flex flex-col select-none transition-colors duration-200">
 
@@ -82,18 +121,10 @@
       </div>
     </div>
 
-    <!-- Kompakt Stegväljare (Steg 1–3) mitt i toppbaren -->
+    <!-- Kompakt Stegväljare (alla steg) mitt i toppbaren -->
     <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-800/90 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
       <button onclick="stepDelta(-1)" class="px-2 py-1 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 transition" title="Föregående steg">&larr;</button>
-      <button id="step-btn-1" onclick="selectStep(1)" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition">
-        1. Ström &amp; klocka
-      </button>
-      <button id="step-btn-2" onclick="selectStep(2)" class="px-2.5 py-1 rounded-lg text-xs font-medium transition">
-        2. Adressbuss
-      </button>
-      <button id="step-btn-3" onclick="selectStep(3)" class="px-2.5 py-1 rounded-lg text-xs font-medium transition">
-        3. Databuss &amp; ROM
-      </button>
+      <select id="step-select" onchange="selectStep(this.value)" class="max-w-[46vw] sm:max-w-[340px] bg-transparent border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 text-xs font-semibold text-slate-800 dark:text-slate-100 mono outline-none cursor-pointer" title="Välj steg"></select>
       <button onclick="stepDelta(1)" class="px-2 py-1 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 transition" title="Nästa steg">&rarr;</button>
     </div>
 
@@ -133,12 +164,8 @@
         <p id="guide-quote" class="text-xs italic text-slate-500 dark:text-slate-400 mt-1.5"></p>
       </div>
 
-      <!-- Stegindikator (1 -> 2 -> 3) -->
-      <div class="grid grid-cols-3 gap-1.5">
-        <div id="prog-1" class="h-1.5 rounded-full bg-emerald-500"></div>
-        <div id="prog-2" class="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800"></div>
-        <div id="prog-3" class="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800"></div>
-      </div>
+      <!-- Stegindikator (dynamisk för alla steg) -->
+      <div id="step-progress" class="flex items-center gap-1"></div>
 
       <!-- Arkitekturkort -->
       <div class="rounded-xl bg-sky-50/90 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/70 p-3 text-xs space-y-1">
@@ -385,6 +412,7 @@
   <!-- Toast-meddelande (inga alert()) -->
   <div id="toast" class="fixed bottom-4 right-4 z-50 rounded-xl bg-emerald-600 text-white px-3.5 py-2 text-xs font-semibold shadow-xl opacity-0 pointer-events-none transition-opacity duration-200"></div>
 
+  <script src="steps-meta.js"></script>
   <script>
     // =========================================================================
     // 1. TILLSTÅND FÖR STEG 1–3-SIMULATORN, CPU-BUSSEN & OSCILLOSKOPET
@@ -607,6 +635,18 @@ void stepHalfCycles() {
     // =========================================================================
     // 2. EXAKT 1:1-GEOMETRI MED GENERÖSA KORRIDORER UTANFÖR ALLA KORT
     // =========================================================================
+    if (window.SIMULATOR_STEP_META_EXTRA) {
+      for (const k of Object.keys(window.SIMULATOR_STEP_META_EXTRA)) STEP_META[k] = window.SIMULATOR_STEP_META_EXTRA[k];
+    }
+    const STEP_KEYS = Array.isArray(window.SIMULATOR_STEP_KEYS) && window.SIMULATOR_STEP_KEYS.length
+      ? window.SIMULATOR_STEP_KEYS.slice()
+      : ['1', '2', '3'];
+    function stepNum(value) {
+      const raw = value === undefined ? state.step : value;
+      const n = parseInt(String(raw), 10);
+      return Number.isFinite(n) ? n : 1;
+    }
+
     const P = 9.0;               // 2,54 mm (0,100") håldelning = 9,0 px
     const BB_X = 60;             // Vänster kraftstam på x = 18..27 (utanför däcken)
     const BB_W = 600;            // 63 kolumner (x = 60..660)
@@ -1425,8 +1465,8 @@ void stepHalfCycles() {
       if (w.net === 'NET_PHI2' && state.phi2 === 1) isLiveHigh = true;
       else if (w.net === 'NET_RESB' && state.resb === 1) isLiveHigh = true;
       else if (w.net === 'NET_RWB' && state.rwb === 1 && state.resb === 1) isLiveHigh = true;
-      else if (w.net === 'BUS_ADDR' && state.step >= 2 && state.resb === 1 && ((state.addr >> w.bitIdx) & 1) === 1) isLiveHigh = true;
-      else if (w.net === 'BUS_DATA' && state.step >= 3 && state.data !== null && ((state.data >> w.bitIdx) & 1) === 1) isLiveHigh = true;
+      else if (w.net === 'BUS_ADDR' && stepNum() >= 2 && state.resb === 1 && ((state.addr >> w.bitIdx) & 1) === 1) isLiveHigh = true;
+      else if (w.net === 'BUS_DATA' && stepNum() >= 3 && state.data !== null && ((state.data >> w.bitIdx) & 1) === 1) isLiveHigh = true;
 
       const glow = isLiveHigh
         ? `<path d="${pathD}" fill="none" stroke="${w.color}" stroke-opacity="0.28" stroke-width="${sw + 2.6}" stroke-linecap="round" stroke-linejoin="round"/>`
@@ -1443,7 +1483,17 @@ void stepHalfCycles() {
     }
 
     function renderBoard() {
-      const hw = getHardwareForStep(state.step);
+      if (!['1', '2', '3'].includes(String(state.step))) {
+        const meta = STEP_META[state.step] || {};
+        document.getElementById('board-mount').innerHTML = `
+          <svg id="breadboard-svg" viewBox="0 0 ${SVG_W} ${SVG_H}" width="994" height="651" xmlns="http://www.w3.org/2000/svg">
+            <rect width="${SVG_W}" height="${SVG_H}" rx="12" fill="#0b111e"/>
+            <text x="${SVG_W / 2}" y="${SVG_H / 2 - 14}" text-anchor="middle" font-size="19" font-weight="700" fill="#e2e8f0">Steg ${esc(String(state.step))} — ${esc(meta.title || '')}</text>
+            <text x="${SVG_W / 2}" y="${SVG_H / 2 + 14}" text-anchor="middle" font-size="11.5" fill="#94a3b8">Hårdvaran och kabeldragningen för detta steg portas in i nästa fas.</text>
+          </svg>`;
+        return;
+      }
+      const hw = getHardwareForStep(stepNum());
       const ledPos = holeXY(1, 'h', 23);
       const ledOn = state.phi2 === 1;
 
@@ -1467,12 +1517,12 @@ void stepHalfCycles() {
 
       const classes = [
         state.showCorridors ? 'show-corridors' : '',
-        state.onlyNew && state.step > 1 ? 'only-new' : '',
+        state.onlyNew && stepNum() > 1 ? 'only-new' : '',
         state.probeMode ? 'probe-cursor' : '',
         state.highlightedNet ? 'dim-others' : ''
       ].filter(Boolean).join(' ');
 
-      const deck1Label = state.step >= 3
+      const deck1Label = stepNum() >= 3
         ? 'DÄCK 1 — W65C02S CPU, 5× 10 kΩ PULL-UP, KLOCK-LED & 8× 100 Ω BUSSMOTSTÅND'
         : 'DÄCK 1 — W65C02S CPU (0,600" DIP-40), 5× 10 kΩ PULL-UP & KLOCK-LED';
 
@@ -1522,8 +1572,8 @@ void stepHalfCycles() {
         phi1o: state.phi2 ? 0 : 1,
         resb: state.resb,
         rwb: state.rwb,
-        addr: state.step >= 2 ? state.addr : null,
-        data: state.step >= 3 ? state.data : null,
+        addr: stepNum() >= 2 ? state.addr : null,
+        data: stepNum() >= 3 ? state.data : null,
         tag: state.cycleTag,
         note
       });
@@ -1559,9 +1609,9 @@ void stepHalfCycles() {
         bLed.className = 'px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500';
       }
 
-      if (state.step >= 2) {
+      if (stepNum() >= 2) {
         bBus.classList.remove('hidden');
-        const dTxt = state.step >= 3
+        const dTxt = stepNum() >= 3
           ? (state.data !== null ? ` · D:$${hex2(state.data)}` : ' · D:Hi-Z')
           : '';
         bBus.textContent = `A:$${hex4(state.addr)}${dTxt}`;
@@ -1569,7 +1619,7 @@ void stepHalfCycles() {
         bBus.classList.add('hidden');
       }
 
-      if (state.step === 1) {
+      if (stepNum() === 1) {
         bRes.textContent = state.resb ? '/RESB: HÖG (5V)' : '/RESB: LÅG (0V)';
         bRes.className = state.resb
           ? 'px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 dark:bg-amber-950/80 dark:hover:bg-amber-900 text-amber-800 dark:text-amber-200 font-semibold border border-amber-300 dark:border-amber-700 transition mono text-[11px]'
@@ -1581,9 +1631,9 @@ void stepHalfCycles() {
 
       const readout = document.getElementById('scope-readout');
       if (readout && state.hoverSampleIdx === null) {
-        if (state.step === 1) {
+        if (stepNum() === 1) {
           readout.textContent = `Halvcykel ${state.halfCycle} · PHI2=${state.phi2 ? '5.0V' : '0.0V'} · PHI1O=${state.phi2 ? '0.0V' : '5.0V'} · /RESB=${state.resb ? '5.0V' : '0.0V'}`;
-        } else if (state.step === 2) {
+        } else if (stepNum() === 2) {
           readout.textContent = `Halvcykel ${state.halfCycle} · PHI2=${state.phi2 ? 'HÖG' : 'LÅG'} · /RESB=${state.resb ? 'HÖG' : 'LÅG'} · ADDR=$${hex4(state.addr)} ${state.cycleTag ? '(' + state.cycleTag + ')' : ''}`;
         } else {
           const dStr = state.data !== null ? '$' + hex2(state.data) : 'High-Z';
@@ -1594,10 +1644,17 @@ void stepHalfCycles() {
 
     // Stegar exakt EN halv klockcykel (PHI2 LÅG -> adressfas, PHI2 HÖG -> datafas)
     function stepHalfCycle(silent = false) {
+      if (!['1', '2', '3'].includes(String(state.step))) {
+        state.phi2 = state.phi2 ? 0 : 1;
+        state.halfCycle++;
+        recordSample(`PHI2=${state.phi2 ? 'HÖG' : 'LÅG'} (steg ${state.step})`);
+        if (!silent) { updateStatusBadges(); renderBoard(); drawOscilloscope(); }
+        return;
+      }
       state.phi2 = state.phi2 ? 0 : 1;
       state.halfCycle++;
 
-      if (state.step === 1) {
+      if (stepNum() === 1) {
         state.cycleTag = '';
         recordSample(state.phi2 ? 'Stigande flank: PHI2 -> 5,0 V (LED D1 tänds)' : 'Fallande flank: PHI2 -> 0,0 V (LED D1 släcks)');
         if (!silent) {
@@ -1642,7 +1699,7 @@ void stepHalfCycles() {
             recordSample('PHI2=LÅG: W65C02S lägger ut $FFFD (resetvektor hög byte) på A0–A15!');
           } else {
             state.resb = 1;
-            if (state.step === 2) {
+            if (stepNum() === 2) {
               state.addr = state.pc & 0xFFFF;
               state.pc = (state.pc + 1) & 0xFFFF;
               state.cycleTag = 'FREE-RUN';
@@ -1670,7 +1727,7 @@ void stepHalfCycles() {
           }
         } else {
           // FAS 2 (PHI2 = HÖG): Datafas — i Steg 3 driver Arduino PORTA ut databyten!
-          if (state.step === 2) {
+          if (stepNum() === 2) {
             let tagInfo = '';
             if (state.cpuStage === 'vec_lo') {
               tagInfo = '  <-- Resetvektor LÅG ($FFFC)!';
@@ -1770,7 +1827,7 @@ void stepHalfCycles() {
     }
 
     function handleResetAction() {
-      if (state.step === 1) {
+      if (stepNum() === 1) {
         state.resb = state.resb ? 0 : 1;
         state.halfCycle++;
         recordSample(state.resb ? '/RESB släppt HÖG (5,0 V)' : '/RESB dragen LÅG (0,0 V) — CPU i reset');
@@ -1791,7 +1848,7 @@ void stepHalfCycles() {
 
     function changeRomMode(mode) {
       state.romMode = mode;
-      if (state.step === 3) {
+      if (stepNum() === 3) {
         appendSerial(
           mode === 'loop'
             ? 'Emulerat ROM bytt till: $8000: NOP ($EA), $8001: NOP ($EA), $8002: JMP $8000 ($4C $00 $80)'
@@ -1836,7 +1893,7 @@ void stepHalfCycles() {
     // 6. OSCILLOSKOP & LOGIKANALYSATOR (DIGITALA SPÅR + HEX-BUSSBAND & HIGH-Z)
     // =========================================================================
     function visibleScopeChannels() {
-      return SCOPE_CHANNELS.filter(c => c.minStep <= state.step);
+      return SCOPE_CHANNELS.filter(c => c.minStep <= stepNum());
     }
 
     function renderScopePills() {
@@ -1856,7 +1913,7 @@ void stepHalfCycles() {
     }
 
     function toggleScopeChannel(id) {
-      const ch = SCOPE_CHANNELS.find(c => c.id === id && c.minStep <= state.step);
+      const ch = SCOPE_CHANNELS.find(c => c.id === id && c.minStep <= stepNum());
       if (!ch) return;
       const activeCount = visibleScopeChannels().filter(c => c.active).length;
       if (ch.active && activeCount <= 1) {
@@ -1878,7 +1935,7 @@ void stepHalfCycles() {
     function clearScopeHistory() {
       signalHistory.length = 0;
       state.halfCycle = 0;
-      if (state.step === 1) {
+      if (stepNum() === 1) {
         recordSample('Startläge: PHI2 = 0,0 V, /RESB = 0,0 V');
       } else {
         triggerCpuResetSequence(2);
@@ -1936,7 +1993,7 @@ void stepHalfCycles() {
 
       const leftPad = 148;
       const rightPad = 18;
-      const topPad = state.step >= 2 ? 22 : 14;
+      const topPad = stepNum() >= 2 ? 22 : 14;
       const botPad = 20;
       const plotW = Math.max(40, W - leftPad - rightPad);
       const plotH = Math.max(40, H - topPad - botPad);
@@ -1958,7 +2015,7 @@ void stepHalfCycles() {
       const startCol = Math.max(0, cols - signalHistory.length);
 
       // Cykel-/instruktionsetiketter högst upp i Steg 2–3 (VEC LO, VEC HI, NOP, JMP)
-      if (state.step >= 2 && signalHistory.length) {
+      if (stepNum() >= 2 && signalHistory.length) {
         ctx.font = '600 9px "JetBrains Mono", monospace';
         for (let i = 0; i < signalHistory.length; i++) {
           const s = signalHistory[i];
@@ -2090,50 +2147,65 @@ void stepHalfCycles() {
     // =========================================================================
     // 7. STEGVÄXLING (STEG 1–3), CHECKLISTA, HÅLTABELL & HOVER
     // =========================================================================
-    function selectStep(stepNum) {
-      state.step = Math.max(1, Math.min(3, stepNum));
-      state.highlightedNet = null;
-      if (state.step === 1) state.onlyNew = false;
-
-      const meta = STEP_META[state.step];
-      document.getElementById('hdr-step-badge').textContent = meta.badge;
-      document.getElementById('hdr-step-subtitle').textContent = meta.subtitle;
-      for (let s = 1; s <= 3; s++) {
-        const btn = document.getElementById('step-btn-' + s);
-        btn.className = s === state.step
-          ? 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-600 text-white shadow-sm transition'
-          : 'px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 transition';
-        document.getElementById('prog-' + s).className = s <= state.step
-          ? 'h-1.5 rounded-full bg-emerald-500 transition-colors'
-          : 'h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 transition-colors';
+    function initStepNav() {
+      const sel = document.getElementById('step-select');
+      if (sel) {
+        sel.innerHTML = STEP_KEYS.map(k => {
+          const meta = STEP_META[k] || {};
+          return `<option value="${esc(k)}">Steg ${esc(k)} — ${esc(meta.title || '')}</option>`;
+        }).join('');
       }
+      const prog = document.getElementById('step-progress');
+      if (prog) {
+        prog.innerHTML = STEP_KEYS.map(k => `<div id="prog-${esc(k)}" class="h-1.5 flex-1 rounded-full bg-slate-200 dark:bg-slate-800"></div>`).join('');
+      }
+    }
 
-      document.getElementById('guide-kicker').textContent = meta.kicker;
-      document.getElementById('guide-tag').textContent = meta.tag;
-      document.getElementById('guide-title').textContent = meta.title;
-      document.getElementById('guide-quote').textContent = meta.quote;
-      document.getElementById('guide-arch-title').textContent = `Datorns arkitektur i Steg ${state.step}`;
-      document.getElementById('guide-arch-body').innerHTML = meta.arch;
-      document.getElementById('guide-prose').innerHTML = meta.prose;
-      document.getElementById('guide-checklist-title').textContent = state.step === 1
+    function selectStep(stepKey) {
+      const key = STEP_KEYS.includes(String(stepKey)) ? String(stepKey) : STEP_KEYS[0];
+      state.step = key;
+      const num = stepNum(key);
+      state.highlightedNet = null;
+      if (num === 1) state.onlyNew = false;
+
+      const meta = STEP_META[key] || {};
+      document.getElementById('hdr-step-badge').textContent = meta.badge || `Steg ${key}`;
+      document.getElementById('hdr-step-subtitle').textContent = meta.subtitle || '';
+      const sel = document.getElementById('step-select');
+      if (sel) sel.value = key;
+      const idx = STEP_KEYS.indexOf(key);
+      STEP_KEYS.forEach((k, i) => {
+        const seg = document.getElementById('prog-' + k);
+        if (seg) seg.className = i <= idx
+          ? 'h-1.5 flex-1 rounded-full bg-emerald-500 transition-colors'
+          : 'h-1.5 flex-1 rounded-full bg-slate-200 dark:bg-slate-800 transition-colors';
+      });
+
+      document.getElementById('guide-kicker').textContent = meta.kicker || `Steg ${key}`;
+      const tagEl = document.getElementById('guide-tag');
+      if (tagEl) tagEl.textContent = meta.tag || '';
+      document.getElementById('guide-title').textContent = meta.title || '';
+      const quoteEl = document.getElementById('guide-quote');
+      if (quoteEl) quoteEl.textContent = meta.quote || '';
+      document.getElementById('guide-arch-title').textContent = `Datorns arkitektur i Steg ${key}`;
+      document.getElementById('guide-arch-body').innerHTML = meta.arch || '';
+      document.getElementById('guide-prose').innerHTML = meta.prose || '';
+      document.getElementById('guide-checklist-title').textContent = num === 1
         ? '🔧 Byggchecklista (Steg 1)'
-        : `🔧 Nytt på kopplingsdäcket i Steg ${state.step}`;
-      document.getElementById('guide-scope-tip').innerHTML = meta.scopeTip;
+        : `🔧 Nytt på kopplingsdäcket i Steg ${key}`;
+      document.getElementById('guide-scope-tip').innerHTML = meta.scopeTip || 'Stega med +½ Φ2 och följ signalerna i oscilloskopet.';
 
       const btnNew = document.getElementById('btn-new-only');
-      if (state.step >= 2) {
-        btnNew.classList.remove('hidden');
-        btnNew.classList.add('flex');
-      } else {
-        btnNew.classList.add('hidden');
-        btnNew.classList.remove('flex');
+      if (btnNew) {
+        if (num >= 2) { btnNew.classList.remove('hidden'); btnNew.classList.add('flex'); }
+        else { btnNew.classList.add('hidden'); btnNew.classList.remove('flex'); }
       }
       updateOnlyNewButton();
-      document.getElementById('sel-rom').classList.toggle('hidden', state.step !== 3);
+      document.getElementById('sel-rom').classList.toggle('hidden', num !== 3);
 
-      document.getElementById('tab-code-lbl').textContent = meta.codeTab;
-      document.getElementById('code-file-header').textContent = meta.codeFile;
-      document.getElementById('code-box').textContent = meta.code;
+      document.getElementById('tab-code-lbl').textContent = meta.codeTab || 'Kod';
+      document.getElementById('code-file-header').textContent = meta.codeFile || '';
+      document.getElementById('code-box').textContent = meta.code || '';
 
       renderChecklist();
       populateWiringTable();
@@ -2143,7 +2215,7 @@ void stepHalfCycles() {
       serialLines.length = 0;
       state.halfCycle = 0;
 
-      if (state.step === 1) {
+      if (key === '1') {
         state.phi2 = 0;
         state.resb = 0;
         state.data = null;
@@ -2151,14 +2223,21 @@ void stepHalfCycles() {
         for (let i = 0; i < 6; i++) stepHalfCycle(true);
         appendSerial('=== Steg 1: W65C02S 1 Hz Klocktest ===', 'text-emerald-400 font-semibold');
         appendSerial('RESB = LÅG (CPU i reset), 1 Hz klockpuls aktiv på PHI2 (D2).');
-      } else if (state.step === 2) {
+      } else if (key === '2') {
         appendSerial('=== Steg 2: 16-bitars Adressbuss (A0–A15 -> PORTF & PORTK) ===', 'text-emerald-400 font-semibold');
         triggerCpuResetSequence(0);
         for (let i = 0; i < 14; i++) stepHalfCycle(false);
-      } else {
+      } else if (key === '3') {
         appendSerial('=== Steg 3: Adress + Databuss (PORTA) + RWB — Emulerat ROM ($EA NOP) ===', 'text-emerald-400 font-semibold');
         triggerCpuResetSequence(0);
         for (let i = 0; i < 16; i++) stepHalfCycle(false);
+      } else {
+        state.phi2 = 0;
+        state.resb = 0;
+        state.data = null;
+        recordSample(`Steg ${key}: hårdvaran portas nästa fas`);
+        appendSerial(`=== Steg ${key}: ${meta.title || ''} ===`, 'text-emerald-400 font-semibold');
+        appendSerial('Hårdvaran och simuleringen för detta steg portas in i nästa fas.');
       }
 
       updateStatusBadges();
@@ -2167,7 +2246,9 @@ void stepHalfCycles() {
     }
 
     function stepDelta(delta) {
-      selectStep(state.step + delta);
+      const idx = STEP_KEYS.indexOf(state.step);
+      const next = STEP_KEYS[Math.max(0, Math.min(STEP_KEYS.length - 1, idx + delta))];
+      if (next) selectStep(next);
     }
 
     function toggleOnlyNew() {
@@ -2179,7 +2260,7 @@ void stepHalfCycles() {
     function updateOnlyNewButton() {
       const btn = document.getElementById('btn-new-only');
       if (!btn) return;
-      const hiddenCls = state.step >= 2 ? 'flex' : 'hidden';
+      const hiddenCls = stepNum() >= 2 ? 'flex' : 'hidden';
       btn.className = state.onlyNew
         ? `${hiddenCls} px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white border border-emerald-500 shadow-md font-semibold transition items-center gap-1`
         : `${hiddenCls} px-2.5 py-1.5 rounded-xl bg-white/95 dark:bg-slate-900/95 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md font-medium text-slate-700 dark:text-slate-200 transition items-center gap-1`;
@@ -2187,7 +2268,11 @@ void stepHalfCycles() {
 
     function renderChecklist() {
       const box = document.getElementById('checklist-items');
-      const items = STEP_META[state.step].checklist;
+      const items = (STEP_META[state.step] && STEP_META[state.step].checklist) || [];
+      if (!items.length) {
+        box.innerHTML = '<div class="px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs text-slate-400">Ingen checklista genererad för detta steg än.</div>';
+        return;
+      }
       box.innerHTML = items.map(item => {
         const done = state.checkedItems.has(item.id);
         return `
@@ -2217,7 +2302,14 @@ void stepHalfCycles() {
     }
 
     function populateWiringTable() {
-      const hw = getHardwareForStep(state.step);
+      if (!['1', '2', '3'].includes(String(state.step))) {
+        const lbl = document.getElementById('tab-table-lbl');
+        if (lbl) lbl.textContent = 'Hål-för-hål (0)';
+        const tb = document.getElementById('wiring-tbody');
+        if (tb) tb.innerHTML = '<tr><td colspan="5" class="py-4 text-slate-400 font-sans">Kopplingstabellen för detta steg genereras när hårdvaran portas i nästa fas.</td></tr>';
+        return;
+      }
+      const hw = getHardwareForStep(stepNum());
       const rows = [];
 
       hw.wires.forEach(w => {
@@ -2253,7 +2345,7 @@ void stepHalfCycles() {
             class="hover:bg-slate-800/70 cursor-pointer transition">
           <td class="py-1.5 pr-3">
             <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${
-              r.step === state.step ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-800 text-slate-400'
+              String(r.step) === String(state.step) ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-800 text-slate-400'
             }">Steg ${r.step}</span>
           </td>
           <td class="py-1.5 pr-3 text-emerald-300 font-medium">${esc(r.name)}</td>
@@ -2316,7 +2408,7 @@ void stepHalfCycles() {
         item.addEventListener('click', (e) => {
           e.stopPropagation();
           const net = item.dataset.net;
-          const match = SCOPE_CHANNELS.find(c => c.net === net && c.minStep <= state.step);
+          const match = SCOPE_CHANNELS.find(c => c.net === net && c.minStep <= stepNum());
           if (match) {
             match.active = true;
             switchDockTab('scope');
@@ -2390,7 +2482,7 @@ void stepHalfCycles() {
           state.hoverSampleIdx = idx;
           const s = signalHistory[idx];
           const addrPart = s.addr !== null ? ` · ADDR=$${hex4(s.addr)}` : '';
-          const dataPart = state.step >= 3 ? ` · DATA=${s.data !== null ? '$' + hex2(s.data) : 'High-Z'}` : '';
+          const dataPart = stepNum() >= 3 ? ` · DATA=${s.data !== null ? '$' + hex2(s.data) : 'High-Z'}` : '';
           document.getElementById('scope-readout').textContent =
             `Markör #${s.halfCycle} · PHI2=${s.phi2 ? '5V' : '0V'}${addrPart}${dataPart} — ${s.note}`;
           drawOscilloscope();
@@ -2530,7 +2622,8 @@ void stepHalfCycles() {
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
       initPanAndZoom();
-      selectStep(1);
+      initStepNav();
+      selectStep('1');
       requestAnimationFrame(drawOscilloscope);
     });
   </script>
