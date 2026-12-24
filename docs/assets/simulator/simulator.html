@@ -609,14 +609,14 @@
       hoverSampleIdx: null,
       showSignalGlow: true,
       subCycle: 0, regX: 0, ram0200: 0, fibIdx: 0, lcdCharIdx: 0, spinnerIdx: 0, irqClicks: 0, progPage: 1,
-      dataTemp: null, lcdE: 0, irqb: 1, ramCe: 1, romCe: 1, vResb: 5, rcTimeMs: 0
+      dataTemp: null, lcdE: 0, irqb: 1, ramCe: 1, romCe: 1, resetHoldHalfCycles: 0
     };
 
     // Oscilloskopets kanaler (enstaka logiklinjer + 16-bitars ADDR-kuvert + 8-bitars DATA-kuvert)
     const SCOPE_CHANNELS = [
       { id: 'PHI2',   kind: 'bit', net: 'NET_PHI2',   minStep: 1, label: 'PHI2 (D2 -> pin 37)',  color: '#10b981', active: true,  desc: 'Systemklocka från Arduino D2: LÅG = adressfas, HÖG = datafas' },
       { id: 'PHI1O',  kind: 'bit', net: 'IC_W65C02S', minStep: 1, label: 'PHI1O (CPU pin 3)',    color: '#38bdf8', active: true,  desc: 'Inverterad klockutgång från W65C02S (!PHI2)' },
-      { id: 'RESB',   kind: 'bit', net: 'NET_RESET',  minStep: 1, label: '/RESB (D4 -> pin 40)', color: '#f59e0b', active: true,  desc: 'Aktivt låg reset från Arduino D4 (släpps HÖG efter 2 cykler i Steg 2–3)' },
+      { id: 'RESB',   kind: 'bit', net: 'NET_RESET',  minStep: 1, label: '/RESB (D4 -> pin 40)', color: '#f59e0b', active: true,  desc: 'Aktivt låg reset (0 V = reset, 5 V = drift)' },
       { id: 'RWB',    kind: 'bit', net: 'NET_RW',     minStep: 3, label: 'RWB (pin 34 -> D3)',   color: '#c084fc', active: false, desc: 'Read/Write från W65C02S: HÖG (5V) = CPU läser, LÅG (0V) = CPU skriver' },
       { id: 'ADDR',   kind: 'bus', net: 'BUS_ADDR',   minStep: 2, label: 'ADDR [A15:A0]',        color: '#fb923c', active: false, desc: '16-bitars adressbuss till Arduino A0–A15 (PORTF & PORTK). Sätts under PHI2 = LÅG!' },
       { id: 'DATA',   kind: 'bus', net: 'BUS_DATA',   minStep: 3, label: 'DATA [D7:D0]',         color: '#38bdf8', active: false, desc: '8-bitars databuss via 8× 100 Ω till PORTA (D22–D29). High-Z under PHI2 = LÅG, giltig under PHI2 = HÖG!' },
@@ -625,7 +625,6 @@
       { id: 'LCD_E',  kind: 'bit', net: 'VIA_LCD_E',  minStep: 5, label: 'LCD_E (VIA skrivpuls)', color: '#2dd4bf', active: false, desc: 'Enable-puls till LCD-displayen vid skrivning' },
       { id: 'RAM_CE', kind: 'bit', net: 'IC_62256',   minStep: 9, label: '/RAM_CE (SRAM vald)',   color: '#f97316', active: false, desc: 'Aktiv låg när adressen ligger i SRAM-området' },
       { id: 'ROM_CE', kind: 'bit', net: 'IC_AT28C256', minStep: 10, label: '/ROM_CE (EEPROM vald)', color: '#e879f9', active: false, desc: 'Aktiv låg när adressen ligger i EEPROM-området' },
-      { id: 'RESB_RC', kind: 'analog', net: 'NET_RESET', minStep: 12, label: '/RESB (RC 0–5 V)',   color: '#fbbf24', active: false, desc: 'Analog RC-uppladdning över 10 kΩ + 10 µF, tröskel 2,4 V' },
       { id: 'IRQB',   kind: 'bit', net: 'NET_IRQ',    minStep: 13, label: '/IRQB (avbrott)',      color: '#fb7185', active: false, desc: 'Aktiv låg när VIA begär avbrott' }
     ];
 
@@ -2153,7 +2152,6 @@ const STEP_CONFIG = {
         req: state.irqb === 0 ? 0 : 1,
         lcdE: state.lcdE ? 1 : 0,
         sync: state.sync ? 1 : 0,
-        vResb: typeof state.vResb === 'number' ? state.vResb : (state.resb ? 5 : 0),
         tag: state.cycleTag,
         note
       });
@@ -2206,27 +2204,23 @@ const STEP_CONFIG = {
       if (stepNum() >= 4) {
         state.phi2 = state.phi2 ? 0 : 1;
         state.halfCycle++;
-        if (state.phi2 === 0) {
-          advanceStepRc();
-          if (stepNum() >= 12 && state.resb === 0) {
-            state.data = null;
-            state.lcdE = 0;
-            state.rwb = 1;
-            state.addr = 0x0000;
-            state.cycleTag = 'RESET (RC)';
-            recordSample(`PHI2=LÅG: CPU hålls i reset (/RESB=${state.vResb.toFixed(2)} V < 2,4 V)`);
-          } else {
+        if ((state.resetHoldHalfCycles || 0) > 0) {
+          state.resetHoldHalfCycles--;
+          state.resb = 0;
+          state.data = null;
+          state.lcdE = 0;
+          state.rwb = 1;
+          state.sync = false;
+          state.addr = 0x0000;
+          state.cycleTag = 'RESET';
+          recordSample(`PHI2=${state.phi2 ? 'HÖG' : 'LÅG'}: CPU hålls i reset (/RESB = 0 V)`);
+        } else {
+          state.resb = 1;
+          if (state.phi2 === 0) {
             prepareStep4PlusCycle();
             state.data = null;
             state.lcdE = 0;
             recordSample(`PHI2=LÅG: adress $${hex4(state.addr || 0)} (${state.cycleTag || 'steg ' + state.step})`);
-          }
-        } else {
-          advanceStepRc();
-          if (stepNum() >= 12 && state.resb === 0) {
-            state.data = null;
-            state.lcdE = 0;
-            recordSample(`PHI2=HÖG: CPU i reset (/RESB=${state.vResb.toFixed(2)} V < 2,4 V)`);
           } else {
             state.data = (state.dataTemp !== null && state.dataTemp !== undefined) ? state.dataTemp : null;
             state.lcdE = (state.rwb === 0 || state.rwb === false) ? 1 : 0;
@@ -2402,13 +2396,6 @@ const STEP_CONFIG = {
     const FIB_SEQ = [0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233];
     const SPINNER_CHARS = ['|', '/', '-', '*'];
 
-    function advanceStepRc() {
-      if (stepNum() < 12) { state.vResb = state.resb ? 5 : 0; return; }
-      state.rcTimeMs = Math.min(2000, (state.rcTimeMs || 0) + 12);
-      state.vResb = 5 * (1 - Math.exp(-state.rcTimeMs / 100));
-      if (state.resb === 0 && state.vResb >= 2.4) state.resb = 1;
-    }
-
     function resetStep4PlusState() {
       const key = String(state.step);
       const num = stepNum();
@@ -2423,8 +2410,7 @@ const STEP_CONFIG = {
       state.subCycle = 0; state.regX = 0; state.ram0200 = 0; state.fibIdx = 0;
       state.spinnerIdx = 0; state.irqClicks = 0; state.lcdCharIdx = 0; state.progPage = 1;
       state.lcdE = 0; state.irqb = 1; state.ramCe = 1; state.romCe = 1;
-      if (num >= 12) { state.resb = 0; state.vResb = 0; state.rcTimeMs = 0; }
-      else { state.resb = 1; state.vResb = 5; state.rcTimeMs = 0; }
+      state.resb = 1; state.resetHoldHalfCycles = 0;
     }
 
     function prepareStep4PlusCycle() {
@@ -2546,9 +2532,9 @@ const STEP_CONFIG = {
         );
       } else if (stepNum() >= 4) {
         resetStep4PlusState();
-        appendSerial('--- /RESET pulsad LÅG — startar om sekvensen ---', 'text-rose-300 font-semibold');
-        state.halfCycle++;
-        recordSample('/RESET pulsad LÅG');
+        state.resb = 0;
+        state.resetHoldHalfCycles = 4;
+        appendSerial('--- /RESET pulsad LÅG (2 cykler) — startar om sekvensen ---', 'text-rose-300 font-semibold');
         for (let i = 0; i < 6; i++) stepHalfCycle(true);
       } else {
         appendSerial('--- /RESET pulsad LÅG (2 cykler) -> W65C02S startar resetsekvens mot $FFFC/$FFFD ---', 'text-rose-300 font-semibold');
@@ -2625,7 +2611,7 @@ const STEP_CONFIG = {
 
     function scopeSampleReadout(s) {
       const num = stepNum();
-      const parts = [`Markör #${s.halfCycle}`, `PHI2=${s.phi2 ? '5V' : '0V'}`];
+      const parts = [`Markör #${s.halfCycle}`, `PHI2=${s.phi2 ? '5V' : '0V'}`, `/RESB=${s.resb ? '5V' : '0V'}`];
       if (num >= 2) parts.push(`ADDR=$${hex4(s.addr ?? 0)}`);
       if (num >= 3) {
         parts.push(`DATA=${s.data !== null && s.data !== undefined ? '$' + hex2(s.data) : 'High-Z'}`);
@@ -2634,7 +2620,6 @@ const STEP_CONFIG = {
       if (num >= 5) parts.push(`LCD_E=${s.lcdE ? 'H' : 'L'}`);
       if (num >= 9) parts.push(`/RAM_CE=${s.ramCe === 0 ? 'L' : 'H'}`);
       if (num >= 10) parts.push(`/ROM_CE=${s.romCe === 0 ? 'L' : 'H'}`);
-      if (num >= 12) parts.push(`/RESB=${Number(s.vResb ?? 0).toFixed(2)} V`);
       if (num >= 13) parts.push(`/IRQB=${s.req === 0 ? 'L' : 'H'}`);
       if (s.note) parts.push(s.note);
       return parts.join(' · ');
@@ -2918,7 +2903,7 @@ const STEP_CONFIG = {
           const fullLbl = scopeChannelLabel(ch);
           const subLbl = fullLbl.replace(new RegExp('^' + ch.id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*'), '');
           ctx.fillText(fitCanvasText(ctx, subLbl, 128), 12, yMid + 10);
-          if (ch.kind === 'bit' || ch.kind === 'analog') {
+          if (ch.kind === 'bit') {
             ctx.fillText('5V', leftPad - 20, yTop + 4);
             ctx.fillText('0V', leftPad - 20, yBot + 2);
           } else {
@@ -2964,22 +2949,6 @@ const STEP_CONFIG = {
             const y = valOf(signalHistory[i]) ? yTop : yBot;
             if (i === 0) ctx.moveTo(x0, y);
             else ctx.lineTo(x0, y);
-            ctx.lineTo(x1, y);
-          }
-          ctx.stroke();
-        } else if (ch.kind === 'analog') {
-          const yVal = v => yBot - (Math.max(0, Math.min(5, v)) / 5) * (yBot - yTop);
-          const yThr = yVal(2.4);
-          ctx.save(); ctx.strokeStyle = 'rgba(148,163,184,0.55)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
-          ctx.beginPath(); ctx.moveTo(leftPad, yThr); ctx.lineTo(leftPad + plotW, yThr); ctx.stroke(); ctx.restore();
-          ctx.fillStyle = '#64748b'; ctx.font = '8px "JetBrains Mono", monospace';
-          ctx.fillText('2,4 V', leftPad + 3, yThr - 2);
-          ctx.beginPath(); ctx.strokeStyle = ch.color; ctx.lineWidth = 2;
-          for (let i = 0; i < signalHistory.length; i++) {
-            const x0 = leftPad + (startCol + i) * stepW;
-            const x1 = x0 + stepW;
-            const y = yVal(signalHistory[i].vResb !== undefined ? signalHistory[i].vResb : 0);
-            if (i === 0) ctx.moveTo(x0, y); else ctx.lineTo(x0, y);
             ctx.lineTo(x1, y);
           }
           ctx.stroke();

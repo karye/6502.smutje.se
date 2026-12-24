@@ -222,7 +222,7 @@ META_OUT = DOCS / "assets" / "simulator" / "steps-meta.js"
 CURATED_STEPS = {"1", "2", "3"}
 
 SCOPE_TIPS = {
-    "4": "Stega med +1 Instr och se SYNC-pulsen markera varje ny instruktionshämtning.",
+    "4": "Stega med +½ Φ2 eller +1 cykel (eller klicka på knapparna på Däck 3) och följ instruktionshämtningarna.",
     "5": "Följ hur LCD_E pulserar när Arduino skriver tecken till displayen.",
     "6": "Se SYNC markera LDX, INX, STX och JMP i spåret ovanför vågformerna.",
     "7": "VIA styr nu LCD:n. Titta på adressen $4000 och skrivpulserna i oscilloskopet.",
@@ -231,7 +231,7 @@ SCOPE_TIPS = {
     "10a": "Programmeraren stegar sida för sida; följ adressen som räknas upp.",
     "10b": "Programmet ligger nu i EEPROM:et; resetvektorn läses från $FFFC/$FFFD.",
     "11": "Adressavkodningen delar upp $0000–$7FFF (SRAM), $8000–$BFFF (VIA) och $C000–$FFFF (EEPROM).",
-    "12": "Tryck /RESET och följ RC-kurvan på /RESB som långsamt stiger mot 5 V.",
+    "12": "Tryck ↻ /RESET (eller på den röda RESET-knappen på Däck 1) för att dra /RESB låg och starta om 1 MHz-datorn.",
     "13": "Klicka på BTN1 på däcket och se hur /IRQ drar processorn in i avbrottsrutinen.",
 }
 
@@ -244,8 +244,8 @@ DEFAULT_CHANNELS_BY_NUM = {
     9: ["PHI2", "RESB", "RWB", "ADDR", "DATA", "LCD_E", "RAM_CE"],
     10: ["PHI2", "RESB", "RWB", "ADDR", "DATA", "RAM_CE", "ROM_CE"],
     11: ["PHI2", "RESB", "RWB", "ADDR", "DATA", "RAM_CE", "ROM_CE", "LCD_E"],
-    12: ["PHI2", "PHI1O", "RESB", "RESB_RC", "RWB", "ADDR", "DATA"],
-    13: ["PHI2", "PHI1O", "RESB_RC", "RWB", "IRQB", "ADDR", "DATA"],
+    12: ["PHI2", "PHI1O", "RESB", "RWB", "ADDR", "DATA"],
+    13: ["PHI2", "PHI1O", "RESB", "RWB", "IRQB", "ADDR", "DATA"],
 }
 
 
