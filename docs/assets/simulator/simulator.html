@@ -49,7 +49,7 @@
     #dock-resizer:focus-visible { box-shadow: inset 0 0 0 2px rgba(16, 185, 129, 0.55); }
     /* Låsta UI-rutnät i procent + ellipsis (oberoende av dynamisk text) */
     .slot-hidden { visibility: hidden !important; pointer-events: none !important; }
-    header.app-header { display: grid !important; grid-template-columns: 27% 37% 34%; column-gap: 1%; align-items: center; }
+    header.app-header { display: grid !important; grid-template-columns: 26% 38% 34.5%; column-gap: 0.75%; align-items: center; }
     header.app-header .hdr-left { min-width: 0; overflow: hidden; }
     header.app-header .hdr-left > div:last-child { min-width: 0; flex: 1 1 auto; }
     header.app-header .hdr-left .font-semibold { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -152,10 +152,11 @@
     #guide-prose label.task-list-control input { accent-color: #10b981; margin-top: 0.16rem; }
     #guide-arch-body code { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; }
     /* Ny samlad toppbar: tre fasta zoner */
-    .hdr-left { display: grid !important; grid-template-columns: 32px minmax(0, 1fr) 88px; column-gap: 8px; align-items: center; min-width: 0; }
+    .hdr-left { display: grid !important; grid-template-columns: 32px minmax(0, 1fr) 84px; column-gap: 8px; align-items: center; min-width: 0; }
     .hdr-left .brand-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #hdr-sim { display: grid; grid-template-columns: 22% 14% 14% 22% 21%; column-gap: 1.75%; align-items: center; min-width: 0; }
-    #hdr-view { display: grid; grid-template-columns: 20% 12% 16% 24% 13% 11%; column-gap: 0.8%; align-items: center; min-width: 0; }
+    #hdr-view { display: grid; grid-template-columns: 18% 13% 16% 22% 14% 14%; column-gap: 0.6%; align-items: center; min-width: 0; }
+    #hdr-view > div:not(#zoom-group) { width: 100%; min-width: 0; }
     #hdr-sim > *, #hdr-view > * { min-width: 0; width: 100%; }
     #hdr-sim > button, #hdr-sim > select, #hdr-view > button, #hdr-view > div > button, .hdr-left > button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #hdr-sim > #btn-play, #hdr-view > #btn-new-only, #hdr-view > #btn-probe { display: inline-flex !important; align-items: center; justify-content: center; gap: 4px; }
@@ -165,7 +166,7 @@
     #hdr-sim > #btn-play { display: flex !important; }
 
     /* Enhetligt knappsystem: samma höjd, radie, padding, kant och typografi */
-    :root { --ui-h: 30px; --ui-radius: 9px; --ui-pad: 8px; --ui-font: 11.5px; --ui-border: rgba(148, 163, 184, 0.5); }
+    :root { --ui-h: 32px; --ui-radius: 8px; --ui-pad: 6px; --ui-font: 11px; --ui-border: rgba(148, 163, 184, 0.5); }
     html.dark { --ui-border: rgba(148, 163, 184, 0.32); }
     #hdr-nav > button, #step-select,
     .hdr-left > button,
@@ -220,6 +221,63 @@
     html.dark #btn-resb[data-state="low"]:hover { background: rgba(159, 18, 57, 0.9) !important; }
     html.dark .dock-tabs > button:not(.is-active), html.dark .dock-actions button, html.dark #panel-serial button { background: #1e293b; color: #cbd5e1; }
     html.dark .dock-tabs > button:not(.is-active):hover, html.dark .dock-actions button:hover { background: #334155; }
+
+    /* Toppbar: alla kontroller samma höjd/radie/bakgrund, inga överlapp */
+    #hdr-left > button,
+    #hdr-sim > button,
+    #hdr-view > button,
+    #hdr-view > div:not(#zoom-group) > button {
+      height: var(--ui-h); min-height: var(--ui-h); box-sizing: border-box;
+      width: 100%; min-width: 0;
+      border-radius: 8px; border: 1px solid var(--ui-border);
+      padding: 0 6px; background: #f1f5f9; color: #334155;
+      font-size: var(--ui-font); font-weight: 500; line-height: 1;
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      box-shadow: none; transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    html.dark #hdr-left > button,
+    html.dark #hdr-sim > button,
+    html.dark #hdr-view > button,
+    html.dark #hdr-view > div:not(#zoom-group) > button { background: #1e293b; color: #cbd5e1; }
+    #hdr-left > button:hover,
+    #hdr-sim > button:not(#btn-play):hover,
+    #hdr-view > button:not(#btn-svg-export):hover,
+    #hdr-view > div:not(#zoom-group) > button:hover { background: #e2e8f0; }
+    html.dark #hdr-left > button:hover,
+    html.dark #hdr-sim > button:not(#btn-play):hover,
+    html.dark #hdr-view > button:not(#btn-svg-export):hover,
+    html.dark #hdr-view > div:not(#zoom-group) > button:hover { background: #334155; }
+    #hdr-sim > #btn-play, #hdr-view > #btn-svg-export {
+      background: #059669; color: #ffffff; border-color: transparent;
+    }
+    #hdr-sim > #btn-play:hover, #hdr-view > #btn-svg-export:hover { background: #10b981; }
+    #hdr-sim > #btn-play.is-running { background: #f59e0b !important; color: #0f172a !important; }
+    #hdr-sim > select {
+      height: var(--ui-h); min-height: var(--ui-h); width: 100%; min-width: 0; box-sizing: border-box;
+      border-radius: 8px; border: 1px solid var(--ui-border); padding: 0 6px;
+      background: #f1f5f9; color: #334155; font-size: var(--ui-font); line-height: 1;
+      display: block;
+    }
+    html.dark #hdr-sim > select { background: #1e293b; color: #cbd5e1; }
+    #hdr-view > #zoom-group {
+      height: var(--ui-h); box-sizing: border-box; width: 100%; min-width: 0;
+      border-radius: 8px; border: 1px solid var(--ui-border);
+      background: #f1f5f9; box-shadow: none; overflow: hidden;
+      display: grid !important; grid-template-columns: 26% 48% 26%; align-items: stretch;
+    }
+    html.dark #hdr-view > #zoom-group { background: #1e293b; }
+    #hdr-view > #zoom-group > button {
+      height: 100%; min-height: 0; width: 100%; min-width: 0; box-sizing: border-box;
+      border: none !important; border-radius: 0 !important; padding: 0 !important;
+      background: transparent !important; color: #334155 !important;
+      font-size: var(--ui-font) !important; font-weight: 500 !important; line-height: 1;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: none !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    html.dark #hdr-view > #zoom-group > button { color: #cbd5e1 !important; }
+    #hdr-view > #zoom-group > button:hover { background: #e2e8f0 !important; }
+    html.dark #hdr-view > #zoom-group > button:hover { background: #334155 !important; }
 </style>
 </head>
 <body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 h-screen overflow-hidden flex flex-col select-none transition-colors duration-200">
@@ -234,20 +292,20 @@
       </div>
       <span class="brand-title font-semibold text-sm text-slate-900 dark:text-white">W65C02S 8-bitarsdator</span>
       <button id="btn-toggle-guide" onclick="toggleGuidePanel()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 transition">
-        📖 Dölj guide
+        📖 Guide
       </button>
     </div>
 
     <div id="hdr-sim">
       <button id="btn-play" onclick="toggleClockRun()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition flex items-center gap-1 shadow-sm">
             <span>&#9654;</span>
-            <span>Kör 1,0 Hz</span>
+            <span>Kör</span>
           </button>
       <button onclick="stepHalfCycle()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-medium border border-slate-200 dark:border-slate-700 transition" title="Stega exakt en halv klockcykel (PHI2 växlar mellan LÅG adressfas och HÖG datafas)">
             +&frac12; &Phi;2
           </button>
       <button onclick="stepFullCycle()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-medium border border-slate-200 dark:border-slate-700 transition" title="Stega en hel klockcykel (PHI2 LÅG + HÖG)">
-            +1 Cykel
+            +1 cykel
           </button>
       <button id="btn-resb" onclick="handleResetAction()" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 dark:bg-rose-950/80 dark:hover:bg-rose-900 text-rose-800 dark:text-rose-200 font-semibold border border-rose-300 dark:border-rose-800 transition mono text-[11px]" title="Steg 1: Växla /RESB · Steg 2–3: Starta om CPU:ns resetsekvens">
             /RESB: LÅG
@@ -263,7 +321,7 @@
     <div id="hdr-view">
       <button id="btn-new-only" onclick="toggleOnlyNew()" class="slot-hidden px-2.5 py-1.5 rounded-xl bg-white/95 dark:bg-slate-900/95 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md font-medium text-slate-700 dark:text-slate-200 transition items-center gap-1" title="Framhäv enbart de kablar och komponenter som är nya i detta steg">
             <span>✨</span>
-            <span>Nya i steget</span>
+            <span>Nya</span>
           </button>
       <button id="btn-probe" onclick="toggleProbeMode()" class="px-2.5 py-1.5 rounded-xl bg-white/95 dark:bg-slate-900/95 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md font-medium text-slate-700 dark:text-slate-200 transition flex items-center gap-1" title="Klicka på en kabel eller krets på däcket för att mäta signalen i oscilloskopet">
             <span>🔬</span>
@@ -316,7 +374,7 @@
       <button id="btn-theme" onclick="toggleTheme()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 transition">
         🌙 Mörkt
       </button>
-      <button onclick="downloadSVG()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white shadow-sm transition">
+      <button id="btn-svg-export" onclick="downloadSVG()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white shadow-sm transition">
         &darr; SVG
       </button>
     </div>
@@ -2118,13 +2176,16 @@ const STEP_CONFIG = {
     function updateStatusBadges() {
       const bRes = document.getElementById('btn-resb');
       if (bRes) {
+        let fullRes = '';
         if (stepNum() === 1) {
-          bRes.textContent = state.resb ? '/RESB: HÖG (5V)' : '/RESB: LÅG (0V)';
+          fullRes = state.resb ? '/RESB: HÖG (5V)' : '/RESB: LÅG (0V)';
+          bRes.textContent = state.resb ? '/RESB HÖG' : '/RESB LÅG';
         } else {
-          bRes.textContent = state.resb ? '↻ /RESET' : '/RESB=LÅG (INIT)';
+          fullRes = state.resb ? '↻ /RESET' : '/RESB = LÅG (INIT)';
+          bRes.textContent = state.resb ? '↻ /RESET' : '/RESB=LÅG';
         }
         bRes.dataset.state = (stepNum() === 1 && state.resb) ? 'high' : 'low';
-        bRes.title = bRes.textContent;
+        bRes.title = fullRes;
       }
 
       const readout = document.getElementById('scope-readout');
@@ -2520,7 +2581,7 @@ const STEP_CONFIG = {
         clearInterval(state.timer);
         state.timer = null;
         state.running = false;
-        btn.innerHTML = `<span>&#9654;</span><span>Kör ${formatFreq(state.freqHz)}</span>`;
+        btn.innerHTML = '<span>&#9654;</span><span>Kör</span>';
         btn.title = `Kör ${formatFreq(state.freqHz)}`;
         btn.classList.remove('is-running');
       } else {
@@ -2538,9 +2599,10 @@ const STEP_CONFIG = {
       if (state.running) {
         clearInterval(state.timer);
         state.timer = setInterval(() => stepHalfCycle(false), Math.round(500 / state.freqHz));
+        document.getElementById('btn-play').title = `Pausa klockan (${formatFreq(state.freqHz)})`;
       } else {
         const playBtn = document.getElementById('btn-play');
-        playBtn.innerHTML = `<span>&#9654;</span><span>Kör ${formatFreq(state.freqHz)}</span>`;
+        playBtn.innerHTML = '<span>&#9654;</span><span>Kör</span>';
         playBtn.title = `Kör ${formatFreq(state.freqHz)}`;
       }
     }
@@ -3498,8 +3560,9 @@ const STEP_CONFIG = {
       state.guideOpen = !state.guideOpen;
       document.getElementById('guide-panel').classList.toggle('hidden', !state.guideOpen);
       const guideBtn = document.getElementById('btn-toggle-guide');
-      guideBtn.textContent = state.guideOpen ? '📖 Dölj guide' : '📖 Visa guide';
-      guideBtn.title = guideBtn.textContent;
+      guideBtn.textContent = '📖 Guide';
+      guideBtn.title = state.guideOpen ? 'Dölj guide' : 'Visa guide';
+      guideBtn.setAttribute('aria-pressed', state.guideOpen ? 'true' : 'false');
       setTimeout(drawOscilloscope, 60);
     }
 
