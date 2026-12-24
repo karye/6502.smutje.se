@@ -170,6 +170,64 @@
     #guide-prose .task-list-indicator { display: none; }
     #guide-prose label.task-list-control input { accent-color: #10b981; margin-top: 0.16rem; }
     #guide-arch-body code { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; }
+    /* Enhetligt knappsystem: samma höjd, radie, padding, kant och typografi */
+    :root { --ui-h: 30px; --ui-radius: 9px; --ui-pad: 8px; --ui-font: 11.5px; --ui-border: rgba(148, 163, 184, 0.5); }
+    html.dark { --ui-border: rgba(148, 163, 184, 0.32); }
+    #hdr-actions button,
+    #hdr-nav > button, #step-select,
+    #exec-capsule > button, #exec-capsule > select,
+    #view-capsule > button, #view-capsule > div > button,
+    #zoom-group > button,
+    #view-menu button,
+    .dock-tabs > button,
+    .dock-actions button,
+    #panel-serial button,
+    #panel-code button {
+      height: var(--ui-h);
+      min-height: var(--ui-h);
+      box-sizing: border-box;
+      border-radius: var(--ui-radius);
+      border: 1px solid var(--ui-border);
+      padding: 0 var(--ui-pad);
+      font-size: var(--ui-font);
+      font-weight: 500;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: none !important;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+    }
+    #hdr-actions > span { height: var(--ui-h); box-sizing: border-box; border-radius: 9999px; }
+    #step-select { padding-left: var(--ui-pad); padding-right: var(--ui-pad); }
+    #exec-capsule > #btn-play, #view-capsule > #btn-new-only, #view-capsule > #btn-probe { display: inline-flex !important; }
+    #view-capsule > div > button { width: 100%; }
+    #zoom-group { height: var(--ui-h); box-sizing: border-box; border-radius: var(--ui-radius); border: 1px solid var(--ui-border); box-shadow: none !important; }
+    #zoom-group > button { height: 100%; min-height: 0; border: none; border-radius: 0; padding: 0; }
+    #view-menu button { height: 28px; min-height: 28px; padding: 0 8px; }
+
+    /* Tillståndsklasser i stället för att skriva om className */
+    #btn-play.is-running { background: #f59e0b !important; color: #0f172a !important; border-color: transparent !important; }
+    #btn-play.is-running:hover { background: #fbbf24 !important; }
+    #btn-probe.is-active, #btn-new-only.is-active, #btn-style-flat.is-active, #btn-style-curved.is-active {
+      background: #059669 !important; color: #ffffff !important; border-color: transparent !important;
+    }
+    #btn-probe.is-active:hover, #btn-new-only.is-active:hover, #btn-style-flat.is-active:hover, #btn-style-curved.is-active:hover { background: #10b981 !important; }
+    .dock-tabs > button.is-active { background: #059669 !important; color: #ffffff !important; border-color: transparent !important; }
+    #btn-resb[data-state="high"] { background: #fef3c7 !important; color: #92400e !important; border-color: transparent !important; }
+    #btn-resb[data-state="high"]:hover { background: #fde68a !important; }
+    #btn-resb[data-state="low"] { background: #ffe4e6 !important; color: #9f1239 !important; border-color: transparent !important; }
+    #btn-resb[data-state="low"]:hover { background: #fecdd3 !important; }
+    html.dark #btn-resb[data-state="high"] { background: rgba(120, 53, 15, 0.8) !important; color: #fde68a !important; }
+    html.dark #btn-resb[data-state="high"]:hover { background: rgba(146, 64, 14, 0.9) !important; }
+    html.dark #btn-resb[data-state="low"] { background: rgba(136, 19, 55, 0.8) !important; color: #fecdd3 !important; }
+    html.dark #btn-resb[data-state="low"]:hover { background: rgba(159, 18, 57, 0.9) !important; }
+    html.dark .dock-tabs > button:not(.is-active), html.dark .dock-actions button, html.dark #panel-serial button { background: #1e293b; color: #cbd5e1; }
+    html.dark .dock-tabs > button:not(.is-active):hover, html.dark .dock-actions button:hover { background: #334155; }
 </style>
 </head>
 <body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 h-screen overflow-hidden flex flex-col select-none transition-colors duration-200">
@@ -234,9 +292,6 @@
         </h1>
         <p id="guide-quote" class="text-xs italic text-slate-500 dark:text-slate-400 mt-1.5"></p>
       </div>
-
-      <!-- Stegindikator (dynamisk för alla steg) -->
-      <div id="step-progress" class="flex items-center gap-1"></div>
 
       <!-- Arkitekturkort -->
       <div class="rounded-xl bg-sky-50/90 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/70 p-3 text-xs space-y-1">
@@ -343,7 +398,7 @@
               <div class="pt-1 border-t border-slate-100 dark:border-slate-800">
                 <div class="text-[11px] text-slate-500 dark:text-slate-400 mb-1">Kabelstil</div>
                 <div class="grid grid-cols-2 gap-1">
-                  <button id="btn-style-flat" onclick="setWireStyle('flat')" class="px-2 py-1 rounded-lg bg-emerald-600 text-white font-semibold text-[11px]">
+                  <button id="btn-style-flat" onclick="setWireStyle('flat')" class="is-active px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium text-[11px]">
                     22 AWG Bockad
                   </button>
                   <button id="btn-style-curved" onclick="setWireStyle('curved')" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium text-[11px]">
@@ -395,7 +450,7 @@
         <!-- Flikrad -->
         <div class="dock-tabbar h-9 shrink-0 bg-slate-950/90 border-b border-slate-800 px-3 flex items-center justify-between gap-2 text-xs">
           <div class="dock-tabs flex items-center gap-1">
-            <button id="tab-scope" onclick="switchDockTab('scope')" class="px-3 py-1 rounded-md font-semibold bg-emerald-600 text-white transition flex items-center gap-1.5">
+            <button id="tab-scope" onclick="switchDockTab('scope')" class="is-active px-3 py-1 rounded-md font-medium text-slate-400 hover:text-white transition flex items-center gap-1.5">
               <span>📈</span>
               <span>Oscilloskop &amp; Logikanalysator</span>
             </button>
@@ -2133,13 +2188,10 @@ const STEP_CONFIG = {
 
       if (stepNum() === 1) {
         bRes.textContent = state.resb ? '/RESB: HÖG (5V)' : '/RESB: LÅG (0V)';
-        bRes.className = state.resb
-          ? 'px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 dark:bg-amber-950/80 dark:hover:bg-amber-900 text-amber-800 dark:text-amber-200 font-semibold border border-amber-300 dark:border-amber-700 transition mono text-[11px]'
-          : 'px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 dark:bg-rose-950/80 dark:hover:bg-rose-900 text-rose-800 dark:text-rose-200 font-semibold border border-rose-300 dark:border-rose-800 transition mono text-[11px]';
       } else {
         bRes.textContent = state.resb ? '↻ /RESET' : '/RESB=LÅG (INIT)';
-        bRes.className = 'px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 dark:bg-rose-950/80 dark:hover:bg-rose-900 text-rose-800 dark:text-rose-200 font-semibold border border-rose-300 dark:border-rose-800 transition mono text-[11px]';
       }
+      bRes.dataset.state = (stepNum() === 1 && state.resb) ? 'high' : 'low';
       bPhi.title = bPhi.textContent;
       bLed.title = bLed.textContent;
       bBus.title = bBus.textContent;
@@ -2528,12 +2580,12 @@ const STEP_CONFIG = {
         state.running = false;
         btn.innerHTML = `<span>&#9654;</span><span>Kör ${state.freqHz} Hz</span>`;
         btn.title = `Kör ${state.freqHz} Hz`;
-        btn.className = 'px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition flex items-center gap-1 shadow-sm';
+        btn.classList.remove('is-running');
       } else {
         state.running = true;
         btn.innerHTML = '<span>&#9208;</span><span>Pausa</span>';
         btn.title = 'Pausa klockan';
-        btn.className = 'px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold transition flex items-center gap-1 shadow-sm';
+        btn.classList.add('is-running');
         const halfPeriodMs = Math.round(500 / state.freqHz);
         state.timer = setInterval(() => stepHalfCycle(false), halfPeriodMs);
       }
@@ -2837,10 +2889,6 @@ const STEP_CONFIG = {
           return `<option value="${esc(k)}">Steg ${esc(k)} — ${esc(meta.title || '')}</option>`;
         }).join('');
       }
-      const prog = document.getElementById('step-progress');
-      if (prog) {
-        prog.innerHTML = STEP_KEYS.map(k => `<div id="prog-${esc(k)}" class="h-1.5 flex-1 rounded-full bg-slate-200 dark:bg-slate-800"></div>`).join('');
-      }
     }
 
     function selectStep(stepKey) {
@@ -2854,14 +2902,6 @@ const STEP_CONFIG = {
       document.getElementById('hdr-step-subtitle').textContent = meta.subtitle || '';
       const sel = document.getElementById('step-select');
       if (sel) sel.value = key;
-      const idx = STEP_KEYS.indexOf(key);
-      STEP_KEYS.forEach((k, i) => {
-        const seg = document.getElementById('prog-' + k);
-        if (seg) seg.className = i <= idx
-          ? 'h-1.5 flex-1 rounded-full bg-emerald-500 transition-colors'
-          : 'h-1.5 flex-1 rounded-full bg-slate-200 dark:bg-slate-800 transition-colors';
-      });
-
       document.getElementById('guide-kicker').textContent = meta.kicker || '';
       const tagEl = document.getElementById('guide-tag');
       if (tagEl) tagEl.textContent = meta.tag || '';
@@ -2945,10 +2985,7 @@ const STEP_CONFIG = {
     function updateOnlyNewButton() {
       const btn = document.getElementById('btn-new-only');
       if (!btn) return;
-      const hiddenCls = stepNum() >= 2 ? 'flex' : 'hidden';
-      btn.className = state.onlyNew
-        ? `${hiddenCls} px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white border border-emerald-500 shadow-md font-semibold transition items-center gap-1`
-        : `${hiddenCls} px-2.5 py-1.5 rounded-xl bg-white/95 dark:bg-slate-900/95 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md font-medium text-slate-700 dark:text-slate-200 transition items-center gap-1`;
+      btn.classList.toggle('is-active', !!state.onlyNew);
     }
 
     function renderChecklist() {
@@ -3156,9 +3193,7 @@ const STEP_CONFIG = {
       tabs.forEach(t => {
         document.getElementById('panel-' + t).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById('tab-' + t);
-        btn.className = t === tab
-          ? 'px-3 py-1 rounded-md font-semibold bg-emerald-600 text-white transition flex items-center gap-1.5'
-          : 'px-3 py-1 rounded-md font-medium text-slate-400 hover:text-white transition';
+        btn.classList.toggle('is-active', t === tab);
       });
       document.getElementById('scope-controls').classList.toggle('hidden', tab !== 'scope');
       if (tab === 'scope') drawOscilloscope();
@@ -3331,9 +3366,7 @@ const STEP_CONFIG = {
     function toggleProbeMode() {
       state.probeMode = !state.probeMode;
       const btn = document.getElementById('btn-probe');
-      btn.className = state.probeMode
-        ? 'px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white border border-emerald-500 shadow-md font-semibold transition flex items-center gap-1'
-        : 'px-2.5 py-1.5 rounded-xl bg-white/95 dark:bg-slate-900/95 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md font-medium text-slate-700 dark:text-slate-200 transition flex items-center gap-1';
+      btn.classList.toggle('is-active', state.probeMode);
       renderBoard();
       if (state.probeMode) showToast('Sond aktiv: klicka på valfri kabel eller krets på däcket!');
     }
@@ -3350,12 +3383,8 @@ const STEP_CONFIG = {
 
     function setWireStyle(style) {
       state.wireStyle = style;
-      document.getElementById('btn-style-flat').className = style === 'flat'
-        ? 'px-2 py-1 rounded-lg bg-emerald-600 text-white font-semibold text-[11px]'
-        : 'px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium text-[11px]';
-      document.getElementById('btn-style-curved').className = style === 'curved'
-        ? 'px-2 py-1 rounded-lg bg-emerald-600 text-white font-semibold text-[11px]'
-        : 'px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium text-[11px]';
+      document.getElementById('btn-style-flat').classList.toggle('is-active', style === 'flat');
+      document.getElementById('btn-style-curved').classList.toggle('is-active', style === 'curved');
       renderBoard();
     }
 
