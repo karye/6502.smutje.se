@@ -49,45 +49,15 @@
     #dock-resizer:focus-visible { box-shadow: inset 0 0 0 2px rgba(16, 185, 129, 0.55); }
     /* Låsta UI-rutnät i procent + ellipsis (oberoende av dynamisk text) */
     .slot-hidden { visibility: hidden !important; pointer-events: none !important; }
-    header.app-header { display: grid !important; grid-template-columns: 64% 34%; column-gap: 2%; align-items: center; }
+    header.app-header { display: grid !important; grid-template-columns: 27% 37% 34%; column-gap: 1%; align-items: center; }
     header.app-header .hdr-left { min-width: 0; overflow: hidden; }
     header.app-header .hdr-left > div:last-child { min-width: 0; flex: 1 1 auto; }
     header.app-header .hdr-left .font-semibold { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    #hdr-step-subtitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #guide-panel > #hdr-nav { flex: 0 0 auto; }
     #hdr-nav { display: grid !important; grid-template-columns: 28px minmax(0, 1fr) 28px; column-gap: 4px; align-items: center; width: 100%; min-width: 0; }
     #hdr-nav > button { width: 28px; padding-left: 0; padding-right: 0; text-align: center; }
     #hdr-nav > button:disabled { opacity: 0.3; cursor: not-allowed; }
     #step-select { width: 100%; max-width: none !important; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    #hdr-actions { display: grid !important; grid-template-columns: 32% 32% 32%; column-gap: 2%; align-items: center; width: 100%; min-width: 0; }
-    #hdr-actions > * { min-width: 0; width: 100%; overflow: hidden; }
-    #hdr-actions > *:nth-child(1) { grid-column: 1; justify-content: center; white-space: nowrap; text-overflow: ellipsis; }
-    #hdr-actions > *:nth-child(2) { grid-column: 2; }
-    #hdr-actions > *:nth-child(3) { grid-column: 3; }
-    #hdr-actions button { padding-left: 6px; padding-right: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
-    #hdr-actions span { overflow: hidden; text-overflow: ellipsis; }
-
-    #board-toolbar { position: absolute; top: 12px; left: 0; right: 0; z-index: 20; padding: 0 12px; display: grid; grid-template-columns: 58% 40%; column-gap: 2%; align-items: start; pointer-events: none; }
-    #board-toolbar > * { pointer-events: auto; min-width: 0; width: 100%; }
-    #exec-capsule { display: grid !important; grid-template-columns: 13% 9% 9% 16% 17% 12% 18%; column-gap: 1%; align-items: center; gap: 0; }
-    #exec-capsule > button, #exec-capsule > select { width: 100%; min-width: 0; padding-left: 5px; padding-right: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    #exec-capsule > #btn-play { display: flex !important; align-items: center; justify-content: center; gap: 3px; }
-    #exec-capsule button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    #exec-capsule > #btn-resb { text-align: center; }
-    #exec-capsule > #sel-rom, #exec-capsule > #sel-freq { text-align: center; }
-    #exec-capsule > .exec-badges { display: grid !important; grid-template-columns: 1.05fr 1.55fr 1fr; column-gap: 2px; align-items: center; min-width: 0; padding-left: 5px; margin-left: 0; overflow: hidden; }
-    #exec-capsule .exec-badges > span { min-width: 0; padding: 1px 2px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 10px; }
-    #exec-capsule #badge-bus.hidden { display: inline-block !important; visibility: hidden; }
-
-    #view-capsule { display: grid !important; grid-template-columns: 25% 14% 19% 38%; column-gap: 1.33%; align-items: center; }
-    #view-capsule > * { min-width: 0; width: 100%; }
-    #view-capsule > button, #view-capsule > div > button { width: 100%; min-width: 0; padding-left: 5px; padding-right: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    #btn-new-only { display: flex !important; align-items: center; justify-content: center; gap: 3px; }
-    #btn-probe { display: flex !important; align-items: center; justify-content: center; gap: 3px; }
-    #view-capsule button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    #zoom-group { display: grid !important; grid-template-columns: 26% 48% 26%; align-items: stretch; }
-    #zoom-group > button { width: 100%; padding-left: 0; padding-right: 0; text-align: center; }
-    #zoom-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
 
     /* Guidehuvud: fasta höjder och ellipsis */
     .guide-meta-row { display: grid !important; grid-template-columns: minmax(0, 1fr) 34%; column-gap: 8px; align-items: center; }
@@ -176,14 +146,28 @@
     #guide-prose .task-list-indicator { display: none; }
     #guide-prose label.task-list-control input { accent-color: #10b981; margin-top: 0.16rem; }
     #guide-arch-body code { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; }
+    /* Ny samlad toppbar: tre fasta zoner */
+    .hdr-left { display: grid !important; grid-template-columns: 32px minmax(0, 1fr) 88px; column-gap: 8px; align-items: center; min-width: 0; }
+    .hdr-left .brand-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #hdr-sim { display: grid; grid-template-columns: 22% 14% 14% 22% 21%; column-gap: 1.75%; align-items: center; min-width: 0; }
+    #hdr-view { display: grid; grid-template-columns: 20% 12% 16% 24% 13% 11%; column-gap: 0.8%; align-items: center; min-width: 0; }
+    #hdr-sim > *, #hdr-view > * { min-width: 0; width: 100%; }
+    #hdr-sim > button, #hdr-sim > select, #hdr-view > button, #hdr-view > div > button, .hdr-left > button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #hdr-sim > #btn-play, #hdr-view > #btn-new-only, #hdr-view > #btn-probe { display: inline-flex !important; align-items: center; justify-content: center; gap: 4px; }
+    #hdr-view button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #hdr-sim > #sel-freq { text-align: center; }
+    #view-menu select { width: 100%; height: var(--ui-h); box-sizing: border-box; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); padding: 0 var(--ui-pad); font-size: var(--ui-font); line-height: 1; }
+    #hdr-sim > #btn-play { display: flex !important; }
+
     /* Enhetligt knappsystem: samma höjd, radie, padding, kant och typografi */
     :root { --ui-h: 30px; --ui-radius: 9px; --ui-pad: 8px; --ui-font: 11.5px; --ui-border: rgba(148, 163, 184, 0.5); }
     html.dark { --ui-border: rgba(148, 163, 184, 0.32); }
-    #hdr-actions button,
     #hdr-nav > button, #step-select,
-    #exec-capsule > button, #exec-capsule > select,
-    #view-capsule > button, #view-capsule > div > button,
+    .hdr-left > button,
+    #hdr-sim > button, #hdr-sim > select,
+    #hdr-view > button, #hdr-view > div > button,
     #zoom-group > button,
+    #view-menu select,
     #view-menu button,
     .dock-tabs > button,
     .dock-actions button,
@@ -208,10 +192,7 @@
       box-shadow: none !important;
       transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
     }
-    #hdr-actions > span { height: var(--ui-h); box-sizing: border-box; border-radius: 9999px; }
-    #step-select { padding-left: var(--ui-pad); padding-right: var(--ui-pad); }
-    #exec-capsule > #btn-play, #view-capsule > #btn-new-only, #view-capsule > #btn-probe { display: inline-flex !important; }
-    #view-capsule > div > button { width: 100%; }
+    #step-select, #hdr-sim > select, #view-menu select { display: block; padding-left: var(--ui-pad); padding-right: var(--ui-pad); }
     #zoom-group { height: var(--ui-h); box-sizing: border-box; border-radius: var(--ui-radius); border: 1px solid var(--ui-border); box-shadow: none !important; }
     #zoom-group > button { height: 100%; min-height: 0; border: none; border-radius: 0; padding: 0; }
     #view-menu button { height: 28px; min-height: 28px; padding: 0 8px; }
@@ -241,26 +222,88 @@
   <!-- ===================================================================== -->
   <!-- 1. ENKEL, LUGN TOPPBAR (EN ENDA RAD — RÖD TRÅD MELLAN GUIDE & LABB)   -->
   <!-- ===================================================================== -->
-  <header class="app-header h-13 shrink-0 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-2 z-30">
-    <div class="hdr-left flex items-center gap-3 min-w-0">
+  <header class="app-header h-13 shrink-0 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 py-2 z-30">
+    <div class="hdr-left">
       <div class="w-8 h-8 rounded-lg bg-emerald-600 text-white font-bold mono text-xs flex items-center justify-center shadow-sm shrink-0">
         6502
       </div>
-      <div class="min-w-0">
-        <div class="flex items-center gap-2">
-          <span class="font-semibold text-sm text-slate-900 dark:text-white truncate">W65C02S 8-bitarsdator</span>
-        </div>
-        <p id="hdr-step-subtitle" class="text-[11px] text-slate-500 dark:text-slate-400 truncate hidden lg:block">
-          Strömmatning, 5× 10 kΩ pull-up, kontrollerad reset och 1 Hz systemklocka
-        </p>
-      </div>
-    </div>
-
-    <!-- Högerknappar -->
-    <div id="hdr-actions" class="hdr-actions flex items-center gap-1.5 shrink-0">
+      <span class="brand-title font-semibold text-sm text-slate-900 dark:text-white">W65C02S 8-bitarsdator</span>
       <button id="btn-toggle-guide" onclick="toggleGuidePanel()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 transition">
         📖 Dölj guide
       </button>
+    </div>
+
+    <div id="hdr-sim">
+      <button id="btn-play" onclick="toggleClockRun()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition flex items-center gap-1 shadow-sm">
+            <span>&#9654;</span>
+            <span>Kör 1,0 Hz</span>
+          </button>
+      <button onclick="stepHalfCycle()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-medium border border-slate-200 dark:border-slate-700 transition" title="Stega exakt en halv klockcykel (PHI2 växlar mellan LÅG adressfas och HÖG datafas)">
+            +&frac12; &Phi;2
+          </button>
+      <button onclick="stepFullCycle()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-medium border border-slate-200 dark:border-slate-700 transition" title="Stega en hel klockcykel (PHI2 LÅG + HÖG)">
+            +1 Cykel
+          </button>
+      <button id="btn-resb" onclick="handleResetAction()" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 dark:bg-rose-950/80 dark:hover:bg-rose-900 text-rose-800 dark:text-rose-200 font-semibold border border-rose-300 dark:border-rose-800 transition mono text-[11px]" title="Steg 1: Växla /RESB · Steg 2–3: Starta om CPU:ns resetsekvens">
+            /RESB: LÅG
+          </button>
+      <select id="sel-freq" onchange="changeClockFreq(this.value)" class="bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 text-[11px] mono text-slate-700 dark:text-slate-200">
+            <option value="0.5">0,5 Hz</option>
+            <option value="1" selected>1,0 Hz</option>
+            <option value="2">2,0 Hz</option>
+            <option value="5">5,0 Hz</option>
+          </select>
+    </div>
+
+    <div id="hdr-view">
+      <button id="btn-new-only" onclick="toggleOnlyNew()" class="slot-hidden px-2.5 py-1.5 rounded-xl bg-white/95 dark:bg-slate-900/95 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md font-medium text-slate-700 dark:text-slate-200 transition items-center gap-1" title="Framhäv enbart de kablar och komponenter som är nya i detta steg">
+            <span>✨</span>
+            <span>Nya i steget</span>
+          </button>
+      <button id="btn-probe" onclick="toggleProbeMode()" class="px-2.5 py-1.5 rounded-xl bg-white/95 dark:bg-slate-900/95 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md font-medium text-slate-700 dark:text-slate-200 transition flex items-center gap-1" title="Klicka på en kabel eller krets på däcket för att mäta signalen i oscilloskopet">
+            <span>🔬</span>
+            <span>Sond</span>
+          </button>
+
+      <div class="relative">
+        <button onclick="toggleViewMenu()" class="px-2.5 py-1.5 rounded-xl bg-white/95 dark:bg-slate-900/95 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md font-medium text-slate-700 dark:text-slate-200 transition">
+              ⚙️ Visning &#9662;
+            </button>
+        <div id="view-menu" class="hidden absolute right-0 mt-1.5 w-60 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-3 space-y-2.5 text-xs z-40">
+              <div class="font-semibold text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-1.5">
+                Kabel- &amp; kopplingsdäcksvy
+              </div>
+              <label class="flex items-center justify-between cursor-pointer">
+                <span class="text-slate-700 dark:text-slate-300">Röntgen (inre bleck)</span>
+                <input type="checkbox" id="chk-xray" onchange="setXray(this.checked)" class="accent-amber-500 rounded" />
+              </label>
+              <div class="pt-1 border-t border-slate-100 dark:border-slate-800">
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 mb-1">Kabelstil</div>
+                <div class="grid grid-cols-2 gap-1">
+                  <button id="btn-style-flat" onclick="setWireStyle('flat')" class="is-active px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium text-[11px]">
+                    22 AWG Bockad
+                  </button>
+                  <button id="btn-style-curved" onclick="setWireStyle('curved')" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium text-[11px]">
+                    Mjuk Dupont
+                  </button>
+                </div>
+              </div>
+
+              <div id="view-rom-wrap" class="hidden pt-1 border-t border-slate-100 dark:border-slate-800">
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 mb-1">ROM-svar (steg 3)</div>
+                <select id="sel-rom" onchange="changeRomMode(this.value)" class="w-full bg-sky-50 dark:bg-sky-950/70 border border-sky-200 dark:border-sky-800 rounded-lg px-2 py-1 text-[11px] mono text-sky-800 dark:text-sky-200 font-medium" title="Välj vad Arduino Mega svarar med på databussen i Steg 3">
+            <option value="nop" selected>ROM: $EA (NOP)</option>
+            <option value="loop">ROM: NOP + JMP $8000</option>
+          </select>
+              </div>
+        </div>
+      </div>
+
+      <div id="zoom-group" class="flex items-center bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700 rounded-xl shadow-md overflow-hidden">
+        <button onclick="zoomBy(-0.15)" class="px-2.5 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold text-slate-700 dark:text-slate-200">&minus;</button>
+        <button id="zoom-label" onclick="resetView()" class="px-2 py-1.5 mono text-[11px] font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800" title="Klicka för att återställa vy">100%</button>
+        <button onclick="zoomBy(0.15)" class="px-2.5 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold text-slate-700 dark:text-slate-200">+</button>
+      </div>
       <button id="btn-theme" onclick="toggleTheme()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 transition">
         🌙 Mörkt
       </button>
@@ -335,89 +378,8 @@
       <!-- ÖVRE DEL: Kopplingsdäckets Canvas med flytande kontroller -->
       <section id="board-section" class="relative flex-1 flex flex-col overflow-hidden">
 
-        <!-- Flytande verktygskapslar: låsta rutnätszoner i procent -->
-        <div id="board-toolbar">
-        <div id="exec-capsule" class="bg-white/95 dark:bg-slate-900/95 backdrop-blur px-2.5 py-1.5 rounded-xl border border-slate-200/90 dark:border-slate-700 shadow-md text-xs">
-          <button id="btn-play" onclick="toggleClockRun()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition flex items-center gap-1 shadow-sm">
-            <span>&#9654;</span>
-            <span>Kör 1,0 Hz</span>
-          </button>
-          <button onclick="stepHalfCycle()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-medium border border-slate-200 dark:border-slate-700 transition" title="Stega exakt en halv klockcykel (PHI2 växlar mellan LÅG adressfas och HÖG datafas)">
-            +&frac12; &Phi;2
-          </button>
-          <button onclick="stepFullCycle()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-medium border border-slate-200 dark:border-slate-700 transition" title="Stega en hel klockcykel (PHI2 LÅG + HÖG)">
-            +1 Cykel
-          </button>
-          <button id="btn-resb" onclick="handleResetAction()" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 dark:bg-rose-950/80 dark:hover:bg-rose-900 text-rose-800 dark:text-rose-200 font-semibold border border-rose-300 dark:border-rose-800 transition mono text-[11px]" title="Steg 1: Växla /RESB · Steg 2–3: Starta om CPU:ns resetsekvens">
-            /RESB: LÅG
-          </button>
-          <select id="sel-rom" onchange="changeRomMode(this.value)" class="slot-hidden bg-sky-50 dark:bg-sky-950/70 border border-sky-200 dark:border-sky-800 rounded-lg px-2 py-1 text-[11px] mono text-sky-800 dark:text-sky-200 font-medium" title="Välj vad Arduino Mega svarar med på databussen i Steg 3">
-            <option value="nop" selected>ROM: $EA (NOP)</option>
-            <option value="loop">ROM: NOP + JMP $8000</option>
-          </select>
-          <select id="sel-freq" onchange="changeClockFreq(this.value)" class="bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 text-[11px] mono text-slate-700 dark:text-slate-200">
-            <option value="0.5">0,5 Hz</option>
-            <option value="1" selected>1,0 Hz</option>
-            <option value="2">2,0 Hz</option>
-            <option value="5">5,0 Hz</option>
-          </select>
-
-          <div class="exec-badges pl-2 ml-1 border-l border-slate-200 dark:border-slate-700 mono text-[11px]">
-            <span id="badge-phi2" class="font-semibold text-slate-500 dark:text-slate-400">PHI2=0V</span>
-            <span id="badge-bus" class="hidden px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 font-semibold">A:$----</span>
-            <span id="badge-led" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">LED SLÄCKT</span>
-          </div>
-        </div>
-
-        <!-- Flytande visnings- och zoomkontroller -->
-        <div id="view-capsule" class="text-xs">
-          <button id="btn-new-only" onclick="toggleOnlyNew()" class="slot-hidden px-2.5 py-1.5 rounded-xl bg-white/95 dark:bg-slate-900/95 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md font-medium text-slate-700 dark:text-slate-200 transition items-center gap-1" title="Framhäv enbart de kablar och komponenter som är nya i detta steg">
-            <span>✨</span>
-            <span>Nya i steget</span>
-          </button>
-          <button id="btn-probe" onclick="toggleProbeMode()" class="px-2.5 py-1.5 rounded-xl bg-white/95 dark:bg-slate-900/95 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md font-medium text-slate-700 dark:text-slate-200 transition flex items-center gap-1" title="Klicka på en kabel eller krets på däcket för att mäta signalen i oscilloskopet">
-            <span>🔬</span>
-            <span>Sond</span>
-          </button>
-
-          <!-- Kompakt Visning-meny (ersätter raden av utspridda kryssrutor) -->
-          <div class="relative">
-            <button onclick="toggleViewMenu()" class="px-2.5 py-1.5 rounded-xl bg-white/95 dark:bg-slate-900/95 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md font-medium text-slate-700 dark:text-slate-200 transition">
-              ⚙️ Visning &#9662;
-            </button>
-            <div id="view-menu" class="hidden absolute right-0 mt-1.5 w-60 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-3 space-y-2.5 text-xs z-40">
-              <div class="font-semibold text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-1.5">
-                Kabel- &amp; kopplingsdäcksvy
-              </div>
-              <label class="flex items-center justify-between cursor-pointer">
-                <span class="text-slate-700 dark:text-slate-300">Röntgen (inre bleck)</span>
-                <input type="checkbox" id="chk-xray" onchange="setXray(this.checked)" class="accent-amber-500 rounded" />
-              </label>
-              <div class="pt-1 border-t border-slate-100 dark:border-slate-800">
-                <div class="text-[11px] text-slate-500 dark:text-slate-400 mb-1">Kabelstil</div>
-                <div class="grid grid-cols-2 gap-1">
-                  <button id="btn-style-flat" onclick="setWireStyle('flat')" class="is-active px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium text-[11px]">
-                    22 AWG Bockad
-                  </button>
-                  <button id="btn-style-curved" onclick="setWireStyle('curved')" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium text-[11px]">
-                    Mjuk Dupont
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Zoom -->
-          <div id="zoom-group" class="flex items-center bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700 rounded-xl shadow-md overflow-hidden">
-            <button onclick="zoomBy(-0.15)" class="px-2.5 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold text-slate-700 dark:text-slate-200">&minus;</button>
-            <button id="zoom-label" onclick="resetView()" class="px-2 py-1.5 mono text-[11px] font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800" title="Klicka för att återställa vy">100%</button>
-            <button onclick="zoomBy(0.15)" class="px-2.5 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold text-slate-700 dark:text-slate-200">+</button>
-          </div>
-        </div>
-        </div>
-
         <!-- Själva Pan/Zoom-ytan med Kopplingsdäck + Arduino Mega -->
-        <div id="board-viewport" class="flex-1 overflow-hidden cursor-grab active:cursor-grabbing flex items-center justify-center p-3 pt-14">
+        <div id="board-viewport" class="flex-1 overflow-hidden cursor-grab active:cursor-grabbing flex items-center justify-center p-3">
           <div id="board-stage" class="origin-center transition-transform duration-75 will-change-transform">
             <div id="board-mount"></div>
           </div>
@@ -1467,10 +1429,8 @@ const STEP_CONFIG = {
     }
 
     function svgDefsAndHeader(stepKey, H) {
-      const cfg = STEP_CONFIG[stepKey];
       const pal = svgThemePalette();
       const width = GEOM.W;
-      const descSvg = `<text x="48" y="46" fill="${pal.desc}" font-family="Inter, sans-serif" font-size="10.8">${esc(cfg.desc)}</text>`;
       return `
         <defs>
           <linearGradient id="bbBodyGrad" x1="0" y1="0" x2="0" y2="1">
@@ -1499,8 +1459,6 @@ const STEP_CONFIG = {
           .only-new-step .net-item[data-new="false"] { opacity: 0.20; }
         </style>
         <rect width="${width}" height="${H}" rx="14" fill="${pal.bg}"/>
-        <text x="48" y="29" fill="${pal.title}" font-family="Inter, sans-serif" font-size="15" font-weight="700">${esc(boardDisplayTitle(cfg.title))}</text>
-        ${descSvg}
       `;
     }
 
@@ -2145,43 +2103,16 @@ const STEP_CONFIG = {
     }
 
     function updateStatusBadges() {
-      const bPhi = document.getElementById('badge-phi2');
-      const bLed = document.getElementById('badge-led');
-      const bBus = document.getElementById('badge-bus');
       const bRes = document.getElementById('btn-resb');
-
-      if (state.phi2) {
-        bPhi.textContent = 'PHI2=5.0V';
-        bPhi.className = 'font-semibold text-emerald-600 dark:text-emerald-400';
-        bLed.textContent = 'LED TÄND';
-        bLed.className = 'px-1.5 py-0.5 rounded bg-red-100 dark:bg-red-950/80 text-red-700 dark:text-red-300 font-semibold';
-      } else {
-        bPhi.textContent = 'PHI2=0.0V';
-        bPhi.className = 'font-semibold text-slate-500 dark:text-slate-400';
-        bLed.textContent = 'LED SLÄCKT';
-        bLed.className = 'px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500';
+      if (bRes) {
+        if (stepNum() === 1) {
+          bRes.textContent = state.resb ? '/RESB: HÖG (5V)' : '/RESB: LÅG (0V)';
+        } else {
+          bRes.textContent = state.resb ? '↻ /RESET' : '/RESB=LÅG (INIT)';
+        }
+        bRes.dataset.state = (stepNum() === 1 && state.resb) ? 'high' : 'low';
+        bRes.title = bRes.textContent;
       }
-
-      if (stepNum() >= 2) {
-        bBus.classList.remove('hidden');
-        const dTxt = stepNum() >= 3
-          ? (state.data !== null ? ` · D:$${hex2(state.data)}` : ' · D:Hi-Z')
-          : '';
-        bBus.textContent = `A:$${hex4(state.addr)}${dTxt}`;
-      } else {
-        bBus.classList.add('hidden');
-      }
-
-      if (stepNum() === 1) {
-        bRes.textContent = state.resb ? '/RESB: HÖG (5V)' : '/RESB: LÅG (0V)';
-      } else {
-        bRes.textContent = state.resb ? '↻ /RESET' : '/RESB=LÅG (INIT)';
-      }
-      bRes.dataset.state = (stepNum() === 1 && state.resb) ? 'high' : 'low';
-      bPhi.title = bPhi.textContent;
-      bLed.title = bLed.textContent;
-      bBus.title = bBus.textContent;
-      bRes.title = bRes.textContent;
 
       const readout = document.getElementById('scope-readout');
       if (readout && state.hoverSampleIdx === null) {
@@ -2195,6 +2126,7 @@ const STEP_CONFIG = {
         }
       }
     }
+
 
     function stepHalfCycle(silent = false) {
       if (stepNum() >= 4) {
@@ -2973,7 +2905,6 @@ const STEP_CONFIG = {
       if (num === 1) state.onlyNew = false;
 
       const meta = STEP_META[key] || {};
-      document.getElementById('hdr-step-subtitle').textContent = meta.subtitle || '';
       const sel = document.getElementById('step-select');
       if (sel) sel.value = key;
       const idx = STEP_KEYS.indexOf(key);
@@ -3005,11 +2936,10 @@ const STEP_CONFIG = {
       const btnNew = document.getElementById('btn-new-only');
       if (btnNew) btnNew.classList.toggle('slot-hidden', !(num >= 2));
       updateOnlyNewButton();
-      document.getElementById('sel-rom').classList.toggle('slot-hidden', num !== 3);
+      const romWrap = document.getElementById('view-rom-wrap');
+      if (romWrap) romWrap.classList.toggle('hidden', num !== 3);
       const selEl = document.getElementById('step-select');
       if (selEl && selEl.options && selEl.options[selEl.selectedIndex]) selEl.title = selEl.options[selEl.selectedIndex].textContent || '';
-      const hdrSub = document.getElementById('hdr-step-subtitle');
-      if (hdrSub) hdrSub.title = meta.subtitle || '';
       const kickEl = document.getElementById('guide-kicker');
       if (kickEl) kickEl.title = kickEl.textContent;
       if (tagEl) tagEl.title = tagEl.textContent;
