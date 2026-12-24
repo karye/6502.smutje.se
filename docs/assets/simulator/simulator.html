@@ -999,7 +999,7 @@ void stepHalfCycles() {
       // STEG 2: 16-bitars Adressbuss A0–A15 i ett samlat orange bussknippe
       //         Alla transportsträckor går i korridorerna utanför däck & Arduino
       // -----------------------------------------------------------------------
-      if (stepNum >= 2) {
+      if (stepNum >= 2 && stepNum <= 11) {
         for (let i = 0; i < 12; i++) {
           const col = 34 + i;
           const pCpu = holeXY(1, 'j', col);
@@ -1066,7 +1066,8 @@ void stepHalfCycles() {
           title: 'R6: 220 Ω Förkopplingsmotstånd -> Klock-LED D1', desc: 'Begränsar strömmen genom den röda klock-lysdioden i kol 23' }
       ];
 
-      if (stepNum >= 3) {
+      const hasEeprom = (state.step === '10b' || stepNum >= 11);
+      if (stepNum >= 3 && !hasEeprom && state.step !== '10a') {
         for (let b = 0; b < 8; b++) {
           const rCol = 49 + b;
           const cpuCol = 33 + b;
@@ -1121,7 +1122,9 @@ void stepHalfCycles() {
             ]
           });
         }
+      }
 
+      if (stepNum >= 3 && stepNum <= 11 && state.step !== '10a') {
         const ardD3 = arduinoPinXY('D3');
         const cpuRwb = holeXY(1, 'a', 32);
         addWire({
@@ -1139,6 +1142,200 @@ void stepHalfCycles() {
             { x: ardD3.x, y: ardD3.y }
           ]
         });
+      }
+
+      // =====================================================================
+      // STEG 4–13: Kablar för knappar, LCD, VIA, 74HC00, SRAM, EEPROM, klocka & IRQ
+      // =====================================================================
+      let laneL = 0, laneR = 0, laneA = 0;
+      const wireBetweenDecks = (deckA, rowA, colA, deckB, rowB, colB, spec) => {
+        const a = holeXY(deckA, rowA, colA), b = holeXY(deckB, rowB, colB);
+        const side = spec.side || (colA <= 30 && colB <= 30 ? 'L' : 'R');
+        const lane = side === 'L' ? laneL++ : laneR++;
+        const xEdge = side === 'L' ? 16 + (lane % 16) * 1.9 : 700 + (lane % 40) * 1.9;
+        const bottomA = ['f', 'g', 'h', 'i', 'j'].includes(rowA);
+        const bottomB = ['f', 'g', 'h', 'i', 'j'].includes(rowB);
+        const escA = DECK_Y[deckA] + BB_H + 6 + (lane % 8) * 1.2;
+        const escB = DECK_Y[deckB] + BB_H + 6 + ((lane + 3) % 8) * 1.2;
+        const pts = [];
+        pts.push(a);
+        if (bottomA) pts.push({ x: a.x, y: escA });
+        pts.push({ x: xEdge, y: bottomA ? escA : a.y });
+        if (bottomB) {
+          pts.push({ x: xEdge, y: escB });
+          pts.push({ x: b.x, y: escB });
+        } else {
+          pts.push({ x: xEdge, y: b.y });
+        }
+        pts.push(b);
+        addWire({
+          stepAdded: spec.stepAdded || stepNum,
+          net: spec.net, color: spec.color || '#f59e0b', width: spec.width || 1.55,
+          title: spec.title,
+          fromLbl: spec.fromLbl || `Däck ${deckA} · ${rowA}${colA}`,
+          toLbl: spec.toLbl || `Däck ${deckB} · ${rowB}${colB}`,
+          note: spec.note || '',
+          pts
+        });
+      };
+      const wireToArduino = (deckA, rowA, colA, pinId, spec) => {
+        const a = holeXY(deckA, rowA, colA), b = arduinoPinXY(pinId);
+        const lane = laneA++;
+        const xEdge = 744 + (lane % 18) * 2.1;
+        addWire({
+          stepAdded: spec.stepAdded || stepNum,
+          net: spec.net, color: spec.color || '#0ea5e9', width: spec.width || 1.55,
+          title: spec.title,
+          fromLbl: spec.fromLbl || `Däck ${deckA} · ${rowA}${colA}`,
+          toLbl: `Arduino Mega · ${pinId}`,
+          note: spec.note || '',
+          ardPlug: { x: b.x, y: b.y, side: b.ardSide },
+          pts: [a, { x: xEdge, y: a.y }, { x: xEdge, y: b.y }, b]
+        });
+      };
+      const railWire = (deckA, rowA, colA, railRow, spec) => {
+        const a = holeXY(deckA, rowA, colA), b = holeXY(deckA, railRow, colA);
+        addWire({
+          stepAdded: spec.stepAdded || stepNum,
+          net: spec.net, color: spec.color || (railRow.includes('p') ? '#dc2626' : '#1e293b'), width: 1.4,
+          title: spec.title, fromLbl: `Däck ${deckA} · ${rowA}${colA}`, toLbl: `Däck ${deckA} · ${railRow}${colA}`,
+          note: spec.note || '', pts: [a, b]
+        });
+      };
+
+      // --- STEG 4: SYNC + knappar ---
+      if (stepNum >= 4 && state.step !== '10a') {
+        if (stepNum <= 11) {
+          wireToArduino(1, 'h', 32, 'D13', { stepAdded: 4, net: 'NET_SYNC', color: '#a855f7', title: 'SYNC (CPU pin 7 h32 → Arduino D13)', note: 'HÖG vid opcode-fetch' });
+          wireToArduino(3, 'a', 31, 'D11', { stepAdded: 4, net: 'NET_BTN1', color: '#10b981', title: 'BTN1 (Klock) → Arduino D11', note: 'Stega en klockcykel' });
+          wireToArduino(3, 'a', 37, 'D12', { stepAdded: 4, net: 'NET_BTN2', color: '#8b5cf6', title: 'BTN2 (Instr) → Arduino D12', note: 'Kör till nästa instruktion' });
+        }
+        railWire(3, 'j', 29, 'bg', { stepAdded: 4, net: 'NET_BTN1', title: 'BTN1 → GND', note: 'Sluter mot jord vid tryck' });
+        railWire(3, 'j', 35, 'bg', { stepAdded: 4, net: 'NET_BTN2', title: 'BTN2 → GND', note: 'Sluter mot jord vid tryck' });
+      }
+
+      // --- STEG 5–6: LCD + trimpot på Arduino ---
+      if (stepNum >= 5 && stepNum <= 6) {
+        railWire(3, 'e', 45, 'tg', { stepAdded: 5, net: 'PWR_GND', title: 'LCD pin 1 (VSS) → GND' });
+        railWire(3, 'e', 46, 'tp', { stepAdded: 5, net: 'PWR_5V', title: 'LCD pin 2 (VDD) → +5V' });
+        railWire(3, 'e', 40, 'tp', { stepAdded: 5, net: 'PWR_5V', title: 'Trimpot → +5V' });
+        railWire(3, 'e', 42, 'tg', { stepAdded: 5, net: 'PWR_GND', title: 'Trimpot → GND' });
+        wireBetweenDecks(3, 'e', 41, 3, 'e', 47, { stepAdded: 5, net: 'LCD_VO', side: 'R', color: '#f97316', title: 'Trimpot → LCD VO (pin 3)' });
+        wireToArduino(3, 'e', 48, 'D5', { stepAdded: 5, net: 'LCD_RS', color: '#14b8a6', title: 'LCD RS (pin 4) → Arduino D5' });
+        wireToArduino(3, 'e', 50, 'D6', { stepAdded: 5, net: 'LCD_E', color: '#10b981', title: 'LCD E (pin 6) → Arduino D6' });
+        [[55, 'D10'], [56, 'D9'], [57, 'D8'], [58, 'D7']].forEach(([col, pin], i) => {
+          wireToArduino(3, 'e', col, pin, { stepAdded: 5, net: 'BUS_DATA', color: '#60a5fa', title: `LCD DB${4 + i} → Arduino ${pin}` });
+        });
+      }
+
+      // --- STEG 7+: VIA, 74HC00 och LCD direkt på VIA ---
+      if (stepNum >= 7 && state.step !== '10a') {
+        railWire(3, 'h', 6, 'bg', { stepAdded: 7, net: 'PWR_GND', title: 'W65C22S pin 1 (VSS) → GND' });
+        railWire(3, 'h', 25, 'bp', { stepAdded: 7, net: 'PWR_5V', title: 'W65C22S pin 20 (VDD) → +5V' });
+        railWire(2, 'e', 44, 'tp', { stepAdded: 7, net: 'PWR_5V', title: '74HC00 pin 14 (VCC) → +5V' });
+        railWire(2, 'f', 50, 'bg', { stepAdded: 7, net: 'PWR_GND', title: '74HC00 pin 7 (GND) → GND' });
+        railWire(3, 'e', 45, 'tg', { stepAdded: 5, net: 'PWR_GND', title: 'LCD pin 1 (VSS) → GND' });
+        railWire(3, 'e', 46, 'tp', { stepAdded: 5, net: 'PWR_5V', title: 'LCD pin 2 (VDD) → +5V' });
+        railWire(3, 'e', 40, 'tp', { stepAdded: 5, net: 'PWR_5V', title: 'Trimpot → +5V' });
+        railWire(3, 'e', 42, 'tg', { stepAdded: 5, net: 'PWR_GND', title: 'Trimpot → GND' });
+        wireBetweenDecks(3, 'e', 41, 3, 'e', 47, { stepAdded: 5, net: 'LCD_VO', side: 'R', color: '#f97316', title: 'Trimpot → LCD VO (pin 3)' });
+
+        // VIA-styrning och bussar från CPU
+        wireBetweenDecks(1, 'd', 29, 3, 'd', 21, { stepAdded: 7, net: 'NET_PHI2', color: '#22c55e', title: 'PHI2: CPU pin 37 → VIA pin 25' });
+        wireBetweenDecks(1, 'd', 32, 3, 'd', 24, { stepAdded: 7, net: 'NET_RWB', color: '#10b981', title: 'RWB: CPU pin 34 → VIA pin 22' });
+        wireBetweenDecks(1, 'd', 26, 3, 'd', 12, { stepAdded: 7, net: 'NET_RESET', color: '#eab308', title: 'RESB: CPU pin 40 → VIA pin 34' });
+        for (let r = 0; r < 4; r++) {
+          wireBetweenDecks(1, 'h', 34 + r, 3, 'd', 8 + r, { stepAdded: 7, net: `NET_A${r}`, color: '#f59e0b', title: `A${r} → VIA RS${r}` });
+        }
+        for (let b = 0; b < 8; b++) {
+          wireBetweenDecks(1, 'd', 33 + b, 3, 'd', 13 + b, { stepAdded: 7, net: `NET_D${b}`, color: '#3b82f6', title: `D${b}: CPU ↔ VIA pin ${33 - b}` });
+        }
+        // VIA → LCD (PA0→RS, PA2→E, PB0–PB7→DB0–DB7)
+        wireBetweenDecks(3, 'h', 7, 3, 'e', 48, { stepAdded: 7, net: 'VIA_LCD_RS', color: '#14b8a6', title: 'VIA PA0 (pin 2) → LCD RS (pin 4)' });
+        wireBetweenDecks(3, 'h', 9, 3, 'e', 50, { stepAdded: 7, net: 'VIA_LCD_E', color: '#10b981', title: 'VIA PA2 (pin 4) → LCD E (pin 6)' });
+        for (let b = 0; b < 8; b++) {
+          wireBetweenDecks(3, 'h', 15 + b, 3, 'e', 51 + b, { stepAdded: 7, net: `VIA_LCD_D${b}`, color: '#38bdf8', title: `VIA PB${b} (pin ${10 + b}) → LCD DB${b} (pin ${7 + b})` });
+        }
+        // Adressavkodning 74HC00
+        if (stepNum <= 10) {
+          railWire(3, 'd', 22, 'tp', { stepAdded: 7, net: 'VIA_CS1', title: 'VIA CS1 (pin 24) → +5V' });
+          wireBetweenDecks(1, 'd', 41, 2, 'f', 44, { stepAdded: 7, net: 'NET_A15', color: '#d97706', title: 'A15 → 74HC00 pin 1 & 2 (U4A)' });
+          wireBetweenDecks(1, 'd', 42, 2, 'f', 48, { stepAdded: 7, net: 'NET_A14', color: '#d97706', title: 'A14 → 74HC00 pin 5 (U4B)' });
+          wireBetweenDecks(2, 'f', 49, 3, 'd', 23, { stepAdded: 7, net: 'VIA_CS2', color: '#eab308', title: '74HC00 pin 6 → VIA /CS2 (pin 23)' });
+        } else {
+          wireBetweenDecks(1, 'd', 41, 3, 'd', 22, { stepAdded: 11, net: 'NET_A15', color: '#eab308', title: 'CPU A15 → VIA CS1 (pin 24)' });
+          wireBetweenDecks(1, 'd', 42, 3, 'd', 23, { stepAdded: 11, net: 'NET_A14', color: '#f59e0b', title: 'CPU A14 → VIA /CS2 (pin 23)' });
+        }
+      }
+
+      // --- STEG 9+: SRAM ---
+      if (stepNum >= 9 && state.step !== '10a') {
+        railWire(2, 'd', 6, 'tp', { stepAdded: 9, net: 'PWR_5V', title: '62256 pin 28 (VCC) → +5V' });
+        railWire(2, 'h', 19, 'bg', { stepAdded: 9, net: 'PWR_GND', title: '62256 pin 14 (VSS) → GND' });
+        railWire(2, 'd', 12, 'tg', { stepAdded: 9, net: 'PWR_GND', title: '62256 /OE (pin 22) → GND' });
+        const sramA = [15, 14, 13, 12, 11, 10, 9, 8];
+        for (let b = 0; b < 8; b++) {
+          wireBetweenDecks(1, 'h', 34 + b, 2, 'h', sramA[b], { stepAdded: 9, net: `NET_A${b}`, color: '#f59e0b', title: `A${b}: CPU → SRAM` });
+        }
+        const sramD = [[16, 'h'], [17, 'h'], [18, 'h'], [19, 'd'], [18, 'd'], [17, 'd'], [16, 'd'], [15, 'd']];
+        for (let b = 0; b < 8; b++) {
+          wireBetweenDecks(1, 'd', 33 + b, 2, sramD[b][1], sramD[b][0], { stepAdded: 9, net: `NET_D${b}`, color: '#2563eb', title: `D${b}: CPU ↔ SRAM` });
+        }
+        if (stepNum <= 10) {
+          wireBetweenDecks(1, 'd', 32, 2, 'd', 7, { stepAdded: 9, net: 'NET_RWB', color: '#10b981', title: 'CPU RWB → SRAM /WE (pin 27)' });
+          wireBetweenDecks(2, 'e', 47, 2, 'd', 14, { stepAdded: 9, net: 'SRAM_CE', color: '#22c55e', title: '74HC00 U4D pin 11 → SRAM /CE (pin 20)' });
+        } else {
+          wireBetweenDecks(1, 'd', 41, 2, 'd', 14, { stepAdded: 11, net: 'NET_A15', color: '#22c55e', title: 'CPU A15 → SRAM /CE (pin 20)' });
+          wireBetweenDecks(1, 'd', 42, 2, 'h', 6, { stepAdded: 11, net: 'NET_A14', color: '#f59e0b', title: 'CPU A14 → SRAM A14 (pin 1)' });
+          wireBetweenDecks(1, 'd', 32, 2, 'f', 47, { stepAdded: 11, net: 'NET_RWB', color: '#10b981', title: 'CPU RWB → 74HC00 U4B' });
+          wireBetweenDecks(1, 'd', 29, 2, 'e', 47, { stepAdded: 11, net: 'NET_PHI2', color: '#22c55e', title: 'PHI2 → 74HC00 U4C' });
+        }
+      }
+
+      // --- STEG 10b+: EEPROM ---
+      if (hasEeprom && state.step !== '10a') {
+        railWire(2, 'd', 24, 'tp', { stepAdded: 10, net: 'PWR_5V', title: 'AT28C256 pin 28 (VCC) → +5V' });
+        railWire(2, 'd', 25, 'tp', { stepAdded: 10, net: 'PWR_5V', title: 'AT28C256 pin 27 (/WE) → +5V' });
+        railWire(2, 'd', 30, 'tg', { stepAdded: 10, net: 'PWR_GND', title: 'AT28C256 pin 22 (/OE) → GND' });
+        railWire(2, 'h', 37, 'bg', { stepAdded: 10, net: 'PWR_GND', title: 'AT28C256 pin 14 (VSS) → GND' });
+        wireBetweenDecks(1, 'd', 42, 2, 'h', 24, { stepAdded: 10, net: 'NET_A14', color: '#f59e0b', title: 'CPU A14 → EEPROM A14 (pin 1)' });
+        if (stepNum <= 10) {
+          wireBetweenDecks(1, 'd', 41, 2, 'f', 44, { stepAdded: 10, net: 'NET_A15', color: '#d97706', title: 'CPU A15 → 74HC00 (EEPROM-avkodning)' });
+          wireBetweenDecks(2, 'f', 46, 2, 'd', 30, { stepAdded: 10, net: 'EEP_CE', color: '#a855f7', title: '74HC00 pin 3 → EEPROM /CE (pin 20)' });
+        } else {
+          wireBetweenDecks(1, 'd', 41, 2, 'f', 44, { stepAdded: 11, net: 'NET_A15', color: '#d97706', title: 'CPU A15 → 74HC00 pin 1 (U4A)' });
+          wireBetweenDecks(1, 'd', 42, 2, 'f', 45, { stepAdded: 11, net: 'NET_A14', color: '#f59e0b', title: 'CPU A14 → 74HC00 pin 2 (U4A)' });
+          wireBetweenDecks(2, 'f', 46, 2, 'd', 30, { stepAdded: 11, net: 'EEP_CE', color: '#a855f7', title: '74HC00 pin 3 → EEPROM /CE (pin 20)' });
+        }
+        for (let off = 1; off <= 9; off++) {
+          const a = holeXY(2, 'j', 6 + off), b = holeXY(2, 'j', 24 + off);
+          addWire({
+            stepAdded: 10, net: `NET_EEP_A_${off}`, color: '#f59e0b', width: 1.5,
+            title: `Adressbygel SRAM → EEPROM (A${off})`, fromLbl: `Däck 2 · j${6 + off}`, toLbl: `Däck 2 · j${24 + off}`,
+            note: 'Kedjad adressledning på Däck 2', shortArc: -5 - (off % 3) * 2,
+            pts: [a, b]
+          });
+        }
+      }
+
+      // --- STEG 12–13: oscillator, 74HC393, RC-reset ---
+      if (stepNum >= 12) {
+        railWire(1, 'e', 2, 'tp', { stepAdded: 12, net: 'PWR_5V', title: 'Oscillator pin 14 → +5V' });
+        railWire(1, 'e', 8, 'tg', { stepAdded: 12, net: 'PWR_GND', title: 'Oscillator pin 7 → GND' });
+        railWire(1, 'e', 10, 'tp', { stepAdded: 12, net: 'PWR_5V', title: '74HC393 pin 14 → +5V' });
+        railWire(1, 'f', 16, 'bg', { stepAdded: 12, net: 'PWR_GND', title: '74HC393 pin 7 → GND' });
+        wireBetweenDecks(1, 'e', 8, 1, 'f', 10, { stepAdded: 12, net: 'CLK_16M', color: '#22c55e', title: '16 MHz (Osc pin 8) → 74HC393 pin 1 (1CLK)' });
+        wireBetweenDecks(1, 'f', 15, 1, 'd', 29, { stepAdded: 12, net: 'NET_PHI2', color: '#22c55e', title: '1,000 MHz PHI2: 74HC393 1Q3 (pin 6) → CPU pin 37' });
+        wireBetweenDecks(1, 'a', 18, 1, 'd', 26, { stepAdded: 12, net: 'NET_RESET', color: '#eab308', title: '/RESET: RC-krets (kol 18) → CPU pin 40' });
+        railWire(1, 'a', 18, 'tp', { stepAdded: 12, net: 'NET_RESET', title: '10 kΩ reset pull-up → +5V' });
+        railWire(1, 'j', 19, 'bg', { stepAdded: 12, net: 'PWR_GND', title: 'Reset-kondensator 10 µF → GND' });
+      }
+
+      // --- STEG 13: knappar till VIA + IRQ ---
+      if (state.step === '13') {
+        wireBetweenDecks(3, 'a', 31, 3, 'd', 6, { stepAdded: 13, net: 'NET_BTN1', color: '#e11d48', title: 'BTN1 → VIA CA1 (pin 40)' });
+        wireBetweenDecks(3, 'a', 37, 3, 'h', 14, { stepAdded: 13, net: 'NET_BTN2', color: '#0284c7', title: 'BTN2 → VIA PA7 (pin 9)' });
+        wireBetweenDecks(3, 'd', 25, 1, 'h', 29, { stepAdded: 13, net: 'NET_IRQ', color: '#e11d48', side: 'R', title: 'VIA /IRQ (pin 21) → CPU IRQB (pin 4)' });
       }
 
       resistors.forEach(r => {
@@ -1490,7 +1687,7 @@ void stepHalfCycles() {
     }
 
     function drawLCD16x2SVG() {
-      const x = colX(45) - 4, y = holeXY(3, 'e', 45).y - 4;
+      const x = colX(45) - 4, y = holeXY(3, 'e', 45).y + 3;
       return `
         <g class="net-item" data-net="IC_LCD16X2" data-new="false" data-title="LCD 16×2 (HD44780, Däck 3 kol 45–60)" data-desc="Parallell LCD 16×2 med kontrastpotentiometer.">
           <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(16 * 9 + 8).toFixed(1)}" height="36" rx="1.8" fill="#1e293b" stroke="#0f172a" stroke-width="0.9"/>
@@ -1529,7 +1726,7 @@ void stepHalfCycles() {
 
     function drawOscillatorCanSVG() {
       const x1 = colX(2) - 4, x2 = colX(8) + 4;
-      const y1 = holeXY(1, 'e', 2).y - 3, y2 = holeXY(1, 'f', 2).y + 3;
+      const y1 = holeXY(1, 'e', 2).y + 2, y2 = holeXY(1, 'f', 2).y - 2;
       return `
         <g class="net-item" data-net="IC_OSC16" data-new="false" data-title="16,000 MHz kristalloscillator (DIL-14, Däck 1 kol 2–8)" data-desc="16 MHz klockkälla; delas med 16 av 74HC393 till 1 MHz.">
           <rect x="${x1.toFixed(1)}" y="${y1.toFixed(1)}" width="${(x2 - x1).toFixed(1)}" height="${(y2 - y1).toFixed(1)}" rx="2.2" fill="#94a3b8" stroke="#475569" stroke-width="0.9"/>
