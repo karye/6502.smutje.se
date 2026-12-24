@@ -898,7 +898,7 @@ void stepHalfCycles() {
       const ard5V = arduinoPinXY('5V');
       const bb5V = holeXY(1, 'tp', 61);
       addWire({
-        stepAdded: 1, net: 'PWR_5V', color: '#dc2626', width: 2.2,
+        stepAdded: 1, net: 'PWR_5V', color: '#dc2626',
         title: 'Arduino Mega 5V -> Däck 1 övre +5V-räls (kol 61)',
         fromLbl: 'Arduino Mega · 5V',
         toLbl: 'Däck 1 · +5V (kol 61)',
@@ -915,7 +915,7 @@ void stepHalfCycles() {
       const ardGnd = arduinoPinXY('GND1');
       const bbGnd = holeXY(1, 'tg', 60);
       addWire({
-        stepAdded: 1, net: 'PWR_GND', color: '#1e293b', width: 2.2,
+        stepAdded: 1, net: 'PWR_GND', color: '#1e293b',
         title: 'Arduino Mega GND -> Däck 1 övre GND-räls (kol 60)',
         fromLbl: 'Arduino Mega · GND',
         toLbl: 'Däck 1 · GND (kol 60)',
@@ -950,7 +950,7 @@ void stepHalfCycles() {
       const ardD4 = arduinoPinXY('D4');
       const cpuResb = holeXY(1, 'a', 26);
       addWire({
-        stepAdded: 1, net: 'NET_RESB', color: '#eab308', width: 2.2,
+        stepAdded: 1, net: 'NET_RESB', color: '#eab308',
         title: 'Kontrollerad /RESB: Arduino D4 -> W65C02S RESB (pin 40)',
         fromLbl: 'Arduino Mega · Pin 4',
         toLbl: 'Däck 1 · a26 (RESB)',
@@ -968,7 +968,7 @@ void stepHalfCycles() {
       const ardD2 = arduinoPinXY('D2');
       const cpuPhi2 = holeXY(1, 'a', 29);
       addWire({
-        stepAdded: 1, net: 'NET_PHI2', color: '#16a34a', width: 2.2,
+        stepAdded: 1, net: 'NET_PHI2', color: '#16a34a',
         title: 'Systemklocka PHI2: Arduino D2 -> W65C02S PHI2 (pin 37)',
         fromLbl: 'Arduino Mega · Pin 2',
         toLbl: 'Däck 1 · a29 (PHI2)',
@@ -1014,7 +1014,7 @@ void stepHalfCycles() {
           const yCorr = 240 + (11 - i) * 2.4;
           const xTrunk = 746 - i * 2.4;
           addWire({
-            stepAdded: 2, net: 'BUS_ADDR', bitIdx: i, color: '#d97706', width: 1.85,
+            stepAdded: 2, net: 'BUS_ADDR', bitIdx: i, color: '#d97706',
             title: `Adress A${i}: W65C02S pin ${9 + i} (j${col}) -> Arduino A${i}`,
             fromLbl: `Däck 1 · j${col} (A${i})`,
             toLbl: `Arduino Mega · A${i}`,
@@ -1038,7 +1038,7 @@ void stepHalfCycles() {
           const yTopCorr = 42 - idx * 2.4;
           const xTrunk = 746 - aNum * 2.4;
           addWire({
-            stepAdded: 2, net: 'BUS_ADDR', bitIdx: aNum, color: '#d97706', width: 1.85,
+            stepAdded: 2, net: 'BUS_ADDR', bitIdx: aNum, color: '#d97706',
             title: `Adress A${aNum}: W65C02S pin ${37 - aNum} (a${col}) -> Arduino A${aNum}`,
             fromLbl: `Däck 1 · a${col} (A${aNum})`,
             toLbl: `Arduino Mega · A${aNum}`,
@@ -1093,7 +1093,7 @@ void stepHalfCycles() {
           const pResTop = holeXY(1, 'a', rCol);
           const yJump = 46 + b * 2.2;
           addWire({
-            stepAdded: 3, net: 'BUS_DATA', bitIdx: b, color: '#0284c7', width: 1.8,
+            stepAdded: 3, net: 'BUS_DATA', bitIdx: b, color: '#0284c7',
             title: `Databygel D${b}: W65C02S pin ${33 - b} (a${cpuCol}) -> 100 Ω R${7 + b} (a${rCol})`,
             fromLbl: `Däck 1 · a${cpuCol} (D${b})`,
             toLbl: `Däck 1 · a${rCol} (R${7 + b})`,
@@ -1113,7 +1113,7 @@ void stepHalfCycles() {
           const xTrunkD = 674 + b * 2.4;
           const yUnderArd = 652.8 - b * 2.4;
           addWire({
-            stepAdded: 3, net: 'BUS_DATA', bitIdx: b, color: '#0284c7', width: 1.85,
+            stepAdded: 3, net: 'BUS_DATA', bitIdx: b, color: '#0284c7',
             title: `Databuss D${b}: Däck 1 j${rCol} (efter 100 Ω) -> Arduino Pin ${22 + b} (PA${b})`,
             fromLbl: `Däck 1 · j${rCol} (D${b})`,
             toLbl: `Arduino Mega · Pin ${22 + b} (PA${b})`,
@@ -1135,7 +1135,7 @@ void stepHalfCycles() {
         const ardD3 = arduinoPinXY('D3');
         const cpuRwb = holeXY(1, 'a', 32);
         addWire({
-          stepAdded: 3, net: 'NET_RWB', color: '#9333ea', width: 2.15,
+          stepAdded: 3, net: 'NET_RWB', color: '#9333ea',
           title: 'Styrlinje RWB (Read/Write): W65C02S pin 34 (a32) -> Arduino D3',
           fromLbl: 'Däck 1 · a32 (RWB)',
           toLbl: 'Arduino Mega · Pin 3',
@@ -1177,7 +1177,7 @@ void stepHalfCycles() {
         pts.push(b);
         addWire({
           stepAdded: spec.stepAdded || stepNum,
-          net: spec.net, color: spec.color || '#f59e0b', width: spec.width || 1.55,
+          net: spec.net, color: spec.color || '#f59e0b',
           title: spec.title,
           fromLbl: spec.fromLbl || `Däck ${deckA} · ${rowA}${colA}`,
           toLbl: spec.toLbl || `Däck ${deckB} · ${rowB}${colB}`,
@@ -1191,7 +1191,7 @@ void stepHalfCycles() {
         const xEdge = 744 + (lane % 18) * 2.1;
         addWire({
           stepAdded: spec.stepAdded || stepNum,
-          net: spec.net, color: spec.color || '#0ea5e9', width: spec.width || 1.55,
+          net: spec.net, color: spec.color || '#0ea5e9',
           title: spec.title,
           fromLbl: spec.fromLbl || `Däck ${deckA} · ${rowA}${colA}`,
           toLbl: `Arduino Mega · ${pinId}`,
@@ -1204,7 +1204,7 @@ void stepHalfCycles() {
         const a = holeXY(deckA, rowA, colA), b = holeXY(deckA, railRow, colA);
         addWire({
           stepAdded: spec.stepAdded || stepNum,
-          net: spec.net, color: spec.color || (railRow.includes('p') ? '#dc2626' : '#1e293b'), width: 1.4,
+          net: spec.net, color: spec.color || (railRow.includes('p') ? '#dc2626' : '#1e293b'),
           title: spec.title, fromLbl: `Däck ${deckA} · ${rowA}${colA}`, toLbl: `Däck ${deckA} · ${railRow}${colA}`,
           note: spec.note || '', pts: [a, b]
         });
@@ -1317,7 +1317,7 @@ void stepHalfCycles() {
         for (let off = 1; off <= 9; off++) {
           const a = holeXY(2, 'j', 6 + off), b = holeXY(2, 'j', 24 + off);
           addWire({
-            stepAdded: 10, net: `NET_EEP_A_${off}`, color: '#f59e0b', width: 1.5,
+            stepAdded: 10, net: `NET_EEP_A_${off}`, color: '#f59e0b',
             title: `Adressbygel SRAM → EEPROM (A${off})`, fromLbl: `Däck 2 · j${6 + off}`, toLbl: `Däck 2 · j${24 + off}`,
             note: 'Kedjad adressledning på Däck 2', shortArc: -5 - (off % 3) * 2,
             pts: [a, b]
@@ -1831,10 +1831,12 @@ void stepHalfCycles() {
         </g>`;
     }
 
+    const WIRE_WIDTH = 2.0;
+
     function drawWireSVG(w) {
       const pFirst = w.pts[0];
       const pLast = w.pts[w.pts.length - 1];
-      const sw = w.width || 2.1;
+      const sw = WIRE_WIDTH;
       let pathD = '';
 
       if (w.shortArc) {
