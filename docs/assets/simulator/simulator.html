@@ -306,6 +306,27 @@
     #btn-probe-mode.probe-on { background: #0d9488 !important; color: #ffffff !important; border-color: #14b8a6 !important; }
     body.probe-mode #realistic-bb-svg .net-item { cursor: crosshair; }
     svg .net-item.scope-hot { opacity: 1 !important; filter: drop-shadow(0 0 4px rgba(52, 211, 153, 0.95)); }
+
+    /* Etapp 1: prototypens layout (fullbleed split-screen) */
+    #lab-main { padding: 0 !important; gap: 0 !important; max-width: none !important; }
+    #guide-panel { border-radius: 0 !important; }
+    #lab-bench { gap: 0 !important; }
+    #board-col { border-radius: 0 !important; border: 0 !important; background: #0b111e !important; }
+    html[data-theme="light"] #board-col { background: #e8eef6 !important; }
+    #instrument-dock { border-radius: 0 !important; border-left: 0 !important; border-right: 0 !important; border-bottom: 0 !important; transition: height .16s ease; }
+    #board-viewport { background: transparent; }
+    #guide-new-list .guide-new-row {
+      display: flex; align-items: flex-start; gap: 0.4rem; padding: 0.3rem 0.65rem; cursor: default;
+    }
+    #guide-new-list .guide-new-row:hover { background: rgba(16,185,129,.13); }
+    #guide-new-list .guide-new-row.guide-checked span.guide-row-label { text-decoration: line-through; opacity: .55; }
+    #guide-new-list .guide-check { margin-top: 0.1rem; flex-shrink: 0; }
+    #text-panel .admonition { margin: 0.8rem 0; }
+    @media (max-width: 900px) {
+      #lab-main { flex-direction: column; overflow-y: auto; }
+      #guide-panel { width: 100%; max-width: none; min-width: 0; max-height: 42vh; border-right: 0; border-bottom: 1px solid #1e293b; }
+      #lab-bench { min-height: 58vh; }
+    }
 </style>
   <script>
     (function () {
@@ -321,24 +342,34 @@
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
 
   <!-- Kompakt toppbar (WP1) -->
-  <header id="top-header" class="shrink-0 h-12 border-b border-slate-800 bg-slate-900/95 backdrop-blur sticky top-0 z-30">
-    <div class="h-full max-w-[1800px] mx-auto px-3 flex items-center justify-between gap-3 text-xs">
-      <div class="flex items-center gap-2 min-w-0">
-        <a href="../../index.html" title="Tillbaka till W65C02 8-bitarsdator" class="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold mono text-xs shrink-0">BB</a>
-        <div class="flex items-center gap-1 min-w-0">
+  <header id="top-header" class="shrink-0 border-b border-slate-800 bg-slate-900/95 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-none mx-auto px-4 py-2 flex items-center justify-between gap-3 text-xs">
+      <div class="flex items-center gap-3 min-w-0">
+        <a href="../../index.html" title="Tillbaka till W65C02 8-bitarsdator" class="w-8 h-8 rounded-lg bg-emerald-600 text-white font-bold mono text-[10px] flex items-center justify-center shadow-sm shrink-0">6502</a>
+        <div class="min-w-0 hidden lg:block">
+          <div class="flex items-center gap-2">
+            <span class="font-semibold text-sm text-white truncate">W65C02S 8-bitarsdator</span>
+            <span id="hdr-step-badge" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 whitespace-nowrap">Steg 1</span>
+          </div>
+          <p id="hdr-step-subtitle" class="text-[11px] text-slate-400 truncate hidden md:block max-w-[420px]"></p>
+        </div>
+        <div class="flex items-center gap-1 min-w-0 lg:ml-2">
           <button type="button" onclick="stepDelta(-1)" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition" title="Föregående steg" aria-label="Föregående steg">&lsaquo;</button>
-          <select id="step-select" onchange="selectStep(this.value)" class="max-w-[48vw] sm:max-w-[430px] bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-100 mono" title="Välj steg"></select>
+          <select id="step-select" onchange="selectStep(this.value)" class="max-w-[46vw] sm:max-w-[400px] bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-100 mono" title="Välj steg"></select>
           <button type="button" onclick="stepDelta(1)" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition" title="Nästa steg" aria-label="Nästa steg">&rsaquo;</button>
         </div>
       </div>
-      <div class="flex items-center gap-1.5">
-        <button id="btn-toggle-guide" onclick="toggleGuide()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium transition" title="Visa eller dölj stegguiden">&#9680; Dölj guide</button>
-        <button id="btn-hide-header" onclick="setHeaderHidden(true)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium transition" title="Dölj sidhuvudet och maximera arbetsytan (H)">&#10530; Dölj sidhuvud</button>
-        <button id="btn-theme-toggle" onclick="toggleTheme()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition" title="Växla mellan mörkt och ljust tema">
-          &#9728;&#65039; Ljust tema
-        </button>
+      <div class="hidden xl:flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-300 whitespace-nowrap">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span id="layout-quality-badge">1:1-skala · 3× BB830 + Arduino Mega</span>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-toggle-guide" onclick="toggleGuide()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium transition" title="Visa eller dölj stegguiden">📖 Dölj guide</button>
+        <button id="btn-hide-header" onclick="setHeaderHidden(true)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium transition" title="Dölj sidhuvudet och maximera arbetsytan (H)">&#10530;</button>
+        <button id="btn-theme-toggle" onclick="toggleTheme()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition" title="Växla mellan mörkt och ljust tema">☀️ Ljust</button>
+        <button type="button" onclick="downloadCurrentSVG()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white transition shadow" title="Exportera kopplingsdäcket som SVG">&darr; SVG</button>
         <div class="relative">
-          <button type="button" onclick="toggleExportMenu(event)" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white transition shadow" title="Exportera kopplingsdäcket">&#8595; Exportera &#9662;</button>
+          <button type="button" onclick="toggleExportMenu(event)" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium transition" title="Fler exportformat">&#9662;</button>
           <div id="export-menu" class="hidden absolute right-0 mt-1 w-40 rounded-xl border border-slate-700 bg-slate-900 shadow-2xl p-1 z-50">
             <button type="button" onclick="closeMenus();downloadCurrentSVG()" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800 text-slate-200 font-medium">SVG</button>
             <button type="button" onclick="closeMenus();downloadCurrentPNG()" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800 text-slate-200 font-medium">PNG (2x)</button>
@@ -354,87 +385,103 @@
   </button>
 
   <!-- Split-screen labbänk (WP1) -->
-  <main id="lab-main" class="flex-1 min-h-0 w-full max-w-[1800px] mx-auto p-3 flex gap-3 overflow-hidden">
+  <main id="lab-main" class="flex-1 min-h-0 w-full flex overflow-hidden">
 
     <!-- Vänster: pedagogisk guide -->
-    <aside id="guide-panel" class="w-[34%] min-w-[300px] max-w-[560px] shrink-0 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col overflow-hidden">
-      <div class="shrink-0 px-4 py-2.5 border-b border-slate-800 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 min-w-0">
-          <span class="text-xs font-semibold text-white">Stegbeskrivning</span>
-          <span id="guide-step-badge" class="text-[10px] mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"></span>
+    <aside id="guide-panel" class="w-full sm:w-[360px] lg:w-[390px] max-w-[390px] shrink-0 bg-slate-900 border-r border-slate-800 flex flex-col overflow-hidden">
+      <div class="shrink-0 px-4 pt-3 pb-2.5 border-b border-slate-800">
+        <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-emerald-400 mono">
+          <span id="guide-kicker">Steg 1</span>
+          <span id="guide-progress-label">1 / 14</span>
         </div>
-        <a id="text-page-link" href="#" target="_blank" rel="noopener" class="text-[11px] text-slate-300 hover:text-white whitespace-nowrap">Öppna hela stegsidan &#8599;</a>
+        <h1 id="guide-title" class="text-lg font-bold text-white mt-1 leading-snug">Strömmatning och klocka</h1>
+        <div class="w-full h-1.5 rounded-full bg-slate-800 mt-2 overflow-hidden">
+          <div id="guide-progress-bar" class="h-full bg-emerald-500 rounded-full transition-all" style="width: 7%"></div>
+        </div>
       </div>
-      <div id="guide-new-wrap" class="shrink-0 border-b border-slate-800 px-3.5 py-2 bg-slate-900/70">
-        <div class="text-[10px] uppercase tracking-wide text-emerald-300 font-semibold mb-1">Nytt att koppla i detta steg</div>
-        <div id="guide-new-list" class="max-h-[96px] overflow-y-auto space-y-0.5 text-[11px]"></div>
+      <div id="guide-scroll" class="flex-1 min-h-0 overflow-y-auto">
+        <div id="text-panel" class="px-4 py-3.5 text-[13px] leading-relaxed text-slate-200 select-text prose-sim"></div>
+        <div id="guide-new-wrap" class="px-3.5 pb-3">
+          <div class="rounded-xl border border-slate-800 overflow-hidden">
+            <div class="px-3 py-2 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between text-[11px] font-semibold text-slate-200">
+              <span>🔧 Nytt på kopplingsdäcket</span>
+              <span class="text-[10px] mono font-normal text-slate-400">Hovra = visa på däcket</span>
+            </div>
+            <div id="guide-new-list" class="max-h-[180px] overflow-y-auto divide-y divide-slate-800/60 text-[11px]"></div>
+          </div>
+        </div>
+        <div class="px-3.5 pb-3">
+          <div class="rounded-xl border border-amber-800/50 bg-amber-950/25 p-3 text-[11px] text-amber-100">
+            <div class="font-semibold text-amber-300 flex items-center gap-1.5">📈 <span>Prova i oscilloskopet</span></div>
+            <p id="guide-scope-tip" class="text-amber-100/85 mt-1 leading-relaxed"></p>
+          </div>
+        </div>
       </div>
-      <div id="text-panel" class="flex-1 min-h-0 overflow-y-auto px-4 py-3 text-[13px] leading-relaxed text-slate-200 select-text prose-sim"></div>
-      <div class="shrink-0 border-t border-slate-800 p-2.5 flex items-center justify-between gap-2">
-        <a href="../../index.html" class="text-[11px] text-slate-400 hover:text-slate-200">&larr; Översikt</a>
-        <button id="guide-next-btn" type="button" onclick="nextStepFromGuide()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">Nästa steg &rarr;</button>
+      <div class="shrink-0 border-t border-slate-800 bg-slate-900/95 p-2.5 flex items-center justify-between gap-2 text-xs">
+        <button type="button" onclick="stepDelta(-1)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium transition">← Föregående</button>
+        <a id="text-page-link" href="#" target="_blank" rel="noopener" class="text-[11px] text-slate-400 hover:text-slate-200 whitespace-nowrap">Öppna stegsidan ↗</a>
+        <button id="guide-next-btn" type="button" onclick="nextStepFromGuide()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition">Nästa steg →</button>
       </div>
     </aside>
 
     <!-- Höger: hårdvarubänk -->
-    <section id="lab-bench" class="flex-1 min-w-0 min-h-0 flex flex-col gap-3">
+    <section id="lab-bench" class="flex-1 min-w-0 min-h-0 flex flex-col">
 
       <!-- Övre yta: kopplingsdäck med flytande kontroller -->
-      <div id="board-col" class="relative flex-1 min-h-[240px] bg-slate-900/60 rounded-2xl border border-slate-800 shadow-2xl overflow-hidden flex flex-col">
+      <div id="board-col" class="relative flex-1 min-h-[240px] bg-slate-950 overflow-hidden flex flex-col">
 
         <!-- Flytande vykontroller (uppe till höger) -->
-        <div class="absolute top-2 right-2 z-20 flex flex-wrap items-center justify-end gap-1.5 text-[11px]">
+        <div class="absolute top-3 right-3 z-20 flex flex-wrap items-center justify-end gap-1.5 text-[11px]">
           <span id="step-nav-compact" class="hidden items-center gap-1">
             <button type="button" onclick="stepDelta(-1)" class="px-2.5 py-1 rounded-md bg-slate-900/90 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold transition" title="Föregående steg" aria-label="Föregående steg">&lsaquo;</button>
             <span id="step-nav-label" class="px-1.5 mono text-slate-300 whitespace-nowrap">Steg 1 av 14</span>
             <button type="button" onclick="stepDelta(1)" class="px-2.5 py-1 rounded-md bg-slate-900/90 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold transition" title="Nästa steg" aria-label="Nästa steg">&rsaquo;</button>
           </span>
-          <label class="flex items-center gap-1.5 bg-slate-900/90 px-2.5 py-1 rounded-lg border border-slate-700 cursor-pointer select-none">
+          <label class="flex items-center gap-1.5 bg-slate-900/95 px-2.5 py-1 rounded-lg border border-slate-700 cursor-pointer select-none shadow-lg">
             <input type="checkbox" id="chk-new-only" onchange="toggleNewOnly(this.checked)" class="accent-emerald-500 rounded" />
-            <span class="text-emerald-300 font-medium">Framh&#228;v nya</span>
+            <span class="text-emerald-300 font-medium">Framhäv nya</span>
           </label>
-          <button id="btn-probe-mode" type="button" onclick="toggleProbeMode()" class="px-2.5 py-1 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-200 font-medium transition" title="Sondl&#228;ge: klicka p&#229; en kabel eller pinne f&#246;r att l&#228;gga till signalen i oscilloskopet">&#128300; Sond</button>
+          <button id="btn-probe-mode" type="button" onclick="toggleProbeMode()" class="px-2.5 py-1 rounded-lg bg-slate-900/95 hover:bg-slate-800 border border-slate-700 text-slate-200 font-medium transition shadow-lg" title="Sondläge: klicka på en kabel eller pinne för att lägga till signalen i oscilloskopet">&#128300; Sond</button>
           <div class="relative">
-            <button id="btn-view-menu" type="button" onclick="toggleViewMenu(event)" class="px-2.5 py-1 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-200 font-medium transition" title="Visningsinst&#228;llningar">&#9881;&#65039; Visning &#9662;</button>
+            <button id="btn-view-menu" type="button" onclick="toggleViewMenu(event)" class="px-2.5 py-1 rounded-lg bg-slate-900/95 hover:bg-slate-800 border border-slate-700 text-slate-200 font-medium transition shadow-lg" title="Visningsinställningar">&#9881;&#65039; Visning &#9662;</button>
             <div id="view-menu" class="hidden absolute right-0 mt-1 w-64 rounded-xl border border-slate-700 bg-slate-900 shadow-2xl p-3 z-40 space-y-2.5">
+              <div class="font-semibold text-slate-200 border-b border-slate-800 pb-1.5">Kabel- &amp; kopplingsdäcksvy</div>
               <div class="flex items-center gap-1">
                 <span class="text-slate-400 mr-1">Kabelstil:</span>
                 <button id="style-curved" onclick="setWireStyle('curved')" class="px-2 py-0.5 rounded font-medium text-slate-300 hover:text-white transition">3D Dupont</button>
                 <button id="style-flat" onclick="setWireStyle('flat')" class="px-2 py-0.5 rounded font-semibold bg-emerald-600 text-white transition">Bockad 22 AWG</button>
               </div>
-              <label class="flex items-center gap-1.5 cursor-pointer select-none">
+              <label class="flex items-center justify-between gap-1.5 cursor-pointer select-none">
+                <span class="text-amber-300">Röntgen (bleck)</span>
                 <input type="checkbox" id="chk-xray" onchange="toggleXray(this.checked)" class="accent-amber-500 rounded" />
-                <span class="text-amber-300">R&#246;ntgen (bleck)</span>
               </label>
-              <div class="flex flex-wrap items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-800">
                 <label class="flex items-center gap-1 cursor-pointer select-none"><input type="checkbox" id="chk-addr" checked onchange="renderBoard()" class="accent-amber-500 rounded" /><span class="text-slate-300">Adress</span></label>
                 <label class="flex items-center gap-1 cursor-pointer select-none"><input type="checkbox" id="chk-data" checked onchange="renderBoard()" class="accent-sky-500 rounded" /><span class="text-slate-300">Data</span></label>
                 <label class="flex items-center gap-1 cursor-pointer select-none"><input type="checkbox" id="chk-ctrl" checked onchange="renderBoard()" class="accent-emerald-500 rounded" /><span class="text-slate-300">Styr/LCD</span></label>
               </div>
-              <div class="flex items-center gap-1.5 pt-2 border-t border-slate-800">
-                <span class="text-slate-400 mr-auto">Zoom</span>
-                <button type="button" onclick="zoomBoardBy(-0.25)" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold transition" title="Zooma ut" aria-label="Zooma ut">&minus;</button>
-                <button type="button" id="board-zoom-level" onclick="resetBoardZoom()" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 mono font-medium transition" title="&#197;terst&#228;ll zoom till 100 %">100 %</button>
-                <button type="button" onclick="zoomBoardBy(0.25)" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold transition" title="Zooma in" aria-label="Zooma in">+</button>
-                <button type="button" onclick="resetBoardZoom()" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-medium transition" title="Anpassa kopplingsd&#228;cket till bredden (100 %)">Anpassa</button>
-              </div>
             </div>
+          </div>
+          <div class="flex items-center bg-slate-900/95 border border-slate-700 rounded-lg shadow-lg overflow-hidden">
+            <button type="button" onclick="zoomBoardBy(-0.25)" class="px-2.5 py-1 hover:bg-slate-800 text-slate-200 font-bold transition" title="Zooma ut" aria-label="Zooma ut">&minus;</button>
+            <button type="button" id="board-zoom-level" onclick="resetBoardZoom()" class="px-2 py-1 mono font-medium text-slate-200 hover:bg-slate-800 transition border-x border-slate-700" title="Återställ zoom till 100 %">100 %</button>
+            <button type="button" onclick="zoomBoardBy(0.25)" class="px-2.5 py-1 hover:bg-slate-800 text-slate-200 font-bold transition" title="Zooma in" aria-label="Zooma in">+</button>
           </div>
         </div>
 
         <!-- Kopplingsdäckets canvas -->
-        <div id="board-viewport" class="flex-1 min-h-0 overflow-auto">
+        <div id="board-viewport" class="flex-1 min-h-0 overflow-auto pt-14 px-2 pb-2">
           <div id="board-mount" class="w-full min-w-[680px]"></div>
         </div>
 
-        <!-- Flytande transportkapsel (nere till vänster) -->
-        <div class="absolute left-2 bottom-2 z-20 flex flex-wrap items-center gap-1.5 text-[11px] bg-slate-950/90 border border-slate-700 rounded-xl px-2.5 py-1.5 shadow-2xl">
-          <button id="btn-sim-play" onclick="toggleSimAuto()" class="px-2.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition">&#9654; K&#246;r klocka</button>
-          <button onclick="simStepHalfClock()" class="px-2 py-0.5 rounded bg-sky-700 hover:bg-sky-600 text-white font-medium transition" title="Stega en halv klockfas: Φ2 LÅG (Fas 1) eller Φ2 HÖG (Fas 2)">+&#189; &#934;2</button>
-          <button onclick="simStepClock()" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-100 font-medium transition" title="Stega 1 hel cykel (tv&#229; halvfasor)">+1 Steg</button>
-          <button onclick="simStepInstr()" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-100 font-medium transition" title="K&#246;r till n&#228;sta instruktion / knapptryck">+1 Instr</button>
-          <button onclick="simReset()" class="px-2 py-0.5 rounded bg-rose-900/70 hover:bg-rose-800 text-rose-200 font-medium transition">/RESET</button>
-          <select id="sim-speed" onchange="setSimSpeed(this.value)" title="Simuleringshastighet" class="bg-slate-800 border border-slate-700 rounded px-1.5 py-0.5 text-[11px] text-slate-200">
+        <!-- Flytande transportkapsel (uppe till vänster) -->
+        <div class="absolute top-3 left-3 z-20 flex flex-wrap items-center gap-1.5 text-[11px] bg-slate-900/95 border border-slate-700 rounded-xl px-2.5 py-1.5 shadow-xl backdrop-blur">
+          <button id="btn-sim-play" onclick="toggleSimAuto()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition">&#9654; Kör klocka</button>
+          <button onclick="simStepHalfClock()" class="px-2 py-1 rounded-lg bg-sky-700 hover:bg-sky-600 text-white font-medium transition mono" title="Stega en halv klockfas: Φ2 LÅG (Fas 1) eller Φ2 HÖG (Fas 2)">+&#189; &#934;2</button>
+          <button onclick="simStepClock()" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-medium transition" title="Stega 1 hel cykel (två halvfasor)">+1 Cykel</button>
+          <button onclick="simStepInstr()" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-medium transition" title="Kör till nästa instruktion / knapptryck">+1 Instr</button>
+          <button onclick="simReset()" class="px-2 py-1 rounded-lg bg-rose-900/70 hover:bg-rose-800 text-rose-200 font-semibold border border-rose-800/60 transition mono">/RESET</button>
+          <select id="sim-speed" onchange="setSimSpeed(this.value)" title="Simuleringshastighet" class="bg-slate-800 border border-slate-700 rounded px-1.5 py-1 text-[11px] text-slate-200">
             <option value="1">1 Hz</option>
             <option value="5" selected>5 Hz</option>
             <option value="max">Max</option>
@@ -443,47 +490,58 @@
         </div>
 
         <!-- Flytande hover-tooltip -->
-        <div id="inspector-bar" class="hidden fixed z-50 max-w-[440px] pointer-events-none bg-slate-900/95 border border-slate-700 rounded-lg px-3 py-2 text-[11px] shadow-2xl text-slate-300 flex flex-wrap items-center gap-2"></div>
+        <div id="inspector-bar" class="hidden fixed z-50 max-w-[440px] pointer-events-none bg-slate-900/95 border border-slate-700 rounded-xl px-3 py-2 text-[11px] shadow-2xl text-slate-300 flex flex-wrap items-center gap-2"></div>
+
+        <!-- Färgförklaring -->
+        <div class="shrink-0 px-4 py-1.5 bg-slate-900/80 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-slate-400">
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>+5V Matning</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>GND Jord</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>PHI2 Klocka</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>/RESB Reset</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>Adress/Data</span>
+          </div>
+          <span class="hidden sm:inline mono">Ctrl+rullhjul = zooma · Dra = panorera · Sond: klicka på kabel eller pinne</span>
+        </div>
       </div>
 
       <!-- Undre dockad instrumentpanel -->
-      <section id="instrument-dock" class="shrink-0 bg-slate-950 rounded-2xl border border-slate-800 shadow-2xl overflow-hidden flex flex-col" style="height: 260px;">
-        <div id="dock-resizer" class="shrink-0 h-1.5 cursor-row-resize bg-slate-800/70 hover:bg-emerald-600/50 transition" title="Dra f&#246;r att &#228;ndra panelh&#246;jd"></div>
-        <div class="shrink-0 bg-slate-900/95 border-b border-slate-800 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap items-center gap-1.5">
+      <section id="instrument-dock" class="shrink-0 bg-slate-950 border-t border-slate-800 overflow-hidden flex flex-col" style="height: 255px;">
+        <div class="shrink-0 h-9 bg-slate-950/90 border-b border-slate-800 px-3 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1">
             <span id="term-conn-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-            <button id="tab-scope" onclick="switchTerminalTab('scope')" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-600 text-white transition">Oscilloskop</button>
-            <button id="tab-serial" onclick="switchTerminalTab('serial')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-300 hover:text-white transition">Seriemonitor</button>
-            <button id="tab-code" onclick="switchTerminalTab('code')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-300 hover:text-white transition">Kod</button>
-            <button id="tab-table" onclick="switchTerminalTab('table')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-300 hover:text-white transition">Kopplingstabell</button>
+            <button id="tab-scope" onclick="switchTerminalTab('scope')" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-600 text-white transition">📈 Oscilloskop &amp; Logikanalysator</button>
+            <button id="tab-serial" onclick="switchTerminalTab('serial')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-300 hover:text-white transition">🖥️ Seriemonitor</button>
+            <button id="tab-code" onclick="switchTerminalTab('code')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-300 hover:text-white transition">💻 Kod</button>
+            <button id="tab-table" onclick="switchTerminalTab('table')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-300 hover:text-white transition">📋 Hål-för-hål (<span id="hole-count-label">0</span>)</button>
             <span id="term-title" class="hidden">Seriemonitor</span>
             <span id="term-port-badge" class="hidden">/dev/ttyACM0 &#183; 115200 baud</span>
           </div>
           <div class="flex items-center gap-1.5 text-[11px]">
+            <div id="scope-header-controls" class="hidden items-center gap-1.5">
+              <select id="scope-add-channel" onchange="addScopeChannelFromSelect(this)" class="bg-slate-800 border border-slate-700 rounded px-1.5 py-0.5 text-[11px] text-slate-200" title="Lägg till signal"></select>
+              <button type="button" onclick="resetScopeChannels(uiState.stepKey)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium">Standardkanaler</button>
+              <button type="button" onclick="clearScopeHistory()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-medium">Töm</button>
+            </div>
             <div id="serial-header-controls" class="flex items-center gap-1.5">
               <label class="flex items-center gap-1 text-slate-400 cursor-pointer select-none mr-1">
                 <input type="checkbox" id="chk-autoscroll" checked onchange="termState.autoscroll = this.checked" class="accent-emerald-500 rounded" />
                 <span>Autoscroll</span>
               </label>
               <button onclick="copyTerminalLog()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium transition">Kopiera</button>
-              <button onclick="clearTerminalLog()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-medium transition">T&#246;m</button>
+              <button onclick="clearTerminalLog()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-medium transition">Töm</button>
             </div>
             <div id="code-header-controls" class="hidden items-center gap-1.5">
               <select id="code-file-select" onchange="renderCodeViewer()" class="max-w-[190px] bg-slate-800 border border-slate-700 rounded px-2 py-1 text-[11px] mono text-slate-200"></select>
               <button onclick="copySelectedCode()" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition">Kopiera kod</button>
             </div>
-            <button id="btn-dock-collapse" type="button" onclick="toggleDockCollapse()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-medium transition" title="F&#228;ll ihop eller visa instrumentpanelen">&#9662; F&#228;ll ihop</button>
+            <button id="btn-dock-height" type="button" onclick="toggleDockHeight()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-medium transition" title="Växla höjd på instrumentpanelen">&#8597; Höjd</button>
+            <button id="btn-dock-collapse" type="button" onclick="toggleDockCollapse()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-medium transition" title="Fäll ihop eller visa instrumentpanelen">&#9662; Fäll ihop</button>
           </div>
         </div>
 
         <!-- Oscilloskop (WP3) -->
         <div id="panel-scope" class="dock-collapsible flex-1 min-h-0 flex flex-col bg-[#070b14]">
-          <div id="scope-toolbar" class="shrink-0 flex flex-wrap items-center gap-1.5 px-3 py-1.5 border-b border-slate-800 text-[11px] bg-slate-900/60">
-            <span class="text-slate-300 mono font-semibold">Oscilloskop</span>
-            <select id="scope-add-channel" onchange="addScopeChannelFromSelect(this)" class="bg-slate-800 border border-slate-700 rounded px-1.5 py-0.5 text-[11px] text-slate-200" title="L&#228;gg till signal"></select>
-            <button type="button" onclick="clearScopeHistory()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-medium">Rensa</button>
-            <span id="scope-hint" class="text-slate-500 ml-auto hidden sm:inline">Sond: klicka p&#229; kabel/pinne &#183; hovra f&#246;r tidsmark&#246;r</span>
-          </div>
           <div id="scope-channel-bar" class="shrink-0 flex flex-wrap items-center gap-1.5 px-3 py-1.5 border-b border-slate-800 text-[11px]"></div>
           <div class="flex-1 min-h-0 relative">
             <canvas id="scope-canvas" class="absolute inset-0 w-full h-full block"></canvas>
@@ -500,14 +558,14 @@
 
         <!-- Kopplingstabell (hål för hål) -->
         <div id="table-panel" class="dock-collapsible hidden flex-1 min-h-0 overflow-auto p-3 bg-slate-950 text-slate-200 select-text">
-          <div id="table-summary-title" class="text-xs font-semibold text-slate-200 mb-2">H&#229;l-f&#246;r-h&#229;l-lista</div>
+          <div id="table-summary-title" class="text-xs font-semibold text-slate-200 mb-2">Hål-för-hål-lista</div>
           <table class="w-full text-left text-xs border-collapse">
             <thead>
               <tr class="border-b border-slate-800 text-slate-400">
                 <th class="py-1.5 pr-4">Steg</th>
                 <th class="py-1.5 pr-4">Signal / Komponent</th>
-                <th class="py-1.5 pr-4">Fr&#229;n h&#229;l (BB830)</th>
-                <th class="py-1.5 pr-4">Till h&#229;l / Arduino Mega</th>
+                <th class="py-1.5 pr-4">Från hål (BB830)</th>
+                <th class="py-1.5 pr-4">Till hål / Arduino Mega</th>
                 <th class="py-1.5">Notering</th>
               </tr>
             </thead>
@@ -516,7 +574,7 @@
         </div>
 
         <!-- Statusfot -->
-        <div class="dock-collapsible shrink-0 bg-slate-900/90 border-t border-slate-800 px-3.5 py-1.5 text-[11px] mono text-slate-400 flex items-center justify-between">
+        <div class="dock-collapsible shrink-0 bg-slate-900/90 border-t border-slate-800 px-3.5 py-1 text-[10.5px] mono text-slate-400 flex items-center justify-between">
           <span id="term-footer-mode">Arduino Serial.print() aktiv</span>
           <span id="term-line-count">0 rader</span>
         </div>
@@ -803,7 +861,7 @@
       const btn = document.getElementById('btn-theme-toggle');
       if (!btn) return;
       const isLight = document.documentElement.dataset.theme === 'light';
-      btn.textContent = isLight ? '🌙 Mörkt tema' : '☀️ Ljust tema';
+      btn.textContent = isLight ? '🌙 Mörkt' : '☀️ Ljust';
     }
 
     function applyTheme(theme, persist = true, rerender = true) {
@@ -1249,8 +1307,12 @@
       if (showFooter && lineCount) lineCount.textContent = `${file.code.split('\n').length} rader`;
     }
 
+    function guideScrollEl() {
+      return document.getElementById('guide-scroll') || document.getElementById('text-panel');
+    }
+
     function rememberTextScroll() {
-      const panel = document.getElementById('text-panel');
+      const panel = guideScrollEl();
       if (panel) termState.textScroll[uiState.stepKey] = panel.scrollTop;
     }
 
@@ -1265,9 +1327,20 @@
       const sk = uiState.stepKey;
       const cfg = STEP_CONFIG[sk];
       const entry = (window.SIMULATOR_STEPS && window.SIMULATOR_STEPS[sk]) || null;
+      const scrollEl = guideScrollEl();
 
       if (entry && entry.html) {
-        panel.innerHTML = entry.html;
+        let html = entry.html;
+        let archCard = '';
+        const archMatch = html.match(/<div class="admonition abstract">\s*<p class="admonition-title">([\s\S]*?)<\/p>([\s\S]*?)<\/div>/);
+        if (archMatch) {
+          archCard = `<div id="guide-arch-card" class="mx-4 mt-3 rounded-xl border border-sky-800/60 bg-sky-950/30 p-3 text-xs">
+            <div class="font-semibold text-sky-200 flex items-center gap-1.5 mb-1">🧭 <span>${archMatch[1]}</span></div>
+            <div class="text-sky-100/85 leading-relaxed text-[11.5px]">${archMatch[2]}</div>
+          </div>`;
+          html = html.replace(archMatch[0], '');
+        }
+        panel.innerHTML = archCard + html;
       } else {
         const href = stepPageHref(sk);
         panel.innerHTML = `<div class="sim-text-empty">
@@ -1277,9 +1350,13 @@
         </div>`;
       }
 
+      const tip = STEP_SCOPE_TIPS[sk] || 'Stega med +½ Φ2 och se hur klocka, adress och data rör sig i oscilloskopet.';
+      const tipEl = document.getElementById('guide-scope-tip');
+      if (tipEl) tipEl.textContent = tip;
+
       const link = document.getElementById('text-page-link');
       if (link) link.href = stepPageHref(sk);
-      panel.scrollTop = termState.textScroll[sk] || 0;
+      if (scrollEl) scrollEl.scrollTop = termState.textScroll[sk] || 0;
     }
 
     function switchTerminalTab(tab) {
@@ -1297,10 +1374,15 @@
 
       const serialControls = document.getElementById('serial-header-controls');
       const codeControls = document.getElementById('code-header-controls');
+      const scopeControls = document.getElementById('scope-header-controls');
       serialControls.classList.toggle('hidden', !isSerial);
       serialControls.classList.toggle('flex', isSerial);
       codeControls.classList.toggle('hidden', !isCode);
       codeControls.classList.toggle('flex', isCode);
+      if (scopeControls) {
+        scopeControls.classList.toggle('hidden', !isScope);
+        scopeControls.classList.toggle('flex', isScope);
+      }
 
       const activeCls = 'px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-600 text-white transition';
       const inactiveCls = 'px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-300 hover:text-white transition';
@@ -1390,6 +1472,15 @@
       const btn = document.getElementById('btn-dock-collapse');
       if (btn) btn.innerHTML = collapsed ? '&#9652; Visa panel' : '&#9662; Fäll ihop';
       try { localStorage.setItem('bb-sim-dock-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+    }
+
+    function toggleDockHeight() {
+      const dock = document.getElementById('instrument-dock');
+      if (!dock) return;
+      const tall = dock.dataset.tall !== '1';
+      dock.dataset.tall = tall ? '1' : '0';
+      dock.style.height = tall ? '360px' : '255px';
+      if (typeof setTimeout === 'function') setTimeout(() => drawOscilloscope(), 180);
     }
 
     function applyWorkspaceLayout() {
@@ -3348,6 +3439,23 @@
       });
     }
 
+    const STEP_SCOPE_TIPS = {
+      '1': 'Tryck på +½ Φ2 eller Kör klocka. Se hur PHI2 växlar mellan 0 V och 5 V och hur klock-LED:en tänds samtidigt som klockpulsen går hög.',
+      '2': 'Tryck /RESET och stega sedan med +½ Φ2. Adressen sätts ut redan när PHI2 går LÅG (Fas 1) och hålls stabil när PHI2 går HÖG.',
+      '3': 'Titta på DATA-spåret: under PHI2 LÅG är databussen High-Z (streckad mittlinje) och först under PHI2 HÖG drivs instruktionen ut på bussen.',
+      '4': 'Stega med +1 Instr — SYNC-pulsen visar när processorn hämtar nästa instruktion.',
+      '5': 'Följ hur LCD_E pulserar när VIA skriver tecken till displayen.',
+      '6': 'Se SYNC markera varje ny instruktion (LDX, INX, STX, JMP) i spåret ovanför vågformerna.',
+      '7': 'VIA styr nu LCD:n. Titta på LCD_E och adressen $4000 i oscilloskopet.',
+      '8': 'Samma hårdvara som steg 7 men koden byggs med ca65. Se SYNC och adressförloppet.',
+      '9': 'Lägg märke till /RAM_CE — den går aktiv först när adressen ligger i SRAM-området och PHI2 är HÖG.',
+      '10a': 'Programmeraren stegar sida för sida; se adressen räknas upp i ADDR-spåret.',
+      '10b': 'Nu ligger programmet i EEPROM: /ROM_CE aktiveras för adresser från $8000 och uppåt.',
+      '11': 'Jämför /RAM_CE ($0000–$7FFF) och /ROM_CE ($C000–$FFFF) — adressrymden är nu städad.',
+      '12': 'Tryck /RESET: oscilloskopet visar RC-kurvan på /RESB som långsamt stiger mot 5 V och passerar 2,4 V-tröskeln.',
+      '13': 'Klicka på BTN1 på däcket och se /IRQB pulsera låg i oscilloskopet.'
+    };
+
     // =========================================================================
     // WP1: LABBÄNKS-UI (split-screen, guide, docka, menyer, URL-synk)
     // =========================================================================
@@ -3373,13 +3481,13 @@
       const hidden = typeof force === 'boolean' ? force : !document.body.classList.contains('guide-hidden');
       document.body.classList.toggle('guide-hidden', hidden);
       const btn = document.getElementById('btn-toggle-guide');
-      if (btn) btn.innerHTML = hidden ? '&#9681; Visa guide' : '&#9680; Dölj guide';
+      if (btn) btn.innerHTML = hidden ? '📖 Visa guide' : '📖 Dölj guide';
       try { localStorage.setItem('bb-sim-guide', hidden ? 'hidden' : 'shown'); } catch (e) {}
     }
 
     function nextStepFromGuide() {
       stepDelta(1);
-      const panel = document.getElementById('text-panel');
+      const panel = guideScrollEl();
       if (panel) panel.scrollTop = 0;
     }
 
@@ -3399,11 +3507,20 @@
       unique.forEach(sid => document.getElementById(sid)?.classList.add('strip-active'));
     }
 
+    function guideCheckKey(step, title) { return 'bb-sim-check:' + step + ':' + title; }
+    function isGuideChecked(step, title) {
+      try { return localStorage.getItem(guideCheckKey(step, title)) === '1'; } catch (e) { return false; }
+    }
+    function setGuideChecked(step, title, checked) {
+      try { localStorage.setItem(guideCheckKey(step, title), checked ? '1' : '0'); } catch (e) {}
+    }
+
     function renderGuideNewItems() {
       const list = document.getElementById('guide-new-list');
       const svgEl = document.getElementById('realistic-bb-svg');
       if (!list) return;
       if (!svgEl || typeof svgEl.querySelectorAll !== 'function') { list.innerHTML = ''; return; }
+      const sk = uiState.stepKey;
       const seen = new Set();
       const rows = [];
       svgEl.querySelectorAll('.net-item[data-new="true"]').forEach(item => {
@@ -3416,13 +3533,27 @@
         rows.push({ net, title, desc });
       });
       if (!rows.length) {
-        list.innerHTML = '<div class="text-slate-500 italic px-1">Inget nytt i detta steg – kopplingarna är oförändrade.</div>';
+        list.innerHTML = '<div class="px-3 py-2 text-slate-500 italic">Inget nytt i detta steg – kopplingarna är oförändrade.</div>';
         return;
       }
-      list.innerHTML = rows.map(r => `<div class="guide-new-row" data-net="${esc(r.net)}" title="${esc(r.desc)}"><span class="text-emerald-400 shrink-0">&#8226;</span><span class="text-slate-200">${esc(r.title)}</span></div>`).join('');
+      list.innerHTML = rows.map(r => {
+        const checked = isGuideChecked(sk, r.title);
+        return `<label class="guide-new-row${checked ? ' guide-checked' : ''}" data-net="${esc(r.net)}" title="${esc(r.desc)}">
+          <input type="checkbox" class="guide-check accent-emerald-500 rounded" data-title="${esc(r.title)}"${checked ? ' checked' : ''} />
+          <span class="guide-row-label text-slate-200">${esc(r.title)}</span>
+        </label>`;
+      }).join('');
       list.querySelectorAll('.guide-new-row').forEach(row => {
         row.addEventListener('mouseenter', () => highlightNet(row.getAttribute('data-net'), true));
         row.addEventListener('mouseleave', () => highlightNet(row.getAttribute('data-net'), false));
+      });
+      list.querySelectorAll('.guide-check').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const title = cb.getAttribute('data-title') || '';
+          setGuideChecked(sk, title, cb.checked);
+          const row = cb.closest ? cb.closest('.guide-new-row') : null;
+          if (row) row.classList.toggle('guide-checked', cb.checked);
+        });
       });
     }
 
@@ -3507,13 +3638,25 @@
     }
 
     function setGuideNavMeta() {
+      const sk = uiState.stepKey;
+      const cfg = STEP_CONFIG[sk];
       const sel = document.getElementById('step-select');
-      if (sel) sel.value = uiState.stepKey;
-      const badge = document.getElementById('guide-step-badge');
-      if (badge) badge.textContent = STEP_CONFIG[uiState.stepKey].short;
+      if (sel) sel.value = sk;
+      const idx = STEP_KEYS.indexOf(sk);
+      const kicker = document.getElementById('guide-kicker');
+      if (kicker) kicker.textContent = cfg.short;
+      const titleEl = document.getElementById('guide-title');
+      if (titleEl) titleEl.textContent = cfg.title.replace(/^Steg\s+\S+\s+—\s+/, '');
+      const progressLabel = document.getElementById('guide-progress-label');
+      if (progressLabel) progressLabel.textContent = `${idx + 1} / ${STEP_KEYS.length}`;
+      const bar = document.getElementById('guide-progress-bar');
+      if (bar) bar.style.width = Math.round(((idx + 1) / STEP_KEYS.length) * 100) + '%';
+      const hdrBadge = document.getElementById('hdr-step-badge');
+      if (hdrBadge) hdrBadge.textContent = `${cfg.short} av ${STEP_KEYS.length}`;
+      const hdrSub = document.getElementById('hdr-step-subtitle');
+      if (hdrSub) hdrSub.textContent = cfg.desc;
       const nextBtn = document.getElementById('guide-next-btn');
       if (nextBtn) {
-        const idx = STEP_KEYS.indexOf(uiState.stepKey);
         const nextKey = STEP_KEYS[(idx + 1) % STEP_KEYS.length];
         nextBtn.innerHTML = `Nästa steg: ${esc(STEP_CONFIG[nextKey].short)} &rarr;`;
       }
@@ -3577,6 +3720,8 @@
       if (uiState.onlyNew) svgEl.classList.add('only-new-step');
       if (uiState.xray) svgEl.classList.add('show-xray');
 
+      const holeCount = document.getElementById('hole-count-label');
+      if (holeCount) holeCount.textContent = String(wiringRows.length);
       const titleEl = document.getElementById('table-summary-title');
       if (titleEl) titleEl.textContent =
         `Exakt hål-för-hål-översikt för ${STEP_CONFIG[uiState.stepKey].short} (rad & kolumn på BB830)`;
