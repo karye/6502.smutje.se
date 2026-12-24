@@ -1509,30 +1509,46 @@ void stepHalfCycles() {
 
     function drawResistorSVG(r) {
       const dx = r.p2.x - r.p1.x, dy = r.p2.y - r.p1.y;
-      const mx = (r.p1.x + r.p2.x) / 2, my = (r.p1.y + r.p2.y) / 2;
+      const len = Math.hypot(dx, dy);
+      const cx = (r.p1.x + r.p2.x) / 2, cy = (r.p1.y + r.p2.y) / 2;
       const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+      const bodyW = Math.min(15.5, Math.max(10.0, len * 0.60));
+      const bodyH = 5.2;
+      const bands = (r.bands || ['#92400e', '#0f172a', '#f97316']);
+      const cols = bands.length >= 4 ? bands.slice(0, 4) : [...bands.slice(0, 3), '#eab308'];
       return `
         <g class="net-item" data-net="${esc(r.net)}" data-new="${r.isNew ? 'true' : 'false'}" data-title="${esc(r.title)}" data-desc="${esc(r.desc)}">
           <line x1="${r.p1.x}" y1="${r.p1.y}" x2="${r.p2.x}" y2="${r.p2.y}" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/>
-          <circle cx="${r.p1.x}" cy="${r.p1.y}" r="1.5" fill="#64748b"/>
-          <circle cx="${r.p2.x}" cy="${r.p2.y}" r="1.5" fill="#64748b"/>
-          <g transform="translate(${mx.toFixed(1)}, ${my.toFixed(1)}) rotate(${angle.toFixed(1)})">
-            <rect x="-5.6" y="-2.5" width="11.2" height="5.0" rx="2.1" fill="#e6c79c" stroke="#92400e" stroke-width="0.65"/>
-            <rect x="-3.4" y="-2.5" width="1.3" height="5.0" fill="${r.bands[0]}"/>
-            <rect x="-1.1" y="-2.5" width="1.3" height="5.0" fill="${r.bands[1]}"/>
-            <rect x="1.2" y="-2.5" width="1.3" height="5.0" fill="${r.bands[2]}"/>
-            <rect x="3.3" y="-2.5" width="1.0" height="5.0" fill="#eab308"/>
+          <circle cx="${r.p1.x}" cy="${r.p1.y}" r="1.45" fill="#64748b" stroke="#334155" stroke-width="0.4"/>
+          <circle cx="${r.p2.x}" cy="${r.p2.y}" r="1.45" fill="#64748b" stroke="#334155" stroke-width="0.4"/>
+          <g transform="translate(${cx.toFixed(1)}, ${cy.toFixed(1)}) rotate(${angle.toFixed(1)})">
+            <rect x="${(-bodyW / 2).toFixed(1)}" y="${(-bodyH / 2 + 0.8).toFixed(1)}" width="${bodyW.toFixed(1)}" height="${bodyH}" rx="2.4" fill="#0f172a" fill-opacity="0.22"/>
+            <rect x="${(-bodyW / 2).toFixed(1)}" y="${(-bodyH / 2).toFixed(1)}" width="${bodyW.toFixed(1)}" height="${bodyH}" rx="2.4" fill="#f3d9a4" stroke="#92400e" stroke-width="0.65"/>
+            <rect x="${(-bodyW / 2).toFixed(1)}" y="${(-bodyH / 2 + 0.9).toFixed(1)}" width="${bodyW.toFixed(1)}" height="1.1" rx="0.5" fill="#ffffff" fill-opacity="0.35"/>
+            <rect x="${(-bodyW * 0.30).toFixed(1)}" y="${(-bodyH / 2).toFixed(1)}" width="1.6" height="${bodyH}" fill="${cols[0]}"/>
+            <rect x="${(-bodyW * 0.12).toFixed(1)}" y="${(-bodyH / 2).toFixed(1)}" width="1.6" height="${bodyH}" fill="${cols[1]}"/>
+            <rect x="${(bodyW * 0.06).toFixed(1)}" y="${(-bodyH / 2).toFixed(1)}" width="1.6" height="${bodyH}" fill="${cols[2]}"/>
+            <rect x="${(bodyW * 0.25).toFixed(1)}" y="${(-bodyH / 2).toFixed(1)}" width="1.4" height="${bodyH}" fill="${cols[3]}"/>
           </g>
         </g>`;
     }
 
     function drawCap104SVG(c) {
       const mx = (c.p1.x + c.p2.x) / 2, my = (c.p1.y + c.p2.y) / 2;
+      const dx = c.p2.x - c.p1.x, dy = c.p2.y - c.p1.y;
+      const angle = Math.atan2(dy, dx) * 180 / Math.PI;
       return `
         <g class="net-item" data-net="${esc(c.net)}" data-new="false" data-title="${esc(c.title)}" data-desc="${esc(c.desc)}">
-          <line x1="${c.p1.x}" y1="${c.p1.y}" x2="${c.p2.x}" y2="${c.p2.y}" stroke="#94a3b8" stroke-width="1.3"/>
-          <ellipse cx="${mx}" cy="${my}" rx="5.2" ry="3.6" fill="#ea580c" stroke="#9a3412" stroke-width="0.8"/>
-          <text x="${mx}" y="${my + 1.3}" text-anchor="middle" font-size="3.7" font-weight="700" fill="#fff7ed" class="mono">104</text>
+          <line x1="${c.p1.x}" y1="${c.p1.y}" x2="${mx.toFixed(1)}" y2="${my.toFixed(1)}" stroke="#94a3b8" stroke-width="1.4" stroke-linecap="round"/>
+          <line x1="${c.p2.x}" y1="${c.p2.y}" x2="${mx.toFixed(1)}" y2="${my.toFixed(1)}" stroke="#94a3b8" stroke-width="1.4" stroke-linecap="round"/>
+          <circle cx="${c.p1.x}" cy="${c.p1.y}" r="1.3" fill="#64748b"/>
+          <circle cx="${c.p2.x}" cy="${c.p2.y}" r="1.3" fill="#64748b"/>
+          <g transform="translate(${mx.toFixed(1)}, ${my.toFixed(1)}) rotate(${angle.toFixed(1)})">
+            <ellipse cx="0.7" cy="0.9" rx="5.4" ry="3.9" fill="#0f172a" fill-opacity="0.22"/>
+            <ellipse cx="0" cy="0" rx="5.4" ry="3.9" fill="#ea580c" stroke="#9a3412" stroke-width="0.75"/>
+            <ellipse cx="0" cy="-1.1" rx="4.3" ry="1.6" fill="#fdba74" fill-opacity="0.45"/>
+            <text x="0" y="1.25" text-anchor="middle" font-size="3.1" font-weight="700" fill="#fff7ed" class="mono">104</text>
+          </g>
         </g>`;
     }
 
@@ -1661,57 +1677,92 @@ void stepHalfCycles() {
     function drawDIPComponentSVG(spec) {
       const { deck, col: startCol, botPins, topPins, wide, partName, subName, net, title, desc } = spec;
       const n = botPins.length;
+      const total = n * 2;
       const topRow = wide ? 'd' : 'e';
       const botRow = wide ? 'h' : 'f';
-      const yTop = holeXY(deck, topRow, startCol).y;
-      const yBot = holeXY(deck, botRow, startCol).y;
-      const x1 = colX(startCol) - (wide ? 4.4 : 3.8);
-      const x2 = colX(startCol + n - 1) + (wide ? 4.4 : 3.8);
-      const bodyY = yTop + 3.4;
-      const bodyH = Math.max(10, (yBot - yTop) - 6.8);
-      const w = x2 - x1;
+      const topY = holeXY(deck, topRow, startCol).y;
+      const botY = holeXY(deck, botRow, startCol).y;
+      const x1 = colX(startCol) - (wide ? 4.2 : 3.6);
+      const x2 = colX(startCol + n - 1) + (wide ? 4.2 : 3.6);
+      const y1 = topY + 3.0;
+      const y2 = botY - 3.0;
+      const w = x2 - x1, h = y2 - y1;
+      const pinColor = (nm) => {
+        if (nm === 'VDD' || nm === 'VCC') return '#fca5a5';
+        if (nm === 'VSS' || nm === 'GND') return '#93c5fd';
+        if (/^A\d+$|^RS\d$/.test(nm)) return '#fcd34d';
+        if (/^D\d$|^PA\d$|^PB\d$/.test(nm)) return '#7dd3fc';
+        if (nm === 'NC') return '#71717a';
+        return '#86efac';
+      };
       let legs = '', labels = '';
       for (let i = 0; i < n; i++) {
-        const cx = colX(startCol + i);
+        const px = colX(startCol + i);
+        legs += `<rect x="${(px - 1.4).toFixed(1)}" y="${(topY - 0.9).toFixed(1)}" width="2.8" height="4.3" rx="0.5" fill="url(#metalPinGrad)" stroke="#475569" stroke-width="0.35"/>`;
+        legs += `<rect x="${(px - 1.4).toFixed(1)}" y="${(botY - 3.4).toFixed(1)}" width="2.8" height="4.3" rx="0.5" fill="url(#metalPinGrad)" stroke="#475569" stroke-width="0.35"/>`;
         const tp = topPins[n - 1 - i];
         const bp = botPins[i];
-        legs += `<rect x="${(cx - 1.1).toFixed(1)}" y="${(yTop - 1.0).toFixed(1)}" width="2.2" height="3.6" rx="0.4" fill="#cbd5e1" stroke="#64748b" stroke-width="0.3"/>`;
-        legs += `<rect x="${(cx - 1.1).toFixed(1)}" y="${(yBot - 2.6).toFixed(1)}" width="2.2" height="3.6" rx="0.4" fill="#cbd5e1" stroke="#64748b" stroke-width="0.3"/>`;
-        labels += `<text x="${cx}" y="${(bodyY + 3.8).toFixed(1)}" text-anchor="middle" font-size="2.6" font-weight="700" fill="#94a3b8" class="mono">${n * 2 - i}</text>`;
-        labels += `<text x="${cx}" y="${(bodyY + bodyH - 1.6).toFixed(1)}" text-anchor="middle" font-size="2.6" font-weight="700" fill="#94a3b8" class="mono">${i + 1}</text>`;
-        if (tp) labels += `<text transform="translate(${(cx + 0.8).toFixed(1)}, ${(bodyY + 5.6).toFixed(1)}) rotate(-90)" text-anchor="end" font-size="2.5" font-weight="600" fill="#cbd5e1" class="mono">${esc(tp)}</text>`;
-        if (bp) labels += `<text transform="translate(${(cx + 0.8).toFixed(1)}, ${(bodyY + bodyH - 4.2).toFixed(1)}) rotate(-90)" text-anchor="start" font-size="2.5" font-weight="600" fill="#cbd5e1" class="mono">${esc(bp)}</text>`;
+        const topNum = total - i;
+        const botNum = i + 1;
+        if (wide) {
+          labels += `<text x="${px}" y="${(y1 + 4.4).toFixed(1)}" text-anchor="middle" font-size="3.3" fill="#a1a1aa" class="mono">${topNum}</text>`;
+          labels += `<text x="${px}" y="${(y2 - 2.1).toFixed(1)}" text-anchor="middle" font-size="3.3" fill="#a1a1aa" class="mono">${botNum}</text>`;
+          if (tp) labels += `<text transform="translate(${(px + 1.1).toFixed(1)}, ${(y1 + 5.6).toFixed(1)}) rotate(-90)" text-anchor="end" font-size="3.25" font-weight="700" fill="${pinColor(tp)}" class="mono">${esc(tp)}</text>`;
+          if (bp) labels += `<text transform="translate(${(px + 1.1).toFixed(1)}, ${(y2 - 3.6).toFixed(1)}) rotate(-90)" text-anchor="start" font-size="3.25" font-weight="700" fill="${pinColor(bp)}" class="mono">${esc(bp)}</text>`;
+        } else {
+          if (tp) labels += `<text x="${px}" y="${(y1 + 4.2).toFixed(1)}" text-anchor="middle" font-size="2.6" font-weight="700" fill="${pinColor(tp)}" class="mono">${esc(tp)}</text>`;
+          if (bp) labels += `<text x="${px}" y="${(y2 - 1.6).toFixed(1)}" text-anchor="middle" font-size="2.6" font-weight="700" fill="${pinColor(bp)}" class="mono">${esc(bp)}</text>`;
+        }
       }
       return `
         <g class="net-item" data-net="${esc(net)}" data-new="false" data-title="${esc(title)}" data-desc="${esc(desc)}">
           ${legs}
-          <rect x="${x1.toFixed(1)}" y="${bodyY.toFixed(1)}" width="${w.toFixed(1)}" height="${bodyH.toFixed(1)}" rx="2.4" fill="#0f172a" stroke="#020617" stroke-width="1.1"/>
-          <rect x="${(x1 + 1.5).toFixed(1)}" y="${(bodyY + 1.5).toFixed(1)}" width="${(w - 3).toFixed(1)}" height="${(bodyH - 3).toFixed(1)}" rx="1.6" fill="none" stroke="#475569" stroke-width="0.5"/>
-          <text x="${((x1 + x2) / 2).toFixed(1)}" y="${(bodyY + bodyH / 2 + 1).toFixed(1)}" text-anchor="middle" font-size="3.6" font-weight="700" fill="#f8fafc" class="mono">${esc(partName)}</text>
-          ${subName ? `<text x="${((x1 + x2) / 2).toFixed(1)}" y="${(bodyY + bodyH / 2 + 5).toFixed(1)}" text-anchor="middle" font-size="2.6" fill="#94a3b8" class="mono">${esc(subName)}</text>` : ''}
+          <rect x="${x1.toFixed(1)}" y="${(y1 + 1.6).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="2.6" fill="#020617" fill-opacity="0.38"/>
+          <rect x="${x1.toFixed(1)}" y="${y1.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="2.6" fill="url(#dipEpoxyGrad)" stroke="#09090b" stroke-width="1.05"/>
+          <rect x="${(x1 + 1.6).toFixed(1)}" y="${(y1 + 1.6).toFixed(1)}" width="${(w - 3.2).toFixed(1)}" height="${(h - 3.2).toFixed(1)}" rx="1.6" fill="none" stroke="#52525b" stroke-width="0.55" stroke-opacity="0.6"/>
+          <path d="M ${x1.toFixed(1)} ${(y1 + h / 2 - (wide ? 4.2 : 2.8)).toFixed(1)} A ${wide ? 4.2 : 2.8} ${wide ? 4.2 : 2.8} 0 0 1 ${x1.toFixed(1)} ${(y1 + h / 2 + (wide ? 4.2 : 2.8)).toFixed(1)}" fill="#d6d3cd" stroke="#09090b" stroke-width="0.75"/>
+          <circle cx="${(x1 + 6.5).toFixed(1)}" cy="${(y2 - 4.8).toFixed(1)}" r="1.5" fill="#a1a1aa"/>
+          <text x="${((x1 + x2) / 2).toFixed(1)}" y="${((y1 + y2) / 2 + (wide ? 0.6 : 1.6)).toFixed(1)}" text-anchor="middle" font-size="${wide ? 5.6 : 4.0}" font-weight="700" fill="#f4f4f5" class="mono">${esc(partName)}</text>
+          ${subName ? `<text x="${((x1 + x2) / 2).toFixed(1)}" y="${((y1 + y2) / 2 + (wide ? 5.2 : 5.6)).toFixed(1)}" text-anchor="middle" font-size="${wide ? 3.2 : 2.5}" fill="#a1a1aa" class="mono">${esc(subName)}</text>` : ''}
           ${labels}
         </g>`;
     }
 
     function drawLCD16x2SVG() {
       const x = colX(45) - 4, y = holeXY(3, 'e', 45).y + 3;
+      const w = 16 * 9 + 8;
+      const h = 38;
+      let pins = '';
+      for (let i = 0; i < 16; i++) {
+        const px = colX(45 + i);
+        const py = holeXY(3, 'e', 45 + i).y;
+        pins += `<rect x="${(px - 0.9).toFixed(1)}" y="${(py - 1.6).toFixed(1)}" width="1.8" height="5.2" rx="0.3" fill="url(#metalPinGrad)" stroke="#64748b" stroke-width="0.25"/>`;
+      }
       return `
-        <g class="net-item" data-net="IC_LCD16X2" data-new="false" data-title="LCD 16×2 (HD44780, Däck 3 kol 45–60)" data-desc="Parallell LCD 16×2 med kontrastpotentiometer.">
-          <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(16 * 9 + 8).toFixed(1)}" height="36" rx="1.8" fill="#1e293b" stroke="#0f172a" stroke-width="0.9"/>
-          <rect x="${(x + 5).toFixed(1)}" y="${(y + 7).toFixed(1)}" width="${(16 * 9 - 2).toFixed(1)}" height="13" rx="1" fill="#15803d" stroke="#052e16" stroke-width="0.6"/>
-          <text x="${(x + 8).toFixed(1)}" y="${(y + 13).toFixed(1)}" font-size="4.1" fill="#d9f99d" font-family="monospace">6502 VIA LCD</text>
-          <text x="${(x + 8).toFixed(1)}" y="${(y + 18).toFixed(1)}" font-size="4.1" fill="#d9f99d" font-family="monospace">Hello!</text>
-          <text x="${(x + 16 * 9 / 2).toFixed(1)}" y="${(y + 31).toFixed(1)}" text-anchor="middle" font-size="3.0" fill="#94a3b8" class="mono">16×2 HD44780 · Däck 3</text>
+        <g class="net-item" data-net="IC_LCD16X2" data-new="false" data-title="LCD 16×2 (HD44780, Däck 3 kol 45–60)" data-desc="Parallell LCD 16×2 med kontrollpins och kontrastpotentiometer.">
+          <rect x="${(x + 1.2).toFixed(1)}" y="${(y + 1.8).toFixed(1)}" width="${w}" height="${h}" rx="3" fill="#020617" fill-opacity="0.35"/>
+          <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w}" height="${h}" rx="3" fill="#14532d" stroke="#052e16" stroke-width="1.1"/>
+          <rect x="${(x + 3).toFixed(1)}" y="${(y + 3).toFixed(1)}" width="${(w - 6)}" height="${(h - 6)}" rx="2" fill="none" stroke="#166534" stroke-width="0.5"/>
+          <rect x="${(x + 8).toFixed(1)}" y="${(y + 8).toFixed(1)}" width="${(w - 16)}" height="18" rx="1.2" fill="#0f3d1a" stroke="#052e16" stroke-width="0.7"/>
+          <text x="${(x + 13).toFixed(1)}" y="${(y + 15).toFixed(1)}" font-size="4.4" fill="#bbf7d0" font-family="monospace">6502 VIA LCD</text>
+          <text x="${(x + 13).toFixed(1)}" y="${(y + 22).toFixed(1)}" font-size="4.4" fill="#bbf7d0" font-family="monospace">Hello, W65C02S!</text>
+          <text x="${(x + w / 2).toFixed(1)}" y="${(y + h - 5).toFixed(1)}" text-anchor="middle" font-size="3.0" fill="#86efac" class="mono">HD44780 16×2 · Däck 3</text>
+          ${pins}
         </g>`;
     }
 
     function drawTrimpotSVG() {
-      const cx = colX(41), cy = holeXY(3, 'b', 41).y;
+      const cx = colX(41);
+      const yTop = holeXY(3, 'e', 41).y + 3;
+      const w = 24, h = 14;
       return `
         <g class="net-item" data-net="LCD_VO" data-new="false" data-title="10 kΩ trimpot (LCD-kontrast, kol 40–42)" data-desc="Justera kontrasten på LCD:ns VO-ingång.">
-          <rect x="${(cx - 8).toFixed(1)}" y="${(cy - 2).toFixed(1)}" width="16" height="16" rx="2" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="0.8"/>
-          <circle cx="${cx.toFixed(1)}" cy="${(cy + 6).toFixed(1)}" r="4.6" fill="#e2e8f0" stroke="#475569" stroke-width="0.6"/>
-          <line x1="${(cx - 2.6).toFixed(1)}" y1="${(cy + 4.4).toFixed(1)}" x2="${(cx + 2.6).toFixed(1)}" y2="${(cy + 7.6).toFixed(1)}" stroke="#334155" stroke-width="1.1"/>
+          <rect x="${(cx - w / 2 + 1).toFixed(1)}" y="${(yTop + 1.4).toFixed(1)}" width="${w}" height="${h}" rx="2.4" fill="#020617" fill-opacity="0.30"/>
+          <rect x="${(cx - w / 2).toFixed(1)}" y="${yTop.toFixed(1)}" width="${w}" height="${h}" rx="2.4" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="0.8"/>
+          <circle cx="${cx.toFixed(1)}" cy="${(yTop + h / 2).toFixed(1)}" r="5.0" fill="#e2e8f0" stroke="#475569" stroke-width="0.65"/>
+          <circle cx="${cx.toFixed(1)}" cy="${(yTop + h / 2).toFixed(1)}" r="3.3" fill="none" stroke="#94a3b8" stroke-width="0.5"/>
+          <line x1="${(cx - 2.9).toFixed(1)}" y1="${(yTop + h / 2 - 1.5).toFixed(1)}" x2="${(cx + 2.9).toFixed(1)}" y2="${(yTop + h / 2 + 1.5).toFixed(1)}" stroke="#334155" stroke-width="1.1"/>
+          <text x="${(cx - w / 2 + 2.2).toFixed(1)}" y="${(yTop + h - 2).toFixed(1)}" font-size="2.5" fill="#bfdbfe" class="mono">10k</text>
         </g>`;
     }
 
@@ -1721,39 +1772,62 @@ void stepHalfCycles() {
         { id: 'BTN2', cL: 35, cR: 37, color: hasIrq ? '#0284c7' : '#8b5cf6', click: hasIrq ? 'handleResetAction()' : 'stepFullCycle()', lbl: hasIrq ? 'BTN2 (Noll)' : 'BTN2 (Instr)' }
       ];
       return defs.map(b => {
-        const xL = colX(b.cL), xR = colX(b.cR), bx = (xL + xR) / 2, by = holeXY(3, 'f', b.cL).y;
+        const xL = colX(b.cL), xR = colX(b.cR);
+        const bx = (xL + xR) / 2;
+        const yTop = holeXY(3, 'e', b.cL).y;
+        const yBot = holeXY(3, 'f', b.cL).y;
+        const cy = (yTop + yBot) / 2;
+        const w = xR - xL + 7, h = yBot - yTop + 2;
         return `
           <g class="net-item" onclick="${b.click}" data-net="NET_${b.id}" data-new="false" data-title="${esc(b.lbl)} — klickbar" data-desc="Klicka på knappen på kopplingsdäcket.">
-            <rect x="${(xL - 2.5).toFixed(1)}" y="${(by - 8).toFixed(1)}" width="${(xR - xL + 5).toFixed(1)}" height="${(by - holeXY(3, 'e', b.cL).y + 10).toFixed(1)}" rx="2.5" fill="#cbd5e1" stroke="#334155" stroke-width="0.9"/>
-            <circle cx="${bx.toFixed(1)}" cy="${((holeXY(3, 'e', b.cL).y + by) / 2).toFixed(1)}" r="5.4" fill="${b.color}" stroke="#0f172a" stroke-width="0.8"/>
-            <text x="${bx.toFixed(1)}" y="${(by + 8).toFixed(1)}" text-anchor="middle" font-size="2.9" font-weight="700" fill="#334155" class="mono">${esc(b.id)}</text>
+            <rect x="${(xL - 3.5 + 1.2).toFixed(1)}" y="${(yTop - 1 + 1.4).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="#020617" fill-opacity="0.28"/>
+            <rect x="${(xL - 3.5).toFixed(1)}" y="${(yTop - 1).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="#cbd5e1" stroke="#334155" stroke-width="0.85"/>
+            <rect x="${(xL - 1.8).toFixed(1)}" y="${(yTop + 1).toFixed(1)}" width="${(w - 3.4).toFixed(1)}" height="${(h - 4).toFixed(1)}" rx="2" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.4"/>
+            <circle cx="${bx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5.8" fill="${b.color}" stroke="#0f172a" stroke-width="0.8"/>
+            <circle cx="${(bx - 1.7).toFixed(1)}" cy="${(cy - 1.7).toFixed(1)}" r="1.9" fill="#ffffff" fill-opacity="0.45"/>
+            <text x="${bx.toFixed(1)}" y="${(yBot + 7.5).toFixed(1)}" text-anchor="middle" font-size="2.8" font-weight="700" fill="#334155" class="mono">${esc(b.id)}</text>
           </g>`;
       }).join('');
     }
 
     function drawOscillatorCanSVG() {
-      const x1 = colX(2) - 4, x2 = colX(8) + 4;
-      const y1 = holeXY(1, 'e', 2).y + 2, y2 = holeXY(1, 'f', 2).y - 2;
+      const x1 = colX(2) - 4.2, x2 = colX(8) + 4.2;
+      const y1 = holeXY(1, 'e', 2).y + 1.6, y2 = holeXY(1, 'f', 2).y - 1.6;
+      const w = x2 - x1, h = y2 - y1;
       return `
         <g class="net-item" data-net="IC_OSC16" data-new="false" data-title="16,000 MHz kristalloscillator (DIL-14, Däck 1 kol 2–8)" data-desc="16 MHz klockkälla; delas med 16 av 74HC393 till 1 MHz.">
-          <rect x="${x1.toFixed(1)}" y="${y1.toFixed(1)}" width="${(x2 - x1).toFixed(1)}" height="${(y2 - y1).toFixed(1)}" rx="2.2" fill="#94a3b8" stroke="#475569" stroke-width="0.9"/>
-          <rect x="${(x1 + 3).toFixed(1)}" y="${(y1 + 3).toFixed(1)}" width="${(x2 - x1 - 6).toFixed(1)}" height="${(y2 - y1 - 6).toFixed(1)}" rx="1.4" fill="none" stroke="#e2e8f0" stroke-width="0.6"/>
-          <text x="${((x1 + x2) / 2).toFixed(1)}" y="${((y1 + y2) / 2 + 1.5).toFixed(1)}" text-anchor="middle" font-size="3.9" font-weight="700" fill="#0f172a" class="mono">16.000 MHz</text>
+          <rect x="${(x1 + 1.2).toFixed(1)}" y="${(y1 + 1.4).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="2.6" fill="#020617" fill-opacity="0.35"/>
+          <rect x="${x1.toFixed(1)}" y="${y1.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="2.6" fill="url(#canMetalGrad)" stroke="#475569" stroke-width="0.9"/>
+          <rect x="${(x1 + 2.4).toFixed(1)}" y="${(y1 + 2.4).toFixed(1)}" width="${(w - 4.8).toFixed(1)}" height="${(h - 4.8).toFixed(1)}" rx="1.6" fill="none" stroke="#f1f5f9" stroke-width="0.45" stroke-opacity="0.8"/>
+          <circle cx="${(x1 + 5).toFixed(1)}" cy="${(y2 - 5).toFixed(1)}" r="1.2" fill="#334155"/>
+          <text x="${((x1 + x2) / 2).toFixed(1)}" y="${((y1 + y2) / 2 - 0.6).toFixed(1)}" text-anchor="middle" font-size="3.7" font-weight="700" fill="#0f172a" class="mono">16.000 MHz</text>
+          <text x="${((x1 + x2) / 2).toFixed(1)}" y="${((y1 + y2) / 2 + 3.6).toFixed(1)}" text-anchor="middle" font-size="2.3" font-weight="600" fill="#334155" class="mono">14:+5V &middot; 7:GND &middot; 8:OUT</text>
         </g>`;
     }
 
     function drawResetRCSVG() {
       const rCol = 18, cCol = 19;
       const yTop = holeXY(1, 'a', rCol).y, yRail = holeXY(1, 'tp', rCol).y;
-      const cy = holeXY(1, 'i', cCol).y + 2;
+      const rCy = (yTop + yRail) / 2;
+      const cCy = holeXY(1, 'i', cCol).y + 2;
+      const bx1 = colX(18) - 3.6, bx2 = colX(19) + 3.4;
+      const by = holeXY(1, 'e', 18).y;
       return `
         <g class="net-item" data-net="NET_RESET" data-new="false" data-title="RC-reset: 10 kΩ + 10 µF + RESET-knapp (kol 18–19)" data-desc="Håller /RESB låg vid start och laddar upp mot 5 V med τ = 100 ms.">
-          <line x1="${colX(rCol)}" y1="${yTop}" x2="${colX(rCol)}" y2="${yRail}" stroke="#94a3b8" stroke-width="1.2"/>
-          <rect x="${(colX(rCol) - 2.4).toFixed(1)}" y="${((yTop + yRail) / 2 - 6).toFixed(1)}" width="4.8" height="12" rx="1.2" fill="#f3d9a4" stroke="#92400e" stroke-width="0.6"/>
-          <circle cx="${colX(cCol).toFixed(1)}" cy="${cy.toFixed(1)}" r="4.2" fill="#1e3a8a" stroke="#93c5fd" stroke-width="0.8"/>
-          <text x="${colX(cCol).toFixed(1)}" y="${(cy + 1.3).toFixed(1)}" text-anchor="middle" font-size="2.4" fill="#e0f2fe" class="mono">10µ</text>
-          <rect x="${(colX(18) - 3.8).toFixed(1)}" y="${(holeXY(1, 'e', 18).y - 2).toFixed(1)}" width="${(2 * 9 - 1).toFixed(1)}" height="14" rx="2" fill="#cbd5e1" stroke="#334155" stroke-width="0.7"/>
-          <circle cx="${((colX(18) + colX(19)) / 2).toFixed(1)}" cy="${(holeXY(1, 'e', 18).y + 5).toFixed(1)}" r="3.6" fill="#dc2626" stroke="#450a0a" stroke-width="0.6"/>
+          <line x1="${colX(rCol)}" y1="${yRail}" x2="${colX(rCol)}" y2="${yTop}" stroke="#94a3b8" stroke-width="1.3"/>
+          <rect x="${(colX(rCol) - 2.7).toFixed(1)}" y="${(rCy - 4.8).toFixed(1)}" width="5.4" height="9.6" rx="2.2" fill="#f3d9a4" stroke="#92400e" stroke-width="0.6"/>
+          <rect x="${(colX(rCol) - 2.7).toFixed(1)}" y="${(rCy - 2.4).toFixed(1)}" width="5.4" height="1.4" fill="#92400e"/>
+          <rect x="${(colX(rCol) - 2.7).toFixed(1)}" y="${(rCy + 0.2).toFixed(1)}" width="5.4" height="1.4" fill="#0f172a"/>
+          <rect x="${(colX(rCol) - 2.7).toFixed(1)}" y="${(rCy + 2.8).toFixed(1)}" width="5.4" height="1.4" fill="#f97316"/>
+          <ellipse cx="${(colX(cCol) + 0.8).toFixed(1)}" cy="${(cCy + 0.8).toFixed(1)}" rx="4.6" ry="3.6" fill="#020617" fill-opacity="0.3"/>
+          <circle cx="${colX(cCol).toFixed(1)}" cy="${cCy.toFixed(1)}" r="4.4" fill="#1e3a8a" stroke="#93c5fd" stroke-width="0.75"/>
+          <circle cx="${colX(cCol).toFixed(1)}" cy="${cCy.toFixed(1)}" r="3.1" fill="none" stroke="#60a5fa" stroke-width="0.5"/>
+          <text x="${colX(cCol).toFixed(1)}" y="${(cCy + 1.1).toFixed(1)}" text-anchor="middle" font-size="2.4" font-weight="700" fill="#e0f2fe" class="mono">10µ</text>
+          <rect x="${(bx1 + 1).toFixed(1)}" y="${(by - 1 + 1.2).toFixed(1)}" width="${(bx2 - bx1).toFixed(1)}" height="15" rx="2.4" fill="#020617" fill-opacity="0.28"/>
+          <rect x="${bx1.toFixed(1)}" y="${(by - 1).toFixed(1)}" width="${(bx2 - bx1).toFixed(1)}" height="15" rx="2.4" fill="#cbd5e1" stroke="#334155" stroke-width="0.75"/>
+          <circle cx="${((bx1 + bx2) / 2).toFixed(1)}" cy="${(by + 6.5).toFixed(1)}" r="4.5" fill="#dc2626" stroke="#450a0a" stroke-width="0.7"/>
+          <circle cx="${((bx1 + bx2) / 2 - 1.3).toFixed(1)}" cy="${(by + 5.2).toFixed(1)}" r="1.4" fill="#fecaca" fill-opacity="0.55"/>
+          <text x="${((bx1 + bx2) / 2).toFixed(1)}" y="${(by + 17.8).toFixed(1)}" text-anchor="middle" font-size="2.4" font-weight="700" fill="#334155" class="mono">RESET</text>
         </g>`;
     }
 
@@ -1868,6 +1942,17 @@ void stepHalfCycles() {
 
       const svg = `
         <svg id="breadboard-svg" class="${classes}" viewBox="0 0 ${SVG_W} ${SVG_H}" width="994" height="651" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="dipEpoxyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#27272a"/><stop offset="50%" stop-color="#18181b"/><stop offset="100%" stop-color="#09090b"/>
+            </linearGradient>
+            <linearGradient id="metalPinGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#94a3b8"/><stop offset="50%" stop-color="#f8fafc"/><stop offset="100%" stop-color="#64748b"/>
+            </linearGradient>
+            <linearGradient id="canMetalGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f1f5f9"/><stop offset="45%" stop-color="#cbd5e1"/><stop offset="100%" stop-color="#94a3b8"/>
+            </linearGradient>
+          </defs>
           <text x="${BB_X}" y="13" font-size="9.2" font-weight="700" fill="#475569">${esc(svgTitle)}</text>
           ${corridorsSVG}
           ${drawBB830DeckSVG(1, deck1Label)}
