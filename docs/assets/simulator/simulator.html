@@ -1442,6 +1442,117 @@ void stepHalfCycles() {
         </g>`;
     }
 
+    // =========================================================================
+    // 4B. FLER KOMPONENTER FÖR STEG 4–13 (DIP-kretsar, LCD, trimpot, knappar, osc, RC)
+    // =========================================================================
+    const W65C22_BOT = ['VSS','PA0','PA1','PA2','PA3','PA4','PA5','PA6','PA7','PB0','PB1','PB2','PB3','PB4','PB5','PB6','PB7','CB1','CB2','VDD'];
+    const W65C22_TOP_R2L = ['IRQB','RWB','CS2B','CS1','PHI2','D7','D6','D5','D4','D3','D2','D1','D0','RESB','RS3','RS2','RS1','RS0','CA2','CA1'];
+    const JEDEC28_BOT = ['A14','A12','A7','A6','A5','A4','A3','A2','A1','A0','D0','D1','D2','VSS'];
+    const JEDEC28_TOP_R2L = ['D3','D4','D5','D6','D7','/CE','A10','/OE','A11','A9','A8','A13','/WE','VCC'];
+    const HC00_BOT = ['1A','1B','1Y','2A','2B','2Y','GND'];
+    const HC00_TOP_R2L = ['3Y','3A','3B','4Y','4A','4B','VCC'];
+    const HC393_BOT = ['1CLK','1MR','1Q0','1Q1','1Q2','1Q3','GND'];
+    const HC393_TOP_R2L = ['2Q3','2Q2','2Q1','2Q0','2MR','2CLK','VCC'];
+
+    function drawDIPComponentSVG(spec) {
+      const { deck, col: startCol, botPins, topPins, wide, partName, subName, net, title, desc } = spec;
+      const n = botPins.length;
+      const topRow = wide ? 'd' : 'e';
+      const botRow = wide ? 'h' : 'f';
+      const yTop = holeXY(deck, topRow, startCol).y;
+      const yBot = holeXY(deck, botRow, startCol).y;
+      const x1 = colX(startCol) - (wide ? 4.4 : 3.8);
+      const x2 = colX(startCol + n - 1) + (wide ? 4.4 : 3.8);
+      const bodyY = yTop + 3.4;
+      const bodyH = Math.max(10, (yBot - yTop) - 6.8);
+      const w = x2 - x1;
+      let legs = '', labels = '';
+      for (let i = 0; i < n; i++) {
+        const cx = colX(startCol + i);
+        const tp = topPins[n - 1 - i];
+        const bp = botPins[i];
+        legs += `<rect x="${(cx - 1.1).toFixed(1)}" y="${(yTop - 1.0).toFixed(1)}" width="2.2" height="3.6" rx="0.4" fill="#cbd5e1" stroke="#64748b" stroke-width="0.3"/>`;
+        legs += `<rect x="${(cx - 1.1).toFixed(1)}" y="${(yBot - 2.6).toFixed(1)}" width="2.2" height="3.6" rx="0.4" fill="#cbd5e1" stroke="#64748b" stroke-width="0.3"/>`;
+        labels += `<text x="${cx}" y="${(bodyY + 3.8).toFixed(1)}" text-anchor="middle" font-size="2.6" font-weight="700" fill="#94a3b8" class="mono">${n * 2 - i}</text>`;
+        labels += `<text x="${cx}" y="${(bodyY + bodyH - 1.6).toFixed(1)}" text-anchor="middle" font-size="2.6" font-weight="700" fill="#94a3b8" class="mono">${i + 1}</text>`;
+        if (tp) labels += `<text transform="translate(${(cx + 0.8).toFixed(1)}, ${(bodyY + 5.6).toFixed(1)}) rotate(-90)" text-anchor="end" font-size="2.5" font-weight="600" fill="#cbd5e1" class="mono">${esc(tp)}</text>`;
+        if (bp) labels += `<text transform="translate(${(cx + 0.8).toFixed(1)}, ${(bodyY + bodyH - 4.2).toFixed(1)}) rotate(-90)" text-anchor="start" font-size="2.5" font-weight="600" fill="#cbd5e1" class="mono">${esc(bp)}</text>`;
+      }
+      return `
+        <g class="net-item" data-net="${esc(net)}" data-new="false" data-title="${esc(title)}" data-desc="${esc(desc)}">
+          ${legs}
+          <rect x="${x1.toFixed(1)}" y="${bodyY.toFixed(1)}" width="${w.toFixed(1)}" height="${bodyH.toFixed(1)}" rx="2.4" fill="#0f172a" stroke="#020617" stroke-width="1.1"/>
+          <rect x="${(x1 + 1.5).toFixed(1)}" y="${(bodyY + 1.5).toFixed(1)}" width="${(w - 3).toFixed(1)}" height="${(bodyH - 3).toFixed(1)}" rx="1.6" fill="none" stroke="#475569" stroke-width="0.5"/>
+          <text x="${((x1 + x2) / 2).toFixed(1)}" y="${(bodyY + bodyH / 2 + 1).toFixed(1)}" text-anchor="middle" font-size="3.6" font-weight="700" fill="#f8fafc" class="mono">${esc(partName)}</text>
+          ${subName ? `<text x="${((x1 + x2) / 2).toFixed(1)}" y="${(bodyY + bodyH / 2 + 5).toFixed(1)}" text-anchor="middle" font-size="2.6" fill="#94a3b8" class="mono">${esc(subName)}</text>` : ''}
+          ${labels}
+        </g>`;
+    }
+
+    function drawLCD16x2SVG() {
+      const x = colX(45) - 4, y = holeXY(3, 'e', 45).y - 4;
+      return `
+        <g class="net-item" data-net="IC_LCD16X2" data-new="false" data-title="LCD 16×2 (HD44780, Däck 3 kol 45–60)" data-desc="Parallell LCD 16×2 med kontrastpotentiometer.">
+          <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(16 * 9 + 8).toFixed(1)}" height="36" rx="1.8" fill="#1e293b" stroke="#0f172a" stroke-width="0.9"/>
+          <rect x="${(x + 5).toFixed(1)}" y="${(y + 7).toFixed(1)}" width="${(16 * 9 - 2).toFixed(1)}" height="13" rx="1" fill="#15803d" stroke="#052e16" stroke-width="0.6"/>
+          <text x="${(x + 8).toFixed(1)}" y="${(y + 13).toFixed(1)}" font-size="4.1" fill="#d9f99d" font-family="monospace">6502 VIA LCD</text>
+          <text x="${(x + 8).toFixed(1)}" y="${(y + 18).toFixed(1)}" font-size="4.1" fill="#d9f99d" font-family="monospace">Hello!</text>
+          <text x="${(x + 16 * 9 / 2).toFixed(1)}" y="${(y + 31).toFixed(1)}" text-anchor="middle" font-size="3.0" fill="#94a3b8" class="mono">16×2 HD44780 · Däck 3</text>
+        </g>`;
+    }
+
+    function drawTrimpotSVG() {
+      const cx = colX(41), cy = holeXY(3, 'b', 41).y;
+      return `
+        <g class="net-item" data-net="LCD_VO" data-new="false" data-title="10 kΩ trimpot (LCD-kontrast, kol 40–42)" data-desc="Justera kontrasten på LCD:ns VO-ingång.">
+          <rect x="${(cx - 8).toFixed(1)}" y="${(cy - 2).toFixed(1)}" width="16" height="16" rx="2" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="0.8"/>
+          <circle cx="${cx.toFixed(1)}" cy="${(cy + 6).toFixed(1)}" r="4.6" fill="#e2e8f0" stroke="#475569" stroke-width="0.6"/>
+          <line x1="${(cx - 2.6).toFixed(1)}" y1="${(cy + 4.4).toFixed(1)}" x2="${(cx + 2.6).toFixed(1)}" y2="${(cy + 7.6).toFixed(1)}" stroke="#334155" stroke-width="1.1"/>
+        </g>`;
+    }
+
+    function drawButtonsSVG(hasIrq) {
+      const defs = [
+        { id: 'BTN1', cL: 29, cR: 31, color: hasIrq ? '#e11d48' : '#10b981', click: hasIrq ? 'triggerIrqButton()' : 'stepHalfCycle()', lbl: hasIrq ? 'BTN1 (IRQ)' : 'BTN1 (Klock)' },
+        { id: 'BTN2', cL: 35, cR: 37, color: hasIrq ? '#0284c7' : '#8b5cf6', click: hasIrq ? 'handleResetAction()' : 'stepFullCycle()', lbl: hasIrq ? 'BTN2 (Noll)' : 'BTN2 (Instr)' }
+      ];
+      return defs.map(b => {
+        const xL = colX(b.cL), xR = colX(b.cR), bx = (xL + xR) / 2, by = holeXY(3, 'f', b.cL).y;
+        return `
+          <g class="net-item" onclick="${b.click}" data-net="NET_${b.id}" data-new="false" data-title="${esc(b.lbl)} — klickbar" data-desc="Klicka på knappen på kopplingsdäcket.">
+            <rect x="${(xL - 2.5).toFixed(1)}" y="${(by - 8).toFixed(1)}" width="${(xR - xL + 5).toFixed(1)}" height="${(by - holeXY(3, 'e', b.cL).y + 10).toFixed(1)}" rx="2.5" fill="#cbd5e1" stroke="#334155" stroke-width="0.9"/>
+            <circle cx="${bx.toFixed(1)}" cy="${((holeXY(3, 'e', b.cL).y + by) / 2).toFixed(1)}" r="5.4" fill="${b.color}" stroke="#0f172a" stroke-width="0.8"/>
+            <text x="${bx.toFixed(1)}" y="${(by + 8).toFixed(1)}" text-anchor="middle" font-size="2.9" font-weight="700" fill="#334155" class="mono">${esc(b.id)}</text>
+          </g>`;
+      }).join('');
+    }
+
+    function drawOscillatorCanSVG() {
+      const x1 = colX(2) - 4, x2 = colX(8) + 4;
+      const y1 = holeXY(1, 'e', 2).y - 3, y2 = holeXY(1, 'f', 2).y + 3;
+      return `
+        <g class="net-item" data-net="IC_OSC16" data-new="false" data-title="16,000 MHz kristalloscillator (DIL-14, Däck 1 kol 2–8)" data-desc="16 MHz klockkälla; delas med 16 av 74HC393 till 1 MHz.">
+          <rect x="${x1.toFixed(1)}" y="${y1.toFixed(1)}" width="${(x2 - x1).toFixed(1)}" height="${(y2 - y1).toFixed(1)}" rx="2.2" fill="#94a3b8" stroke="#475569" stroke-width="0.9"/>
+          <rect x="${(x1 + 3).toFixed(1)}" y="${(y1 + 3).toFixed(1)}" width="${(x2 - x1 - 6).toFixed(1)}" height="${(y2 - y1 - 6).toFixed(1)}" rx="1.4" fill="none" stroke="#e2e8f0" stroke-width="0.6"/>
+          <text x="${((x1 + x2) / 2).toFixed(1)}" y="${((y1 + y2) / 2 + 1.5).toFixed(1)}" text-anchor="middle" font-size="3.9" font-weight="700" fill="#0f172a" class="mono">16.000 MHz</text>
+        </g>`;
+    }
+
+    function drawResetRCSVG() {
+      const rCol = 18, cCol = 19;
+      const yTop = holeXY(1, 'a', rCol).y, yRail = holeXY(1, 'tp', rCol).y;
+      const cy = holeXY(1, 'i', cCol).y + 2;
+      return `
+        <g class="net-item" data-net="NET_RESET" data-new="false" data-title="RC-reset: 10 kΩ + 10 µF + RESET-knapp (kol 18–19)" data-desc="Håller /RESB låg vid start och laddar upp mot 5 V med τ = 100 ms.">
+          <line x1="${colX(rCol)}" y1="${yTop}" x2="${colX(rCol)}" y2="${yRail}" stroke="#94a3b8" stroke-width="1.2"/>
+          <rect x="${(colX(rCol) - 2.4).toFixed(1)}" y="${((yTop + yRail) / 2 - 6).toFixed(1)}" width="4.8" height="12" rx="1.2" fill="#f3d9a4" stroke="#92400e" stroke-width="0.6"/>
+          <circle cx="${colX(cCol).toFixed(1)}" cy="${cy.toFixed(1)}" r="4.2" fill="#1e3a8a" stroke="#93c5fd" stroke-width="0.8"/>
+          <text x="${colX(cCol).toFixed(1)}" y="${(cy + 1.3).toFixed(1)}" text-anchor="middle" font-size="2.4" fill="#e0f2fe" class="mono">10µ</text>
+          <rect x="${(colX(18) - 3.8).toFixed(1)}" y="${(holeXY(1, 'e', 18).y - 2).toFixed(1)}" width="${(2 * 9 - 1).toFixed(1)}" height="14" rx="2" fill="#cbd5e1" stroke="#334155" stroke-width="0.7"/>
+          <circle cx="${((colX(18) + colX(19)) / 2).toFixed(1)}" cy="${(holeXY(1, 'e', 18).y + 5).toFixed(1)}" r="3.6" fill="#dc2626" stroke="#450a0a" stroke-width="0.6"/>
+        </g>`;
+    }
+
     function drawWireSVG(w) {
       const pFirst = w.pts[0];
       const pLast = w.pts[w.pts.length - 1];
@@ -1483,16 +1594,6 @@ void stepHalfCycles() {
     }
 
     function renderBoard() {
-      if (!['1', '2', '3'].includes(String(state.step))) {
-        const meta = STEP_META[state.step] || {};
-        document.getElementById('board-mount').innerHTML = `
-          <svg id="breadboard-svg" viewBox="0 0 ${SVG_W} ${SVG_H}" width="994" height="651" xmlns="http://www.w3.org/2000/svg">
-            <rect width="${SVG_W}" height="${SVG_H}" rx="12" fill="#0b111e"/>
-            <text x="${SVG_W / 2}" y="${SVG_H / 2 - 14}" text-anchor="middle" font-size="19" font-weight="700" fill="#e2e8f0">Steg ${esc(String(state.step))} — ${esc(meta.title || '')}</text>
-            <text x="${SVG_W / 2}" y="${SVG_H / 2 + 14}" text-anchor="middle" font-size="11.5" fill="#94a3b8">Hårdvaran och kabeldragningen för detta steg portas in i nästa fas.</text>
-          </svg>`;
-        return;
-      }
       const hw = getHardwareForStep(stepNum());
       const ledPos = holeXY(1, 'h', 23);
       const ledOn = state.phi2 === 1;
@@ -1522,9 +1623,42 @@ void stepHalfCycles() {
         state.highlightedNet ? 'dim-others' : ''
       ].filter(Boolean).join(' ');
 
-      const deck1Label = stepNum() >= 3
+      const numStep = stepNum();
+      const deck1Label = numStep >= 12
+        ? 'DÄCK 1 — 16 MHz KRISTALL, 74HC393, RC-RESET & W65C02S CPU'
+        : numStep >= 3
         ? 'DÄCK 1 — W65C02S CPU, 5× 10 kΩ PULL-UP, KLOCK-LED & 8× 100 Ω BUSSMOTSTÅND'
         : 'DÄCK 1 — W65C02S CPU (0,600" DIP-40), 5× 10 kΩ PULL-UP & KLOCK-LED';
+      const deck2Label = numStep >= 10 && state.step !== '10a'
+        ? 'DÄCK 2 — 62256 SRAM, AT28C256 EEPROM & 74HC00'
+        : numStep >= 9
+        ? 'DÄCK 2 — 62256 SRAM & 74HC00 (ADRESS-/SKRIVAVKODNING)'
+        : numStep >= 7
+        ? 'DÄCK 2 — 74HC00 (ADRESS-/SKRIVAVKODNING)'
+        : 'DÄCK 2 — RESERVERAT FÖR MINNE & 74HC00 (STEG 7+)';
+      const deck3Label = numStep >= 7
+        ? 'DÄCK 3 — W65C22S VIA, KNAPPAR, TRIMPOT & LCD 16×2'
+        : numStep >= 5
+        ? 'DÄCK 3 — KNAPPAR, TRIMPOT & LCD 16×2'
+        : numStep >= 4
+        ? 'DÄCK 3 — STEGKNAPPAR (STEG 4+)'
+        : 'DÄCK 3 — RESERVERAT FÖR KNAPPAR, VIA & LCD (STEG 4+)';
+
+      const extraComponents = `
+        ${numStep >= 4 ? drawButtonsSVG(state.step === '13') : ''}
+        ${numStep >= 5 ? drawTrimpotSVG() + drawLCD16x2SVG() : ''}
+        ${numStep >= 7 ? drawDIPComponentSVG({ deck: 3, col: 6, botPins: W65C22_BOT, topPins: W65C22_TOP_R2L, wide: true, partName: 'W65C22S', subName: 'VIA', net: 'IC_W65C22S', title: 'W65C22S VIA (DIP-40, Däck 3 kol 6–25)', desc: 'Versatile Interface Adapter' }) : ''}
+        ${numStep >= 7 ? drawDIPComponentSVG({ deck: 2, col: 44, botPins: HC00_BOT, topPins: HC00_TOP_R2L, wide: false, partName: '74HC00', subName: 'Quad NAND', net: 'IC_74HC00', title: '74HC00 (DIP-14, Däck 2 kol 44–50)', desc: 'Adressavkodning och skrivsynkronisering' }) : ''}
+        ${numStep >= 9 ? drawDIPComponentSVG({ deck: 2, col: 6, botPins: JEDEC28_BOT, topPins: JEDEC28_TOP_R2L, wide: true, partName: '62256', subName: numStep >= 11 ? '32 KB SRAM' : 'SRAM', net: 'IC_62256', title: '62256 SRAM (DIP-28, Däck 2 kol 6–19)', desc: 'Statiskt RAM-minne' }) : ''}
+        ${numStep >= 10 && state.step !== '10a' ? drawDIPComponentSVG({ deck: 2, col: 24, botPins: JEDEC28_BOT, topPins: JEDEC28_TOP_R2L, wide: true, partName: 'AT28C256', subName: 'EEPROM', net: 'IC_AT28C256', title: 'AT28C256 EEPROM (DIP-28, Däck 2 kol 24–37)', desc: 'Icke-flyktigt ROM' }) : ''}
+        ${numStep >= 12 ? drawOscillatorCanSVG() + drawDIPComponentSVG({ deck: 1, col: 10, botPins: HC393_BOT, topPins: HC393_TOP_R2L, wide: false, partName: '74HC393', subName: '÷16', net: 'IC_74HC393', title: '74HC393 (DIP-14, Däck 1 kol 10–16)', desc: 'Delar 16 MHz till 1 MHz' }) + drawResetRCSVG() : ''}
+      `;
+      const extraCapSVG = [
+        numStep >= 7 ? { p1: holeXY(2, 'tp', 45), p2: holeXY(2, 'tg', 45), net: 'PWR_5V', title: 'C_HC00: 100 nF avkoppling vid 74HC00', desc: 'Keramisk 104-kondensator nära 74HC00.' } : null,
+        numStep >= 9 ? { p1: holeXY(2, 'tp', 7), p2: holeXY(2, 'tg', 7), net: 'PWR_5V', title: 'C_SRAM: 100 nF avkoppling vid 62256', desc: 'Keramisk 104-kondensator nära SRAM.' } : null,
+        numStep >= 10 && state.step !== '10a' ? { p1: holeXY(2, 'tp', 25), p2: holeXY(2, 'tg', 25), net: 'PWR_5V', title: 'C_EEP: 100 nF avkoppling vid AT28C256', desc: 'Keramisk 104-kondensator nära EEPROM.' } : null,
+        numStep >= 7 ? { p1: holeXY(3, 'tp', 17), p2: holeXY(3, 'tg', 17), net: 'PWR_5V', title: 'C_VIA: 100 nF avkoppling vid W65C22S', desc: 'Keramisk 104-kondensator nära VIA.' } : null
+      ].filter(Boolean).map(drawCap104SVG).join('');
 
       const svgTitle = `Steg ${state.step} — ${STEP_META[state.step].title}`;
 
@@ -1533,10 +1667,12 @@ void stepHalfCycles() {
           <text x="${BB_X}" y="13" font-size="9.2" font-weight="700" fill="#475569">${esc(svgTitle)}</text>
           ${corridorsSVG}
           ${drawBB830DeckSVG(1, deck1Label)}
-          ${drawBB830DeckSVG(2, 'DÄCK 2 — RESERVERAT FÖR 62256 SRAM, AT28C256 ROM & 74HC00 (STEG 7+)')}
-          ${drawBB830DeckSVG(3, 'DÄCK 3 — RESERVERAT FÖR STEGKNAPPAR, W65C22S VIA & LCD 16×2 (STEG 4+)')}
+          ${drawBB830DeckSVG(2, deck2Label)}
+          ${drawBB830DeckSVG(3, deck3Label)}
           ${drawArduinoMegaSVG(hw.wires.filter(w => w.ardPlug))}
           ${drawW65C02SSVG()}
+          ${extraComponents}
+          ${extraCapSVG}
           ${hw.resistors.map(drawResistorSVG).join('')}
           ${drawCap104SVG(hw.cap104)}
           ${hw.wires.map(drawWireSVG).join('')}
@@ -2302,13 +2438,6 @@ void stepHalfCycles() {
     }
 
     function populateWiringTable() {
-      if (!['1', '2', '3'].includes(String(state.step))) {
-        const lbl = document.getElementById('tab-table-lbl');
-        if (lbl) lbl.textContent = 'Hål-för-hål (0)';
-        const tb = document.getElementById('wiring-tbody');
-        if (tb) tb.innerHTML = '<tr><td colspan="5" class="py-4 text-slate-400 font-sans">Kopplingstabellen för detta steg genereras när hårdvaran portas i nästa fas.</td></tr>';
-        return;
-      }
       const hw = getHardwareForStep(stepNum());
       const rows = [];
 

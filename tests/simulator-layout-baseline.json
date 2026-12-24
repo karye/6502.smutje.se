@@ -3,85 +3,85 @@
   "steps": {
     "1": {
       "wires": 30,
-      "components": 1,
+      "components": 2,
       "crossingCount": 0,
       "sharedVerticalPairs": 0
     },
     "2": {
       "wires": 46,
-      "components": 1,
+      "components": 2,
       "crossingCount": 0,
       "sharedVerticalPairs": 0
     },
     "3": {
       "wires": 63,
-      "components": 1,
+      "components": 2,
       "crossingCount": 0,
       "sharedVerticalPairs": 0
     },
     "4": {
-      "wires": 0,
-      "components": 0,
+      "wires": 63,
+      "components": 4,
       "crossingCount": 0,
       "sharedVerticalPairs": 0
     },
     "5": {
-      "wires": 0,
-      "components": 0,
+      "wires": 63,
+      "components": 6,
       "crossingCount": 0,
       "sharedVerticalPairs": 0
     },
     "6": {
-      "wires": 0,
-      "components": 0,
+      "wires": 63,
+      "components": 6,
       "crossingCount": 0,
       "sharedVerticalPairs": 0
     },
     "7": {
-      "wires": 0,
-      "components": 0,
+      "wires": 63,
+      "components": 8,
       "crossingCount": 0,
       "sharedVerticalPairs": 0
     },
     "8": {
-      "wires": 0,
-      "components": 0,
+      "wires": 63,
+      "components": 8,
       "crossingCount": 0,
       "sharedVerticalPairs": 0
     },
     "9": {
-      "wires": 0,
-      "components": 0,
+      "wires": 63,
+      "components": 9,
       "crossingCount": 0,
       "sharedVerticalPairs": 0
     },
     "11": {
-      "wires": 0,
-      "components": 0,
+      "wires": 63,
+      "components": 10,
       "crossingCount": 0,
       "sharedVerticalPairs": 0
     },
     "12": {
-      "wires": 0,
-      "components": 0,
+      "wires": 63,
+      "components": 12,
       "crossingCount": 0,
       "sharedVerticalPairs": 0
     },
     "13": {
-      "wires": 0,
-      "components": 0,
+      "wires": 63,
+      "components": 12,
       "crossingCount": 0,
       "sharedVerticalPairs": 0
     },
     "10a": {
-      "wires": 0,
-      "components": 0,
+      "wires": 63,
+      "components": 9,
       "crossingCount": 0,
       "sharedVerticalPairs": 0
     },
     "10b": {
-      "wires": 0,
-      "components": 0,
+      "wires": 63,
+      "components": 10,
       "crossingCount": 0,
       "sharedVerticalPairs": 0
     }

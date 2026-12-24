@@ -186,11 +186,11 @@ function componentBodies(svg) {
     // DIP-kretsar
     if (g.net.startsWith('IC_')) {
       const rects = [...g.chunk.matchAll(/<rect ([^>]*)>/g)].map(m => parseRect(m[1]));
-      const body = rects.find(r => r.fill.includes('dipEpoxyGrad'));
-      if (body) { bodies.push({ name: g.title.split(' (')[0], net: g.net, x1: body.x, y1: body.y, x2: body.x + body.w, y2: body.y + body.h }); continue; }
-      // Kristalloscillatorn har en rect utan fill=dipEpoxyGrad
-      const can = rects.find(r => r.w > 40 && r.h > 20);
-      if (can) { bodies.push({ name: 'Oscillator', net: g.net, x1: can.x, y1: can.y, x2: can.x + can.w, y2: can.y + can.h }); }
+      const body = rects.find(r => r.fill.includes('dipEpoxyGrad'))
+        || rects.filter(r => r.w > 8 && r.h > 4).sort((a, b) => b.w * b.h - a.w * a.h)[0];
+      if (body) {
+        bodies.push({ name: g.title.split(' (')[0].slice(0, 28), net: g.net, x1: body.x, y1: body.y, x2: body.x + body.w, y2: body.y + body.h });
+      }
       continue;
     }
     if (g.net === 'LCD_MOD') {
@@ -202,14 +202,14 @@ function componentBodies(svg) {
     const title = g.title;
     if (/^D1: Röd/.test(title)) {
       const c = g.chunk.match(/<circle cx="(-?[\d.]+)" cy="(-?[\d.]+)" r="(-?[\d.]+)"[^>]*fill="url\(#ledGlow|><circle cx="(-?[\d.]+)" cy="(-?[\d.]+)" r="(-?[\d.]+)"/);
-      const circle = g.chunk.match(/<circle cx="(-?[\d.]+)" cy="(-?[\d.]+)" r="(6\.\d+)"/) || null;
+      const circle = g.chunk.match(/<circle cx="(-?[\d.]+)" cy="(-?[\d.]+)" r="(5\.\d+|6\.\d+|7\.\d+)"/) || null;
       if (circle) {
         const cx = +circle[1], cy = +circle[2], r = +circle[3];
         bodies.push({ name: 'LED D1', net: g.net, x1: cx - r, y1: cy - r, x2: cx + r, y2: cy + r });
       }
       continue;
     }
-    if (/Trimpotentiometer|klickbar live/.test(title)) {
+    if (/Trimpotentiometer|klickbar|trimpot/i.test(title)) {
       const rects = [...g.chunk.matchAll(/<rect ([^>]*)>/g)].map(m => parseRect(m[1]));
       const rect = rects.find(r => r.w > 8 && r.h > 8);
       if (rect) bodies.push({ name: title.split(/[:(]/)[0].trim().slice(0, 18), net: g.net, x1: rect.x, y1: rect.y, x2: rect.x + rect.w, y2: rect.y + rect.h });
