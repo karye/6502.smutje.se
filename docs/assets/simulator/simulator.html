@@ -82,6 +82,11 @@
     #scope-pills > * { flex: 0 0 auto; }
     #scope-readout { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
 
+    #breadboard-svg .wire-glow { transition: opacity 0.12s ease; pointer-events: none; }
+    #breadboard-svg.signal-glow-on .net-item[data-wire="1"].is-live .wire-glow { stroke-opacity: 0.42 !important; }
+    #breadboard-svg.signal-glow-on .net-item[data-wire="1"].is-live .wire-main { stroke-width: 2.8; }
+    #breadboard-svg.signal-glow-on .net-item[data-wire="1"]:not(.is-live) .wire-glow { stroke-opacity: 0 !important; }
+    #breadboard-svg.signal-glow-on .net-item[data-wire="1"]:not(.is-live) { opacity: 0.62; }
     #breadboard-svg .net-item {
       cursor: pointer;
       transition: opacity 0.16s ease, filter 0.16s ease;
@@ -276,6 +281,10 @@
               <label class="flex items-center justify-between cursor-pointer">
                 <span class="text-slate-700 dark:text-slate-300">Röntgen (inre bleck)</span>
                 <input type="checkbox" id="chk-xray" onchange="setXray(this.checked)" class="accent-amber-500 rounded" />
+              </label>
+              <label class="flex items-center justify-between cursor-pointer">
+                <span class="text-slate-700 dark:text-slate-300">Signalglöd på ledningar</span>
+                <input type="checkbox" id="chk-glow" checked onchange="setSignalGlow(this.checked)" class="accent-emerald-500 rounded" />
               </label>
               <div class="pt-1 border-t border-slate-100 dark:border-slate-800">
                 <div class="text-[11px] text-slate-500 dark:text-slate-400 mb-1">Kabelstil</div>
@@ -540,6 +549,7 @@
       highlightedNet: null,
       checkedItems: new Set(),
       hoverSampleIdx: null,
+      showSignalGlow: true,
       subCycle: 0, regX: 0, ram0200: 0, fibIdx: 0, lcdCharIdx: 0, spinnerIdx: 0, irqClicks: 0, progPage: 1,
       dataTemp: null, lcdE: 0, irqb: 1, ramCe: 1, romCe: 1, vResb: 5, rcTimeMs: 0
     };
@@ -1067,9 +1077,10 @@ const STEP_CONFIG = {
       }
 
       return `
-        <g class="net-item" data-net="${esc(netId)}" data-new="${isNew}" data-step="${esc(stepLbl)}" data-title="${esc(title)}" data-desc="${esc(desc)}" data-strips="${esc(opts.strips || '')}">
+        <g class="net-item" data-wire="1" data-net="${esc(netId)}" data-new="${isNew}" data-step="${esc(stepLbl)}" data-title="${esc(title)}" data-desc="${esc(desc)}" data-strips="${esc(opts.strips || '')}">
+          <path class="wire-glow" d="${pathD}" fill="none" stroke="${color}" stroke-width="${Math.max(5.0, w * 2.6)}" stroke-opacity="0" stroke-linecap="round" stroke-linejoin="round"/>
           <path d="${pathD}" fill="none" stroke="#020617" stroke-opacity="0.26" stroke-width="${w + 1.5}" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="${pathD}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="wire-main" d="${pathD}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>
           <path d="${pathD}" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="${Math.max(0.65, w * 0.30)}" stroke-linecap="round"/>
           <circle cx="${x1}" cy="${y1}" r="2.0" fill="#cbd5e1" stroke="#0f172a" stroke-width="0.7"/>
           <circle cx="${x2}" cy="${y2}" r="2.0" fill="${color}" stroke="#0f172a" stroke-width="0.7"/>
@@ -2044,6 +2055,7 @@ const STEP_CONFIG = {
       document.getElementById('board-mount').innerHTML = built.svg;
       applyHighlightToDOM();
       bindBoardInteractions();
+      applyLiveSignalsToDOM();
       populateWiringTable();
     }
 
@@ -2082,6 +2094,7 @@ const STEP_CONFIG = {
         romCe,
         req: state.irqb === 0 ? 0 : 1,
         lcdE: state.lcdE ? 1 : 0,
+        sync: state.sync ? 1 : 0,
         vResb: typeof state.vResb === 'number' ? state.vResb : (state.resb ? 5 : 0),
         tag: state.cycleTag,
         note
@@ -2589,6 +2602,82 @@ const STEP_CONFIG = {
       if (net === 'VIA_LCD_E' || net === 'LCD_E') add(['VIA_LCD_E', 'LCD_E']);
       if (net === 'NET_IRQ' || net === 'IRQB') add(['NET_IRQ', 'IRQB']);
       return out;
+    }
+
+    function wireIsLive(net, smp) {
+      const num = stepNum();
+      const key = String(state.step);
+      const phi2 = smp ? smp.phi2 : state.phi2;
+      const resb = smp ? smp.resb : state.resb;
+      const rwb = smp ? smp.rwb : state.rwb;
+      const addr = smp ? (smp.addr != null ? smp.addr : 0) : (state.addr || 0);
+      const data = smp ? smp.data : state.data;
+      const sync = smp ? smp.sync : state.sync;
+      const lcdE = smp ? smp.lcdE : state.lcdE;
+      const ramCe = smp ? smp.ramCe : state.ramCe;
+      const romCe = smp ? smp.romCe : state.romCe;
+      const irqLow = smp ? smp.req === 0 : state.irqb === 0;
+
+      if (net === 'NET_PHI2') return phi2 ? 1 : 0;
+      if (net === 'CLK_16M') return num >= 12 && resb ? (phi2 ? 1 : 0) : 0;
+      if (net === 'NET_RESET') return resb ? 1 : 0;
+      if (net === 'NET_RW') return rwb ? 1 : 0;
+      if (net === 'NET_SYNC') return sync ? 1 : 0;
+      if (net === 'NET_IRQ') return num >= 13 ? (irqLow ? 0 : 1) : 0;
+      if (net === 'NET_BTN1') return num >= 13 ? (irqLow ? 0 : 1) : 0;
+      if (net === 'NET_BTN2') return 0;
+
+      let m = net.match(/^NET_A(\d+)$/);
+      if (m) return num >= 2 ? ((addr >> +m[1]) & 1) : 0;
+      m = net.match(/^PROG_A(\d+)$/);
+      if (m) return key === '10a' ? ((addr >> +m[1]) & 1) : 0;
+      m = net.match(/^NET_EEP_A_(\d+)$/);
+      if (m) return num >= 10 ? ((addr >> (+m[1] - 1)) & 1) : 0;
+      if (net === 'NOT_A15') return (num >= 7 && num < 11) ? ((addr & 0x8000) ? 0 : 1) : 0;
+
+      m = net.match(/^NET_D(\d+)$/);
+      if (m) return (num >= 3 && data !== null && data !== undefined) ? ((data >> +m[1]) & 1) : 0;
+      m = net.match(/^PROG_D(\d+)$/);
+      if (m) return (key === '10a' && data !== null && data !== undefined) ? ((data >> +m[1]) & 1) : 0;
+      m = net.match(/^VIA_PB(\d+)$/);
+      if (m) return (num >= 7 && data !== null && data !== undefined) ? ((data >> +m[1]) & 1) : 0;
+      m = net.match(/^LCD_D(\d+)$/);
+      if (m) return (num >= 5 && data !== null && data !== undefined) ? ((data >> (+m[1] - 5)) & 1) : 0;
+
+      if (net === 'VIA_LCD_E') return num >= 7 ? (lcdE ? 1 : 0) : 0;
+      if (net === 'VIA_LCD_RS') return num >= 7 ? (lcdE ? 1 : 0) : 0;
+      if (net === 'SRAM_CE') return num >= 9 ? (ramCe === 0 ? 0 : 1) : 0;
+      if (net === 'SRAM_WE_SYNC') return num >= 11 ? ((rwb === 0 && phi2) ? 0 : 1) : 0;
+      if (net === 'EEP_CE') return (num >= 10 && key !== '10a') ? (romCe === 0 ? 0 : 1) : 0;
+      if (net === 'PROG_WE') return key === '10a' ? (rwb === 0 ? 0 : 1) : 0;
+      if (net === 'PROG_OE') return key === '10a' ? (rwb === 1 ? 0 : 1) : 0;
+      if (net === 'VIA_CS2') {
+        const base = num >= 11 ? 0x8000 : 0x4000;
+        const span = 0x4000;
+        return num >= 7 ? ((addr >= base && addr < base + span) ? 0 : 1) : 0;
+      }
+      return 0;
+    }
+
+    function applyLiveSignalsToDOM(sample) {
+      const svg = document.getElementById('breadboard-svg');
+      if (!svg) return;
+      svg.classList.toggle('signal-glow-on', !!state.showSignalGlow);
+      const items = svg.querySelectorAll ? svg.querySelectorAll('.net-item[data-wire="1"]') : [];
+      if (!items || !items.length) return;
+      if (!state.showSignalGlow) {
+        items.forEach(el => el.classList.remove('is-live'));
+        return;
+      }
+      const smp = sample !== undefined
+        ? sample
+        : (state.hoverSampleIdx !== null && signalHistory[state.hoverSampleIdx] ? signalHistory[state.hoverSampleIdx] : null);
+      items.forEach(el => el.classList.toggle('is-live', wireIsLive(el.dataset.net, smp) === 1));
+    }
+
+    function setSignalGlow(checked) {
+      state.showSignalGlow = !!checked;
+      applyLiveSignalsToDOM();
     }
 
     function fitCanvasText(ctx, text, maxW) {
@@ -3231,10 +3320,12 @@ const STEP_CONFIG = {
         if (idx >= 0 && idx < signalHistory.length) {
           state.hoverSampleIdx = idx;
           document.getElementById('scope-readout').textContent = scopeSampleReadout(signalHistory[idx]);
+          applyLiveSignalsToDOM(signalHistory[idx]);
           drawOscilloscope();
         } else if (state.hoverSampleIdx !== null) {
           state.hoverSampleIdx = null;
           updateStatusBadges();
+          applyLiveSignalsToDOM();
           drawOscilloscope();
         }
       });
@@ -3242,6 +3333,7 @@ const STEP_CONFIG = {
       canvas.addEventListener('mouseleave', () => {
         state.hoverSampleIdx = null;
         updateStatusBadges();
+        applyLiveSignalsToDOM();
         drawOscilloscope();
       });
     }
