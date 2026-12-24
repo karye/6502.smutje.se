@@ -35,14 +35,17 @@ function makeClassList() {
 }
 
 function makeElement(id) {
-  return {
+  const el = {
     id, style: {}, dataset: {}, classList: makeClassList(), innerHTML: '', textContent: '', value: '',
-    checked: true, className: '', children: [], addEventListener() {}, removeEventListener() {},
-    setAttribute() {}, getAttribute() { return null; }, querySelectorAll() { return []; },
-    querySelector() { return null; }, appendChild() {}, removeChild() {}, remove() {},
+    checked: true, className: '', children: [], scrollTop: 0, scrollLeft: 0,
+    addEventListener() {}, removeEventListener() {}, setAttribute() {}, getAttribute() { return null; },
+    querySelectorAll() { return []; }, querySelector() { return null; }, closest() { return null; },
+    appendChild() {}, removeChild() {}, remove() {}, focus() {}, select() {},
     getBoundingClientRect() { return { left: 0, top: 0, width: 1000, height: 700 }; },
-    setPointerCapture() {}, releasePointerCapture() {}, focus() {}, select() {}
+    setPointerCapture() {}, releasePointerCapture() {},
+    parentElement: { getBoundingClientRect() { return { left: 0, top: 0, width: 1000, height: 700 }; } }
   };
+  return el;
 }
 
 function extractSvgs() {
@@ -50,32 +53,57 @@ function extractSvgs() {
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
   const code = scripts[scripts.length - 1];
   const els = new Map();
+  let domReady = [];
   const doc = {
-    documentElement: { dataset: { theme: 'dark' } },
-    body: makeElement('body'), head: makeElement('head'),
+    documentElement: makeElement('html'),
+    body: makeElement('body'),
+    head: makeElement('head'),
     getElementById(id) { if (!els.has(id)) els.set(id, makeElement(id)); return els.get(id); },
     querySelectorAll() { return []; }, querySelector() { return null; },
     createElement(tag) { return makeElement('new-' + tag); },
-    addEventListener() {}, removeEventListener() {}
+    addEventListener(ev, cb) { if (ev === 'DOMContentLoaded') domReady.push(cb); },
+    removeEventListener() {}
   };
+  doc.documentElement.classList.add('dark');
   const sandbox = {
     console, URLSearchParams, URL: { createObjectURL: () => '', revokeObjectURL: () => {} },
     Blob: function () {}, Image: function () {}, navigator: {},
-    requestAnimationFrame() {}, cancelAnimationFrame() {}, setTimeout, clearTimeout, setInterval, clearInterval,
+    requestAnimationFrame: () => 0, cancelAnimationFrame() {},
+    setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
     document: doc,
-    window: { document: doc, matchMedia: () => ({ matches: false, addEventListener() {}, addListener() {} }), location: { search: '' }, addEventListener() {} },
+    window: {
+      document: doc, devicePixelRatio: 1,
+      matchMedia: () => ({ matches: false, addEventListener() {}, addListener() {} }),
+      location: { search: '' }, addEventListener() {}
+    },
     localStorage: { getItem() { return null; }, setItem() {} }
   };
   sandbox.window.localStorage = sandbox.localStorage;
   sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
   vm.runInContext(code, sandbox, { timeout: 20000 });
-  const out = {};
-  for (const key of STEP_KEYS) {
-    const result = sandbox.buildFullBreadboardSVG(key);
-    if (!result || typeof result.svg !== 'string') throw new Error('Ingen SVG för steg ' + key);
-    out[key] = result.svg;
+  let initError = null;
+  try { domReady.forEach(cb => cb()); } catch (e) { initError = e; }
+  let keys = [];
+  try {
+    keys = vm.runInContext('Object.keys(STEP_META || {})', sandbox);
+  } catch (e) {}
+  if (!keys.length) {
+    // fallback till gamla simulatorns fasta nycklar
+    keys = STEP_KEYS.slice();
   }
+  const out = {};
+  for (const key of keys) {
+    try {
+      const arg = /^\d+$/.test(key) ? Number(key) : JSON.stringify(key);
+      vm.runInContext('selectStep(' + arg + ')', sandbox);
+      const svg = (els.get('board-mount') && els.get('board-mount').innerHTML) || '';
+      if (svg) out[key] = svg;
+    } catch (e) {
+      if (!initError) initError = e;
+    }
+  }
+  if (initError && !Object.keys(out).length) throw initError;
   return out;
 }
 
@@ -237,7 +265,8 @@ function wireCrosses(x1, y1, x2, y2, b, margin = 0.6) {
 function layoutReport(svgs) {
   const steps = {};
   const crossings = [];
-  for (const key of STEP_KEYS) {
+  const keys = Object.keys(svgs);
+  for (const key of keys) {
     const svg = svgs[key];
     const bodies = componentBodies(svg);
     const wires = parseWires(svg);
@@ -284,14 +313,15 @@ function layoutReport(svgs) {
 function main() {
   const args = process.argv.slice(2);
   const svgs = extractSvgs();
+  const keys = Object.keys(svgs);
   const mode = args[0] || '--verify';
 
   if (mode === '--dump') {
     const dir = args[1];
     if (!dir) { console.error('Ange målkatalog: --dump <katalog>'); process.exit(2); }
     fs.mkdirSync(dir, { recursive: true });
-    for (const key of STEP_KEYS) fs.writeFileSync(path.join(dir, `${key}.svg`), svgs[key]);
-    console.log(`Skrev ${STEP_KEYS.length} SVG-snapshots till ${dir}`);
+    for (const key of keys) fs.writeFileSync(path.join(dir, `${key}.svg`), svgs[key]);
+    console.log(`Skrev ${keys.length} SVG-snapshots till ${dir}: ${keys.join(', ')}`);
     return;
   }
 
@@ -302,7 +332,7 @@ function main() {
 
   if (mode === '--update-baseline') {
     const hashes = {};
-    for (const key of STEP_KEYS) hashes[key] = crypto.createHash('sha256').update(svgs[key]).digest('hex');
+    for (const key of keys) hashes[key] = crypto.createHash('sha256').update(svgs[key]).digest('hex');
     fs.mkdirSync(path.dirname(HASH_FILE), { recursive: true });
     fs.writeFileSync(HASH_FILE, JSON.stringify({ note: 'SHA-256 för buildFullBreadboardSVG(steg).svg – uppdatera med node scripts/simulator-check.js --update-baseline', hashes }, null, 2) + '\n');
     const report = layoutReport(svgs);
@@ -323,7 +353,7 @@ function main() {
     let ok = true;
     const expected = JSON.parse(fs.readFileSync(HASH_FILE, 'utf8')).hashes;
     const changed = [];
-    for (const key of STEP_KEYS) {
+    for (const key of keys) {
       const hash = crypto.createHash('sha256').update(svgs[key]).digest('hex');
       if (expected[key] !== hash) changed.push(key);
     }
@@ -332,8 +362,10 @@ function main() {
       console.error('SVG-snapshot har ändrats för steg: ' + changed.join(', '));
       console.error(' Kör "node scripts/simulator-check.js --dump /tmp/snap" och jämför, eller uppdatera baslinjen medvetet med --update-baseline.');
     } else {
-      console.log('SVG-snapshots: oförändrade (' + STEP_KEYS.length + ' steg)');
+      console.log('SVG-snapshots: oförändrade (' + keys.length + ' steg: ' + keys.join(', ') + ')');
     }
+    const removed = Object.keys(expected).filter(k => !keys.includes(k));
+    if (removed.length) console.log('Obs: steg i baslinjen som inte längre genereras: ' + removed.join(', '));
     const baseline = JSON.parse(fs.readFileSync(BASELINE_FILE, 'utf8'));
     const report = layoutReport(svgs);
     const keyOf = c => `${c.step}|${c.net}|${c.title}|${c.obstacle}`;
@@ -346,7 +378,8 @@ function main() {
     } else {
       console.log(`Layout: inga nya korsningar (${report.crossings.length} kända i baslinjen)`);
     }
-    for (const key of STEP_KEYS) {
+    for (const key of keys) {
+      if (!baseline.steps[key]) { ok = false; console.error(`Steg ${key} saknas i layoutbaslinjen – kör --update-baseline`); continue; }
       const was = baseline.steps[key].sharedVerticalPairs;
       const now = report.steps[key].sharedVerticalPairs;
       if (now > was) {

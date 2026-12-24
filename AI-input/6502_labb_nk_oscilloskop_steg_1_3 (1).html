@@ -695,7 +695,6 @@ void stepHalfCycles() {
         const idx = blk.pins.findIndex(p => p.id === pinId);
         if (idx >= 0) return { x: ARD_X + ARD_W - 9, y: ARD_Y + blk.yStart + idx * 9, ardSide: 'right', ardPin: pinId };
       }
-      // PORTA D22..D29 (nedre 2×18-kontakten, går RAKT NER ut ur Arduino)
       const portaMap = {
         D29: { col: 13, row: 'bot', xOff: -1.6 }, // PA7 (D7)
         D28: { col: 13, row: 'top', xOff:  2.2 }, // PA6 (D6)
@@ -961,13 +960,12 @@ void stepHalfCycles() {
       //         Alla transportsträckor går i korridorerna utanför däck & Arduino
       // -----------------------------------------------------------------------
       if (stepNum >= 2) {
-        // A0..A11 (pin 9..20 på CPU:ns undersida, kol 34..45) -> korridor 1–2 -> höger stamkanal -> Arduino A0..A11
         for (let i = 0; i < 12; i++) {
           const col = 34 + i;
           const pCpu = holeXY(1, 'j', col);
           const pArd = arduinoPinXY('A' + i);
-          const yCorr = 240 + (11 - i) * 2.4;      // Trappsteg i korridor 1–2 (y = 240..266.4, helt utanför Däck 1 & 2)
-          const xTrunk = 746 - i * 2.4;            // Samlat 16-spårs knippe i stamkanalen (x = 708..746)
+          const yCorr = 240 + (11 - i) * 2.4;
+          const xTrunk = 746 - i * 2.4;
           addWire({
             stepAdded: 2, net: 'BUS_ADDR', bitIdx: i, color: '#d97706', width: 1.85,
             title: `Adress A${i}: W65C02S pin ${9 + i} (j${col}) -> Arduino A${i}`,
@@ -985,14 +983,13 @@ void stepHalfCycles() {
           });
         }
 
-        // A12..A15 (pin 22..25 på CPU:ns ovansida, kol 44..41) -> övre korridoren ovanför Däck 1 -> stamkanalen -> Arduino A12..A15
         for (let idx = 0; idx < 4; idx++) {
           const aNum = 12 + idx;
-          const col = 44 - idx;                    // A12=kol44, A13=kol43, A14=kol42, A15=kol41
+          const col = 44 - idx;
           const pCpu = holeXY(1, 'a', col);
           const pArd = arduinoPinXY('A' + aNum);
-          const yTopCorr = 42 - idx * 2.4;         // y = 34.8 .. 42.0 ovanför Däck 1 (utanför däcket!)
-          const xTrunk = 746 - aNum * 2.4;         // Fortsätter sömlöst i samma bussknippe (x = 710..717.2)
+          const yTopCorr = 42 - idx * 2.4;
+          const xTrunk = 746 - aNum * 2.4;
           addWire({
             stepAdded: 2, net: 'BUS_ADDR', bitIdx: aNum, color: '#d97706', width: 1.85,
             title: `Adress A${aNum}: W65C02S pin ${37 - aNum} (a${col}) -> Arduino A${aNum}`,
@@ -1030,7 +1027,6 @@ void stepHalfCycles() {
       ];
 
       if (stepNum >= 3) {
-        // 8× 100 Ω skyddsmotstånd (brun-svart-brun) över mittskåran i kol 49..56 på Däck 1
         for (let b = 0; b < 8; b++) {
           const rCol = 49 + b;
           const cpuCol = 33 + b;
@@ -1045,10 +1041,9 @@ void stepHalfCycles() {
             desc: `Skyddar W65C02S D${b} och Arduino PORTA (D${22 + b}) vid snabba bussriktningsskiften`
           });
 
-          // Övre bygel i korridoren ovanför Däck 1: CPU D0..D7 (a33..a40) -> 100 Ω-motstånden (a49..a56)
           const pCpuD = holeXY(1, 'a', cpuCol);
           const pResTop = holeXY(1, 'a', rCol);
-          const yJump = 46 + b * 2.2; // y = 46 .. 61.4 i övre korridoren ovanför Däck 1
+          const yJump = 46 + b * 2.2;
           addWire({
             stepAdded: 3, net: 'BUS_DATA', bitIdx: b, color: '#0284c7', width: 1.8,
             title: `Databygel D${b}: W65C02S pin ${33 - b} (a${cpuCol}) -> 100 Ω R${7 + b} (a${rCol})`,
@@ -1063,15 +1058,12 @@ void stepHalfCycles() {
             ]
           });
 
-          // Samlat 8-spårs blått databussknippe (100 % koncentriskt utan en enda inbördes korsning!):
-          // Från R7..R14 undersida (j49..j56) -> korridor 1–2 (y=271..286.4) -> egen blå stamkanal (x=674..690.8)
-          // -> under Arduino Mega (y=636..652.8) -> RAKT UPP i PORTA D22..D29!
           const pResBot = holeXY(1, 'j', rCol);
-          const ardPinName = 'D' + (22 + b);       // D0->D22 (höger på PORTA) .. D7->D29 (vänster på PORTA)
+          const ardPinName = 'D' + (22 + b);
           const pArdD = arduinoPinXY(ardPinName);
-          const yCorrD = 271 + (7 - b) * 2.2;      // D7 högst (271), D0 lägst (286.4)
-          const xTrunkD = 674 + b * 2.4;           // D0 längst till vänster (674), D7 till höger (690.8) — 18 px fri luft mot adressknippet!
-          const yUnderArd = 652.8 - b * 2.4;       // D7 högst (636), D0 lägst (652.8) — rakt under Arduino Mega!
+          const yCorrD = 271 + (7 - b) * 2.2;
+          const xTrunkD = 674 + b * 2.4;
+          const yUnderArd = 652.8 - b * 2.4;
           addWire({
             stepAdded: 3, net: 'BUS_DATA', bitIdx: b, color: '#0284c7', width: 1.85,
             title: `Databuss D${b}: Däck 1 j${rCol} (efter 100 Ω) -> Arduino Pin ${22 + b} (PA${b})`,
@@ -1090,7 +1082,6 @@ void stepHalfCycles() {
           });
         }
 
-        // Styrlinje RWB: W65C02S pin 34 (a32) -> övre korridoren (y=21) -> höger om Arduino -> rakt in i D3!
         const ardD3 = arduinoPinXY('D3');
         const cpuRwb = holeXY(1, 'a', 32);
         addWire({
@@ -1239,39 +1230,36 @@ void stepHalfCycles() {
       const yTopPin = holeXY(1, 'd', 26).y;
       const yBotPin = holeXY(1, 'h', 26).y;
       const bodyY = yTopPin + 3.2;
-      const bodyH = (yBotPin - yTopPin) - 6.4; // ~38.6 px hög 0,600" DIP-40 kapsel
+      const bodyH = (yBotPin - yTopPin) - 6.4;
       const midY = bodyY + bodyH / 2;
 
-      let legsAndLabels = '';
+      let legsSVG = '';
+      let labelsSVG = '';
       for (let i = 0; i < 20; i++) {
         const cx = colX(26 + i);
         const tp = W65C02_TOP_PINS[i];
         const bp = W65C02_BOTTOM_PINS[i];
 
-        // Metallben i rad d (uppe) och rad h (nere)
-        legsAndLabels += `<rect x="${cx - 1.5}" y="${yTopPin - 1.2}" width="3.0" height="4.8" rx="0.5" fill="#cbd5e1" stroke="#64748b" stroke-width="0.4"/>`;
-        legsAndLabels += `<rect x="${cx - 1.5}" y="${yBotPin - 3.6}" width="3.0" height="4.8" rx="0.5" fill="#cbd5e1" stroke="#64748b" stroke-width="0.4"/>`;
+        legsSVG += `<rect x="${cx - 1.5}" y="${yTopPin - 1.2}" width="3.0" height="4.8" rx="0.5" fill="#cbd5e1" stroke="#64748b" stroke-width="0.4"/>`;
+        legsSVG += `<rect x="${cx - 1.5}" y="${yBotPin - 3.6}" width="3.0" height="4.8" rx="0.5" fill="#cbd5e1" stroke="#64748b" stroke-width="0.4"/>`;
 
-        // Pin-nummer (40..21 längs överkant, 1..20 längs nederkant)
-        legsAndLabels += `<text x="${cx}" y="${bodyY + 5.3}" text-anchor="middle" font-size="3.7" font-weight="700" fill="#94a3b8" class="mono">${tp.pin}</text>`;
-        legsAndLabels += `<text x="${cx}" y="${bodyY + bodyH - 2.3}" text-anchor="middle" font-size="3.7" font-weight="700" fill="#94a3b8" class="mono">${bp.pin}</text>`;
+        labelsSVG += `<text x="${cx}" y="${bodyY + 5.3}" text-anchor="middle" font-size="3.7" font-weight="700" fill="#94a3b8" class="mono">${tp.pin}</text>`;
+        labelsSVG += `<text x="${cx}" y="${bodyY + bodyH - 2.3}" text-anchor="middle" font-size="3.7" font-weight="700" fill="#94a3b8" class="mono">${bp.pin}</text>`;
 
-        // Vertikala färgkodade signalnamn inuti kapseln
-        legsAndLabels += `<text transform="translate(${cx + 1.2}, ${bodyY + 7.2}) rotate(-90)" text-anchor="end" font-size="3.8" font-weight="700" fill="${pinLabelColor(tp.cat)}" class="mono">${tp.name}</text>`;
-        legsAndLabels += `<text transform="translate(${cx + 1.2}, ${bodyY + bodyH - 6.8}) rotate(-90)" text-anchor="start" font-size="3.8" font-weight="700" fill="${pinLabelColor(bp.cat)}" class="mono">${bp.name}</text>`;
+        labelsSVG += `<text transform="translate(${cx + 1.2}, ${bodyY + 7.2}) rotate(-90)" text-anchor="end" font-size="3.8" font-weight="700" fill="${pinLabelColor(tp.cat)}" class="mono">${tp.name}</text>`;
+        labelsSVG += `<text transform="translate(${cx + 1.2}, ${bodyY + bodyH - 6.8}) rotate(-90)" text-anchor="start" font-size="3.8" font-weight="700" fill="${pinLabelColor(bp.cat)}" class="mono">${bp.name}</text>`;
       }
 
       return `
-        <g class="net-item" data-net="IC_CPU" data-title="W65C02S Mikroprocessor (0,600&quot; DIP-40, kol 26–45)" data-desc="Statisk CMOS 8-bitars CPU. Pin 8 (VDD) = +5V, Pin 21 (VSS) = GND, Pin 37 (PHI2) = 1 Hz klocka, Pin 40 (RESB) = LÅG.">
+        <g class="net-item" data-net="IC_CPU" data-new="false" data-title="W65C02S Mikroprocessor (0,600&quot; DIP-40, kol 26–45)" data-desc="Statisk CMOS 8-bitars CPU. A0–A15 på pin 9–20 &amp; 22–25, D0–D7 på pin 33–26, RWB pin 34, PHI2 pin 37, RESB pin 40.">
           <rect x="${x1 + 1.5}" y="${bodyY + 2}" width="${w}" height="${bodyH}" rx="2.5" fill="#020617" fill-opacity="0.32"/>
-          ${legsAndLabels}
+          ${legsSVG}
           <rect x="${x1}" y="${bodyY}" width="${w}" height="${bodyH}" rx="2.4" fill="#0f172a" stroke="#334155" stroke-width="1.1"/>
           <rect x="${x1 + 1}" y="${midY - 4.5}" width="${w - 2}" height="9" fill="#090f1d" fill-opacity="0.85"/>
           <path d="M ${x1} ${midY - 4.8} A 4.8 4.8 0 0 1 ${x1} ${midY + 4.8}" fill="#1e293b" stroke="#475569" stroke-width="0.7"/>
           <circle cx="${x1 + 5.5}" cy="${bodyY + bodyH - 5.2}" r="1.4" fill="#64748b"/>
           <text x="${(x1 + x2) / 2 - 4}" y="${midY + 2.0}" text-anchor="middle" font-size="6.1" font-weight="700" letter-spacing="0.5" fill="#f8fafc" class="mono">W65C02S <tspan fill="#94a3b8" font-size="4.8">CPU</tspan></text>
-          <!-- Återanvänd läsning av pin-nummer & signalnamn ovanpå kapselbakgrunden -->
-          ${legsAndLabels}
+          ${labelsSVG}
         </g>`;
     }
 
@@ -1349,6 +1337,7 @@ void stepHalfCycles() {
           headersSVG += `<text x="${cx}" y="${ARD_Y + ARD_H - 3.2}" text-anchor="middle" font-size="3.9" font-weight="700" fill="#bae6fd" class="mono">${oddPin}</text>`;
         }
       }
+
       // Svarta Dupont-kontakthylsor på inkopplade stift (vänster, höger & nedre PORTA)
       let dupontSVG = '';
       for (const w of wires) {
@@ -1431,7 +1420,7 @@ void stepHalfCycles() {
         pathD = roundedOrthoPath(w.pts, 4.8);
       }
 
-      // Subtil glöd på aktiva (höga) bitar på PHI2, /RESB, RWB, A0–A15 och D0–D7!
+      // Subtil glöd på aktiva (höga) bitar på PHI2, /RESB, RWB, A0–A15 och D0–D7
       let isLiveHigh = false;
       if (w.net === 'NET_PHI2' && state.phi2 === 1) isLiveHigh = true;
       else if (w.net === 'NET_RESB' && state.resb === 1) isLiveHigh = true;
@@ -1497,9 +1486,7 @@ void stepHalfCycles() {
           ${drawBB830DeckSVG(2, 'DÄCK 2 — RESERVERAT FÖR 62256 SRAM, AT28C256 ROM & 74HC00 (STEG 7+)')}
           ${drawBB830DeckSVG(3, 'DÄCK 3 — RESERVERAT FÖR STEGKNAPPAR, W65C22S VIA & LCD 16×2 (STEG 4+)')}
           ${drawArduinoMegaSVG(hw.wires.filter(w => w.ardPlug))}
-          <g class="net-item" data-net="IC_CPU" data-new="false" data-title="W65C02S Mikroprocessor (0,600&quot; DIP-40, kol 26–45)" data-desc="Statisk CMOS 8-bitars CPU. A0–A15 på pin 9–20 & 22–25, D0–D7 på pin 33–26, RWB pin 34, PHI2 pin 37, RESB pin 40.">
-            ${drawW65C02SSVG().replace(/^[\s\S]*?<g[^>]*>|<\/g>\s*$/g, '')}
-          </g>
+          ${drawW65C02SSVG()}
           ${hw.resistors.map(drawResistorSVG).join('')}
           ${drawCap104SVG(hw.cap104)}
           ${hw.wires.map(drawWireSVG).join('')}
@@ -1522,11 +1509,10 @@ void stepHalfCycles() {
       if (addr === 0xFFFC) return 0x00;
       if (addr === 0xFFFD) return 0x80;
       if (state.romMode === 'loop') {
-        // $8000: NOP ($EA), $8001: NOP ($EA), $8002: JMP $8000 ($4C, $00, $80)
         const loopRom = { 0x8000: 0xEA, 0x8001: 0xEA, 0x8002: 0x4C, 0x8003: 0x00, 0x8004: 0x80 };
         if (loopRom[addr] !== undefined) return loopRom[addr];
       }
-      return 0xEA; // Standard i Steg 3: $EA (NOP) på alla adresser
+      return 0xEA;
     }
 
     function recordSample(note) {
@@ -1621,7 +1607,6 @@ void stepHalfCycles() {
           );
         }
       } else {
-        // Steg 2 & Steg 3: äkta tvåfas 6502-bussprotokoll!
         if (state.phi2 === 0) {
           // FAS 1 (PHI2 = LÅG): Databussen frigörs (High-Z) och W65C02S sätter ny adress + RWB
           state.data = null;
@@ -1634,7 +1619,7 @@ void stepHalfCycles() {
             state.stageCounter--;
             if (state.stageCounter <= 0) {
               state.cpuStage = 'rst_internal';
-              state.stageCounter = 2; // Förkortad intern stack-init innan $FFFC/$FFFD så man snabbt ser vektorn
+              state.stageCounter = 2;
             }
             recordSample('PHI2=LÅG: Arduino håller /RESB LÅG så W65C02S nollställs');
           } else if (state.cpuStage === 'rst_internal') {
@@ -1656,23 +1641,19 @@ void stepHalfCycles() {
             state.cycleTag = 'VEC HI';
             recordSample('PHI2=LÅG: W65C02S lägger ut $FFFD (resetvektor hög byte) på A0–A15!');
           } else {
-            // Normal instruktionsexekvering ('exec')
             state.resb = 1;
             if (state.step === 2) {
-              // Utan inkopplad databuss skannar CPU:n adresser fritt (free-run)
               state.addr = state.pc & 0xFFFF;
               state.pc = (state.pc + 1) & 0xFFFF;
               state.cycleTag = 'FREE-RUN';
               recordSample(`PHI2=LÅG: CPU sätter ut $${hex4(state.addr)} på A0–A15 (databuss öppen i Steg 2)`);
             } else {
-              // Steg 3: äkta cykler för NOP ($EA, 2 cykler) och JMP $8000 ($4C, 3 cykler)
               if (state.instrSubCycle === 0) {
                 state.addr = state.pc;
                 state.currentOpcode = emulatedRomRead(state.addr);
                 state.cycleTag = state.currentOpcode === 0x4C ? 'JMP $8000' : 'NOP ($EA)';
                 recordSample(`PHI2=LÅG: Opcode-fetch på $${hex4(state.addr)}, databussen i High-Z`);
               } else if (state.currentOpcode === 0xEA) {
-                // Cykel 2 av NOP: dummy-läsning på PC+1 samtidigt som PC räknas upp
                 state.addr = (state.pc + 1) & 0xFFFF;
                 state.cycleTag = 'NOP c2';
                 recordSample(`PHI2=LÅG: Intern exekveringscykel 2 av NOP på $${hex4(state.addr)}`);
@@ -1697,7 +1678,7 @@ void stepHalfCycles() {
             } else if (state.cpuStage === 'vec_hi') {
               tagInfo = '  <-- Resetvektor HÖG ($FFFD)! (Ingen databuss ännu)';
               state.cpuStage = 'exec';
-              state.pc = 0xFFFF; // Svävande CMOS-ingångar läses ofta som $FFFF
+              state.pc = 0xFFFF;
             }
             recordSample(`PHI2=HÖG: Arduino läser PINF/PINK -> ADDR = $${hex4(state.addr)}${tagInfo}`);
             if (!silent) {
@@ -1707,7 +1688,6 @@ void stepHalfCycles() {
               );
             }
           } else {
-            // Steg 3: Arduino emulerar ROM på PORTA (D22–D29) när RWB = 1 och RESB = 1
             if (state.resb === 0) {
               state.data = null;
               recordSample('PHI2=HÖG: CPU i reset (/RESB=0V), PORTA hålls i High-Z');
@@ -1774,7 +1754,7 @@ void stepHalfCycles() {
     }
 
     function triggerCpuResetSequence(seedCycles = 0) {
-      state.phi2 = 1; // Nästa halvsteg går in i PHI2 = LÅG (Fas 1)
+      state.phi2 = 1;
       state.resb = 0;
       state.rwb = 1;
       state.data = null;
@@ -1838,7 +1818,7 @@ void stepHalfCycles() {
         btn.innerHTML = '<span>&#9208;</span><span>Pausa</span>';
         btn.className = 'px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold transition flex items-center gap-1 shadow-sm';
         const halfPeriodMs = Math.round(500 / state.freqHz);
-        state.timer = setInterval(stepHalfCycle, halfPeriodMs);
+        state.timer = setInterval(() => stepHalfCycle(false), halfPeriodMs);
       }
     }
 
@@ -1846,7 +1826,7 @@ void stepHalfCycles() {
       state.freqHz = parseFloat(val) || 1.0;
       if (state.running) {
         clearInterval(state.timer);
-        state.timer = setInterval(stepHalfCycle, Math.round(500 / state.freqHz));
+        state.timer = setInterval(() => stepHalfCycle(false), Math.round(500 / state.freqHz));
       } else {
         document.getElementById('btn-play').innerHTML = `<span>&#9654;</span><span>Kör ${state.freqHz} Hz</span>`;
       }
@@ -1936,7 +1916,7 @@ void stepHalfCycles() {
 
     function drawOscilloscope() {
       const canvas = document.getElementById('scope-canvas');
-      if (!canvas || typeof canvas.getContext !== 'function') return;
+      if (!canvas) return;
       const rect = canvas.parentElement.getBoundingClientRect();
       if (rect.width < 10 || rect.height < 10) return;
 
@@ -2055,7 +2035,6 @@ void stepHalfCycles() {
           }
           ctx.stroke();
         } else {
-          // 16-bitars ADDR eller 8-bitars DATA hex-kuvert (med slagen gruppering över lika värden + High-Z-linje)
           let runStart = 0;
           const rawVal = (s) => ch.id === 'ADDR' ? s.addr : s.data;
           for (let i = 0; i <= signalHistory.length; i++) {
@@ -2065,7 +2044,6 @@ void stepHalfCycles() {
               const x0 = leftPad + (startCol + runStart) * stepW;
               const x1 = leftPad + (startCol + i) * stepW;
               if (prev === null || prev === undefined) {
-                // High-Z (tredje tillståndet / ej driven databuss under PHI2 = LÅG)
                 ctx.save();
                 ctx.strokeStyle = '#64748b';
                 ctx.lineWidth = 1.3;
@@ -2116,7 +2094,6 @@ void stepHalfCycles() {
       state.highlightedNet = null;
       if (state.step === 1) state.onlyNew = false;
 
-      // Toppbar & Stegknappar
       const meta = STEP_META[state.step];
       document.getElementById('hdr-step-badge').textContent = meta.badge;
       document.getElementById('hdr-step-subtitle').textContent = meta.subtitle;
@@ -2130,7 +2107,6 @@ void stepHalfCycles() {
           : 'h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 transition-colors';
       }
 
-      // Vänsterkolumnens stegguide
       document.getElementById('guide-kicker').textContent = meta.kicker;
       document.getElementById('guide-tag').textContent = meta.tag;
       document.getElementById('guide-title').textContent = meta.title;
@@ -2143,7 +2119,6 @@ void stepHalfCycles() {
         : `🔧 Nytt på kopplingsdäcket i Steg ${state.step}`;
       document.getElementById('guide-scope-tip').innerHTML = meta.scopeTip;
 
-      // Kontroller som bara är relevanta i Steg 2–3
       const btnNew = document.getElementById('btn-new-only');
       if (state.step >= 2) {
         btnNew.classList.remove('hidden');
@@ -2155,7 +2130,6 @@ void stepHalfCycles() {
       updateOnlyNewButton();
       document.getElementById('sel-rom').classList.toggle('hidden', state.step !== 3);
 
-      // Kodflik & Hål-för-hål-tabell
       document.getElementById('tab-code-lbl').textContent = meta.codeTab;
       document.getElementById('code-file-header').textContent = meta.codeFile;
       document.getElementById('code-box').textContent = meta.code;
@@ -2164,7 +2138,6 @@ void stepHalfCycles() {
       populateWiringTable();
       resetScopeChannels();
 
-      // Nollställ och förfyll historik + seriemonitor så varje steg direkt visar sin signaturvågform!
       signalHistory.length = 0;
       serialLines.length = 0;
       state.halfCycle = 0;
@@ -2268,7 +2241,6 @@ void stepHalfCycles() {
         note: hw.cap104.desc
       });
 
-      // Visa nytillkomna kopplingar i aktivt steg överst i tabellen!
       rows.sort((a, b) => (b.step === state.step ? 1 : 0) - (a.step === state.step ? 1 : 0) || b.step - a.step);
 
       document.getElementById('tab-table-lbl').textContent = `Hål-för-hål (${rows.length})`;
@@ -2461,25 +2433,10 @@ void stepHalfCycles() {
       setTimeout(drawOscilloscope, 60);
     }
 
-    const THEME_STORAGE_KEY = '6502-labb-theme';
-    function applyThemeButton() {
-      const dark = document.documentElement.classList.contains('dark');
-      const btn = document.getElementById('btn-theme');
-      if (btn) btn.textContent = dark ? '☀️ Ljust' : '🌙 Mörkt';
-    }
-    function initTheme() {
-      let saved = null;
-      try { saved = localStorage.getItem(THEME_STORAGE_KEY); } catch (e) {}
-      const prefersDark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-      const dark = saved ? saved === 'dark' : prefersDark;
-      document.documentElement.classList.toggle('dark', dark);
-      applyThemeButton();
-    }
     function toggleTheme() {
       const root = document.documentElement;
       const dark = root.classList.toggle('dark');
-      try { localStorage.setItem(THEME_STORAGE_KEY, dark ? 'dark' : 'light'); } catch (e) {}
-      applyThemeButton();
+      document.getElementById('btn-theme').textContent = dark ? '☀️ Ljust' : '🌙 Mörkt';
       renderBoard();
     }
 
@@ -2571,7 +2528,6 @@ void stepHalfCycles() {
     // 9. INITIERING VID SIDLADDNING
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
-      initTheme();
       initPanAndZoom();
       selectStep(1);
       requestAnimationFrame(drawOscilloscope);
