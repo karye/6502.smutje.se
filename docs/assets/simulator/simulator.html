@@ -290,6 +290,22 @@
     }
     #step-select option { background: #0f172a; color: #e2e8f0; }
     html[data-theme="light"] #step-select option { background: #ffffff; color: #0f172a; }
+
+    /* WP3: oscilloskop, sond och halvcykler */
+    #panel-scope { background: #070b14; }
+    html[data-theme="light"] #panel-scope { background: #ffffff !important; }
+    #scope-channel-bar .scope-chip {
+      display: inline-flex; align-items: center; gap: 0.35rem;
+      padding: 0.15rem 0.5rem; border-radius: 0.5rem;
+      border: 1px solid rgba(148,163,184,.25); background: rgba(30,41,59,.6);
+      color: #e2e8f0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 10.5px;
+    }
+    html[data-theme="light"] #scope-channel-bar .scope-chip { background: #f1f5f9; color: #0f172a; border-color: rgba(15,23,42,.15); }
+    #scope-channel-bar .scope-chip button { opacity: .65; padding: 0 0.15rem; line-height: 1; }
+    #scope-channel-bar .scope-chip button:hover { opacity: 1; color: #fb7185; }
+    #btn-probe-mode.probe-on { background: #0d9488 !important; color: #ffffff !important; border-color: #14b8a6 !important; }
+    body.probe-mode #realistic-bb-svg .net-item { cursor: crosshair; }
+    svg .net-item.scope-hot { opacity: 1 !important; filter: drop-shadow(0 0 4px rgba(52, 211, 153, 0.95)); }
 </style>
   <script>
     (function () {
@@ -377,6 +393,7 @@
             <input type="checkbox" id="chk-new-only" onchange="toggleNewOnly(this.checked)" class="accent-emerald-500 rounded" />
             <span class="text-emerald-300 font-medium">Framh&#228;v nya</span>
           </label>
+          <button id="btn-probe-mode" type="button" onclick="toggleProbeMode()" class="px-2.5 py-1 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-200 font-medium transition" title="Sondl&#228;ge: klicka p&#229; en kabel eller pinne f&#246;r att l&#228;gga till signalen i oscilloskopet">&#128300; Sond</button>
           <div class="relative">
             <button id="btn-view-menu" type="button" onclick="toggleViewMenu(event)" class="px-2.5 py-1 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-200 font-medium transition" title="Visningsinst&#228;llningar">&#9881;&#65039; Visning &#9662;</button>
             <div id="view-menu" class="hidden absolute right-0 mt-1 w-64 rounded-xl border border-slate-700 bg-slate-900 shadow-2xl p-3 z-40 space-y-2.5">
@@ -413,7 +430,8 @@
         <!-- Flytande transportkapsel (nere till vänster) -->
         <div class="absolute left-2 bottom-2 z-20 flex flex-wrap items-center gap-1.5 text-[11px] bg-slate-950/90 border border-slate-700 rounded-xl px-2.5 py-1.5 shadow-2xl">
           <button id="btn-sim-play" onclick="toggleSimAuto()" class="px-2.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition">&#9654; K&#246;r klocka</button>
-          <button onclick="simStepClock()" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-100 font-medium transition" title="Stega 1 cykel / h&#228;ndelse">+1 Steg</button>
+          <button onclick="simStepHalfClock()" class="px-2 py-0.5 rounded bg-sky-700 hover:bg-sky-600 text-white font-medium transition" title="Stega en halv klockfas: Φ2 LÅG (Fas 1) eller Φ2 HÖG (Fas 2)">+&#189; &#934;2</button>
+          <button onclick="simStepClock()" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-100 font-medium transition" title="Stega 1 hel cykel (tv&#229; halvfasor)">+1 Steg</button>
           <button onclick="simStepInstr()" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-100 font-medium transition" title="K&#246;r till n&#228;sta instruktion / knapptryck">+1 Instr</button>
           <button onclick="simReset()" class="px-2 py-0.5 rounded bg-rose-900/70 hover:bg-rose-800 text-rose-200 font-medium transition">/RESET</button>
           <select id="sim-speed" onchange="setSimSpeed(this.value)" title="Simuleringshastighet" class="bg-slate-800 border border-slate-700 rounded px-1.5 py-0.5 text-[11px] text-slate-200">
@@ -434,7 +452,8 @@
         <div class="shrink-0 bg-slate-900/95 border-b border-slate-800 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-1.5">
             <span id="term-conn-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-            <button id="tab-serial" onclick="switchTerminalTab('serial')" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-600 text-white transition">Seriemonitor</button>
+            <button id="tab-scope" onclick="switchTerminalTab('scope')" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-600 text-white transition">Oscilloskop</button>
+            <button id="tab-serial" onclick="switchTerminalTab('serial')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-300 hover:text-white transition">Seriemonitor</button>
             <button id="tab-code" onclick="switchTerminalTab('code')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-300 hover:text-white transition">Kod</button>
             <button id="tab-table" onclick="switchTerminalTab('table')" class="px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-300 hover:text-white transition">Kopplingstabell</button>
             <span id="term-title" class="hidden">Seriemonitor</span>
@@ -454,6 +473,20 @@
               <button onclick="copySelectedCode()" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition">Kopiera kod</button>
             </div>
             <button id="btn-dock-collapse" type="button" onclick="toggleDockCollapse()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-medium transition" title="F&#228;ll ihop eller visa instrumentpanelen">&#9662; F&#228;ll ihop</button>
+          </div>
+        </div>
+
+        <!-- Oscilloskop (WP3) -->
+        <div id="panel-scope" class="dock-collapsible flex-1 min-h-0 flex flex-col bg-[#070b14]">
+          <div id="scope-toolbar" class="shrink-0 flex flex-wrap items-center gap-1.5 px-3 py-1.5 border-b border-slate-800 text-[11px] bg-slate-900/60">
+            <span class="text-slate-300 mono font-semibold">Oscilloskop</span>
+            <select id="scope-add-channel" onchange="addScopeChannelFromSelect(this)" class="bg-slate-800 border border-slate-700 rounded px-1.5 py-0.5 text-[11px] text-slate-200" title="L&#228;gg till signal"></select>
+            <button type="button" onclick="clearScopeHistory()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-medium">Rensa</button>
+            <span id="scope-hint" class="text-slate-500 ml-auto hidden sm:inline">Sond: klicka p&#229; kabel/pinne &#183; hovra f&#246;r tidsmark&#246;r</span>
+          </div>
+          <div id="scope-channel-bar" class="shrink-0 flex flex-wrap items-center gap-1.5 px-3 py-1.5 border-b border-slate-800 text-[11px]"></div>
+          <div class="flex-1 min-h-0 relative">
+            <canvas id="scope-canvas" class="absolute inset-0 w-full h-full block"></canvas>
           </div>
         </div>
 
@@ -843,11 +876,26 @@
       progPage: 1,
       lcdCharIdx: 16,
       irqClicks: 3,
-      spinnerIdx: 0
+      spinnerIdx: 0,
+      halfPhase: 0,
+      halfTick: 0,
+      dataValid: true,
+      resb: 1,
+      vResb: 5,
+      rcTimeMs: 0,
+      irqPulse: 0,
+      traceHistory: []
     };
 
     function resetSimForStep(stepKey) {
       stopSimAuto();
+      sim.halfPhase = 0;
+      sim.halfTick = 0;
+      sim.dataValid = true;
+      sim.irqPulse = 0;
+      if (STEP_CONFIG[stepKey].num >= 12) { sim.rcTimeMs = 0; sim.vResb = 0; sim.resb = 0; }
+      else { sim.vResb = stepKey === '1' ? 0 : 5; sim.resb = stepKey === '1' ? 0 : 1; }
+      sim.traceHistory = [];
       sim.phi2 = true;
       sim.rw = true;
       sim.sync = true;
@@ -879,6 +927,9 @@
       seedTerminalForStep(stepKey);
       updateCodeFilesForStep();
       updateSimStatusBar();
+      resetScopeChannels(stepKey);
+      recordScopeSample();
+      drawOscilloscope();
     }
 
     // =========================================================================
@@ -1232,12 +1283,14 @@
     }
 
     function switchTerminalTab(tab) {
-      if (!['serial', 'code', 'table'].includes(tab)) tab = 'serial';
+      if (!['scope', 'serial', 'code', 'table'].includes(tab)) tab = 'scope';
       termState.tab = tab;
+      const isScope = tab === 'scope';
       const isSerial = tab === 'serial';
       const isCode = tab === 'code';
       const isTable = tab === 'table';
 
+      document.getElementById('panel-scope').classList.toggle('hidden', !isScope);
       document.getElementById('terminal-screen').classList.toggle('hidden', !isSerial);
       document.getElementById('code-panel').classList.toggle('hidden', !isCode);
       document.getElementById('table-panel').classList.toggle('hidden', !isTable);
@@ -1251,6 +1304,7 @@
 
       const activeCls = 'px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-600 text-white transition';
       const inactiveCls = 'px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-300 hover:text-white transition';
+      document.getElementById('tab-scope').className = isScope ? activeCls : inactiveCls;
       document.getElementById('tab-serial').className = isSerial ? activeCls : inactiveCls;
       document.getElementById('tab-code').className = isCode ? activeCls : inactiveCls;
       document.getElementById('tab-table').className = isTable ? activeCls : inactiveCls;
@@ -1263,7 +1317,15 @@
       const footerMode = document.getElementById('term-footer-mode');
       const lineCount = document.getElementById('term-line-count');
 
-      if (isCode) {
+      if (isScope) {
+        if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-violet-400';
+        if (title) { title.textContent = 'Oscilloskop'; title.className = 'text-[11px] font-semibold text-violet-300 mono'; }
+        if (badge) { badge.textContent = `${cfg.short} · Φ2-halvfaser`; badge.className = 'text-[10px] mono px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30'; }
+        if (footerMode) footerMode.textContent = `Oscilloskop · ${cfg.short}`;
+        if (lineCount) lineCount.textContent = `${(sim.traceHistory || []).length}/${SCOPE_MAX_SAMPLES} sampel`;
+        renderScopeChannelBar();
+        drawOscilloscope();
+      } else if (isCode) {
         if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-sky-400';
         if (title) { title.textContent = 'Kod'; title.className = 'text-[11px] font-semibold text-sky-300 mono'; }
         if (badge) { badge.textContent = `${cfg.short} · Arduino & 6502-assembler`; badge.className = 'text-[10px] mono px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30'; }
@@ -1473,6 +1535,7 @@
     function triggerIrqButton() {
       if (uiState.stepKey !== '13') return;
       sim.irqClicks = (sim.irqClicks + 1) & 0xFF;
+      sim.irqPulse = 2;
       sim.addr = 0xFFFE;
       sim.data = 0x80;
       sim.rw = true;
@@ -1483,6 +1546,8 @@
       renderTerminal();
       renderBoard();
       updateSimStatusBar();
+      recordScopeSample();
+      drawOscilloscope();
       showToast(`IRQ på VIA CA1! CPU läste $FFFE → irq_handler → Tryck = ${sim.irqClicks} → RTI`);
     }
 
@@ -1508,17 +1573,21 @@
       if (sk === '1') {
         sim.phi2 = !sim.phi2;
         logCycleToTerminal();
-        renderBoard(); updateSimStatusBar(); return;
+        recordScopeSample();
+        renderBoard(); updateSimStatusBar(); drawOscilloscope(); return;
       }
       if (sk === '10a') {
         sim.progPage = 1; sim.addr = 0x0000;
         pushTerm('--- Startar om bränning från Sida 1 ($0000) ---', `<span class="text-purple-300">--- Startar om bränning från Sida 1 ($0000) ---</span>`);
         renderTerminal();
-        renderBoard(); updateSimStatusBar();
+        renderBoard(); updateSimStatusBar(); drawOscilloscope();
         showToast('EEPROM-brännare återställd till Sida 1 ($0000)');
         return;
       }
       sim.resetCyclesLeft = 2;
+      sim.halfPhase = 0; sim.halfTick = 0; sim.dataValid = true; sim.irqPulse = 0;
+      if (num >= 12) { sim.rcTimeMs = 0; sim.vResb = 0; sim.resb = 0; } else { sim.vResb = 5; sim.resb = 1; }
+      sim.traceHistory = [];
       sim.regX = 0; sim.ram0200 = 0; sim.fibIdx = 0; sim.irqClicks = 0; sim.lcdCharIdx = 1;
       sim.addr = 0xFFFC;
       sim.data = 0x00;
@@ -1531,6 +1600,8 @@
       renderTerminal();
       renderBoard();
       updateSimStatusBar();
+      recordScopeSample();
+      drawOscilloscope();
       showToast(`CPU /RESET: Läser reset-vektor $FFFC/$FFFD → $${hex4(sim.pc)}`);
     }
 
@@ -1615,10 +1686,18 @@
       if (uiState.stepKey === '4') {
         pushTerm('[Knapp 1 trycks — 1 klockcykel]', `<span class="text-slate-400">[Knapp 1 trycks — 1 klockcykel]</span>`);
       }
-      advanceOne6502Cycle();
-      logCycleToTerminal();
+      advanceHalfCycle();
+      advanceHalfCycle();
       renderBoard();
       updateSimStatusBar();
+      drawOscilloscope();
+    }
+
+    function simStepHalfClock() {
+      advanceHalfCycle();
+      renderBoard();
+      updateSimStatusBar();
+      drawOscilloscope();
     }
 
     function simStepInstr() {
@@ -1637,10 +1716,12 @@
       do {
         advanceOne6502Cycle();
         logCycleToTerminal();
+        recordScopeSample();
         guard++;
       } while (!sim.sync && guard < 10);
       renderBoard();
       updateSimStatusBar();
+      drawOscilloscope();
     }
 
     const SIM_SPEED_PERIODS = { '1': 1000, '5': 200, 'max': 16 };
@@ -1660,10 +1741,11 @@
         btn.className = 'px-2.5 py-0.5 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold transition';
         const period = simSpeedPeriod();
         sim.timer = setInterval(() => {
-          advanceOne6502Cycle();
-          logCycleToTerminal();
+          advanceHalfCycle();
+          advanceHalfCycle();
           renderBoard();
           updateSimStatusBar();
+          drawOscilloscope();
         }, period);
       }
     }
@@ -2782,6 +2864,491 @@
     // 6. UI-INTERAKTION, STEGVÄXLING, HOVER-RÖNTGEN & EXPORT
     // =========================================================================
     // =========================================================================
+    // WP3: HALVCYKELMOTOR, RC-RESET, SIGNALBUFFERT & OSCILLOSKOP
+    // =========================================================================
+    const SCOPE_MAX_SAMPLES = 80;
+    const SCOPE_RC_TAU_MS = 100;
+    const SCOPE_RC_STEP_MS = 12;
+    const SCOPE_RC_VIH = 2.4;
+    const SCOPE_DIGITAL = ['PHI2', '/RESB', 'SYNC', 'RWB', 'IRQB', '/RAM_CE', '/ROM_CE', 'LCD_E'];
+    const SCOPE_BUS = ['ADDR', 'DATA'];
+    const SCOPE_ANALOG = ['/RESB (RC)'];
+    const SCOPE_BITS = [
+      ...Array.from({ length: 16 }, (_, i) => 'A' + i),
+      ...Array.from({ length: 8 }, (_, i) => 'D' + i)
+    ];
+    const ALL_SCOPE_CHANNELS = [
+      'PHI2', '/RESB', '/RESB (RC)', 'SYNC', 'RWB', 'IRQB', '/RAM_CE', '/ROM_CE', 'LCD_E',
+      'ADDR', 'DATA', ...SCOPE_BITS
+    ];
+    const SCOPE_COLORS = {
+      PHI2: '#34d399', '/RESB': '#fbbf24', '/RESB (RC)': '#fbbf24', SYNC: '#a78bfa', RWB: '#38bdf8',
+      IRQB: '#fb7185', '/RAM_CE': '#f97316', '/ROM_CE': '#e879f9', LCD_E: '#2dd4bf', ADDR: '#f59e0b', DATA: '#60a5fa'
+    };
+    const STEP_SCOPE_CHANNELS = {
+      '1': ['PHI2', '/RESB'],
+      '2': ['PHI2', '/RESB', 'RWB', 'ADDR'],
+      '3': ['PHI2', 'SYNC', 'RWB', 'ADDR', 'DATA'],
+      '4': ['PHI2', 'SYNC', 'RWB', 'ADDR', 'DATA'],
+      '5': ['PHI2', 'SYNC', 'RWB', 'ADDR', 'DATA'],
+      '6': ['PHI2', 'SYNC', 'RWB', 'ADDR', 'DATA'],
+      '7': ['PHI2', 'SYNC', 'RWB', 'ADDR', 'DATA', 'LCD_E'],
+      '8': ['PHI2', 'SYNC', 'RWB', 'ADDR', 'DATA', 'LCD_E'],
+      '9': ['PHI2', 'SYNC', 'RWB', 'ADDR', 'DATA', '/RAM_CE', 'LCD_E'],
+      '10a': ['PHI2', '/RESB', 'RWB', 'ADDR', 'DATA'],
+      '10b': ['PHI2', 'SYNC', 'RWB', 'ADDR', 'DATA', '/RAM_CE', '/ROM_CE'],
+      '11': ['PHI2', 'SYNC', 'RWB', 'ADDR', 'DATA', '/RAM_CE', '/ROM_CE', 'LCD_E'],
+      '12': ['PHI2', '/RESB (RC)', 'SYNC', 'RWB', 'ADDR', 'DATA', '/RAM_CE', '/ROM_CE', 'LCD_E'],
+      '13': ['PHI2', '/RESB (RC)', 'SYNC', 'RWB', 'IRQB', 'ADDR', 'DATA', '/RAM_CE', '/ROM_CE']
+    };
+    const SCOPE_CHANNEL_NETS = {
+      PHI2: ['NET_PHI2', 'CLK_16M'], '/RESB': ['NET_RESET'], SYNC: ['NET_SYNC'], RWB: ['NET_RW'],
+      IRQB: ['NET_IRQ'], '/RAM_CE': ['SRAM_CE', 'SRAM_WE_SYNC'], '/ROM_CE': ['EEP_CE'], LCD_E: ['VIA_LCD_E']
+    };
+    let scopeChannels = [];
+    const scopeState = { labelW: 86, stepW: 8, sampleCount: 0, firstSlot: 0, width: 0 };
+
+    function scopeColor(ch) {
+      if (SCOPE_COLORS[ch]) return SCOPE_COLORS[ch];
+      if (ch.startsWith('A')) return '#f59e0b';
+      if (ch.startsWith('D')) return '#60a5fa';
+      return '#94a3b8';
+    }
+
+    function scopeChannelValue(sample, ch) {
+      if (!sample) return null;
+      switch (ch) {
+        case 'PHI2': return sample.phi2 ? 1 : 0;
+        case '/RESB': return sample.resb ? 1 : 0;
+        case '/RESB (RC)': return sample.vResb;
+        case 'SYNC': return sample.sync ? 1 : 0;
+        case 'RWB': return sample.rwb ? 1 : 0;
+        case 'IRQB': return sample.irqb ? 1 : 0;
+        case '/RAM_CE': return sample.ramCe ? 1 : 0;
+        case '/ROM_CE': return sample.romCe ? 1 : 0;
+        case 'LCD_E': return sample.lcdE ? 1 : 0;
+        case 'ADDR': return sample.addr;
+        case 'DATA': return sample.dataValid ? sample.data : null;
+        default:
+          if (/^A\d+$/.test(ch)) return (sample.addr >> parseInt(ch.slice(1), 10)) & 1;
+          if (/^D\d+$/.test(ch)) return sample.dataValid ? ((sample.data >> parseInt(ch.slice(1), 10)) & 1) : null;
+          return null;
+      }
+    }
+
+    function scopeMnemonicForStep(sk) {
+      const num = STEP_CONFIG[sk].num;
+      const pc = sim.pc & 0xFFFF;
+      if (sk === '6') {
+        if (pc === 0x8000) return 'LDX #$00';
+        if (pc === 0x8002) return 'INX';
+        if (pc === 0x8003) return 'STX $0200';
+        if (pc === 0x8006) return 'JMP $8002';
+        return 'NOP';
+      }
+      if (sk === '9') return (sim.rw ? 'LÄS' : 'SKRIV') + ' $0002';
+      if (sk === '13') return sim.addr === 0xFFFE ? 'IRQ → $FFFE' : 'RTI';
+      if (sk === '10b' || num >= 11) return sim.addr >= 0xFFFC ? 'RESET-VEKTOR' : (sim.rw ? 'LDA/STA ROM' : 'SKRIV');
+      if (sk === '8') return 'JSR hello';
+      if (sk === '7') return 'STA $4000';
+      if (sk === '10a') return 'PROGRAMMERA';
+      if (sk === '2') return 'RESET-VEKTOR';
+      return 'KLOCKA';
+    }
+
+    function advanceRcReset() {
+      const sk = uiState.stepKey;
+      const num = STEP_CONFIG[sk].num;
+      if (num < 12) {
+        sim.vResb = sk === '1' ? 0 : 5;
+        sim.resb = sk === '1' ? 0 : 1;
+        return;
+      }
+      sim.rcTimeMs = Math.min(2000, sim.rcTimeMs + SCOPE_RC_STEP_MS);
+      sim.vResb = 5 * (1 - Math.exp(-sim.rcTimeMs / SCOPE_RC_TAU_MS));
+      sim.resb = sim.vResb >= SCOPE_RC_VIH ? 1 : 0;
+    }
+
+    function advanceHalfCycle() {
+      const sk = uiState.stepKey;
+      if (sim.halfPhase === 0) {
+        // Fas 1: Φ2 LÅG – förbered nästa cykel (adress, RWB, SYNC) och håll databussen ogiltig
+        advanceOne6502Cycle();
+        sim.phi2 = false;
+        sim.dataValid = false;
+        sim.halfPhase = 1;
+        advanceRcReset();
+        if (sk === '1') logCycleToTerminal();
+        recordScopeSample();
+      } else {
+        // Fas 2: Φ2 HÖG – databussen giltig och logiken aktiv
+        sim.phi2 = true;
+        sim.dataValid = true;
+        sim.halfPhase = 0;
+        if (sim.irqPulse > 0) sim.irqPulse--;
+        advanceRcReset();
+        if (sk !== '1') logCycleToTerminal();
+        recordScopeSample();
+      }
+    }
+
+    function recordScopeSample() {
+      const sk = uiState.stepKey;
+      const num = STEP_CONFIG[sk].num;
+      sim.halfTick = (sim.halfTick || 0) + 1;
+      const addr = sim.addr & 0xFFFF;
+      const data = sim.data & 0xFF;
+      const phi2 = sim.phi2 ? 1 : 0;
+      const rw = sim.rw ? 1 : 0;
+      let ramCe = 1, romCe = 1, viaCs = 0;
+      if (sk === '9' || sk === '10b') ramCe = addr < 0x4000 ? 0 : 1;
+      else if (num >= 11) ramCe = addr < 0x8000 ? 0 : 1;
+      if (sk === '10b') romCe = addr >= 0x8000 ? 0 : 1;
+      else if (num >= 11) romCe = addr >= 0xC000 ? 0 : 1;
+      if (num >= 7 && num <= 10) viaCs = (addr >= 0x4000 && addr <= 0x7FFF && phi2) ? 1 : 0;
+      else if (num >= 11) viaCs = (addr >= 0x8000 && addr < 0xC000 && phi2) ? 1 : 0;
+      const lcdE = (viaCs && !rw) ? 1 : 0;
+      const irqb = (sk === '13' && sim.irqPulse > 0) ? 0 : 1;
+      const sample = {
+        halfTick: sim.halfTick,
+        cycle: Math.ceil(sim.halfTick / 2),
+        phi2,
+        resb: sim.resb ? 1 : 0,
+        vResb: typeof sim.vResb === 'number' ? sim.vResb : (sim.resb ? 5 : 0),
+        sync: sim.sync ? 1 : 0,
+        rwb: rw,
+        irqb,
+        addr,
+        data,
+        dataValid: phi2 ? true : false,
+        ramCe,
+        romCe,
+        viaCs,
+        lcdE,
+        mnemonic: scopeMnemonicForStep(sk)
+      };
+      if (!Array.isArray(sim.traceHistory)) sim.traceHistory = [];
+      sim.traceHistory.push(sample);
+      if (sim.traceHistory.length > SCOPE_MAX_SAMPLES) sim.traceHistory.shift();
+    }
+
+    function clearScopeHistory() {
+      sim.traceHistory = [];
+      sim.halfTick = 0;
+      recordScopeSample();
+      drawOscilloscope();
+      if (termState.tab === 'scope') {
+        const lc = document.getElementById('term-line-count');
+        if (lc) lc.textContent = `1/${SCOPE_MAX_SAMPLES} sampel`;
+      }
+    }
+
+    function populateScopeAddSelect() {
+      const sel = document.getElementById('scope-add-channel');
+      if (!sel) return;
+      sel.innerHTML = '<option value="">+ Lägg till signal…</option>' +
+        ALL_SCOPE_CHANNELS.map(ch => `<option value="${esc(ch)}">${esc(ch)}</option>`).join('');
+    }
+
+    function renderScopeChannelBar() {
+      const bar = document.getElementById('scope-channel-bar');
+      if (!bar) return;
+      if (!scopeChannels.length) {
+        bar.innerHTML = '<span class="text-slate-500 italic">Inga kanaler valda – lägg till en signal eller använd Sond.</span>';
+        return;
+      }
+      bar.innerHTML = scopeChannels.map(ch => `
+        <span class="scope-chip">
+          <span style="width:7px;height:7px;border-radius:50%;background:${scopeColor(ch)};display:inline-block"></span>
+          <span>${esc(ch)}</span>
+          <button type="button" onclick="removeScopeChannel('${esc(ch)}')" title="Ta bort kanal">&times;</button>
+        </span>`).join('');
+    }
+
+    function resetScopeChannels(stepKey) {
+      scopeChannels = (STEP_SCOPE_CHANNELS[stepKey] || ['PHI2', '/RESB']).slice();
+      populateScopeAddSelect();
+      renderScopeChannelBar();
+    }
+
+    function addScopeChannel(ch) {
+      if (!ALL_SCOPE_CHANNELS.includes(ch)) return;
+      if (!scopeChannels.includes(ch)) {
+        scopeChannels.push(ch);
+        renderScopeChannelBar();
+        drawOscilloscope();
+      }
+    }
+
+    function addScopeChannelFromSelect(sel) {
+      const ch = sel.value;
+      if (!ch) return;
+      addScopeChannel(ch);
+      sel.value = '';
+    }
+
+    function removeScopeChannel(ch) {
+      scopeChannels = scopeChannels.filter(x => x !== ch);
+      renderScopeChannelBar();
+      drawOscilloscope();
+    }
+
+    function netToChannelName(net) {
+      if (!net) return null;
+      const map = {
+        NET_PHI2: 'PHI2', NET_RESET: '/RESB', NET_SYNC: 'SYNC', NET_RW: 'RWB', NET_IRQ: 'IRQB',
+        SRAM_CE: '/RAM_CE', SRAM_WE_SYNC: '/RAM_CE', EEP_CE: '/ROM_CE', VIA_LCD_E: 'LCD_E'
+      };
+      if (map[net]) return map[net];
+      const a = net.match(/^NET_A(\d+)$/); if (a) return 'A' + a[1];
+      const d = net.match(/^NET_D(\d+)$/); if (d) return 'D' + d[1];
+      return null;
+    }
+
+    function toggleProbeMode(force) {
+      uiState.probeMode = typeof force === 'boolean' ? force : !uiState.probeMode;
+      const btn = document.getElementById('btn-probe-mode');
+      if (btn) {
+        btn.classList.toggle('probe-on', !!uiState.probeMode);
+        btn.innerHTML = uiState.probeMode ? '&#128300; Sond (på)' : '&#128300; Sond';
+      }
+      document.body.classList.toggle('probe-mode', !!uiState.probeMode);
+    }
+
+    function addChannelFromNet(net) {
+      if (!net || net.startsWith('IC_')) return false;
+      const ch = netToChannelName(net);
+      if (!ch) { showToast('Ingen oscilloskopkanal för ' + net); return false; }
+      addScopeChannel(ch);
+      if (termState.tab !== 'scope') switchTerminalTab('scope');
+      showToast('Lade till ' + ch + ' i oscilloskopet');
+      return true;
+    }
+
+    function updateScopeBoardHighlight(sample) {
+      const svgEl = document.getElementById('realistic-bb-svg');
+      if (!svgEl || typeof svgEl.querySelectorAll !== 'function') return;
+      const hot = new Set();
+      if (sample) {
+        scopeChannels.forEach(ch => {
+          const nets = SCOPE_CHANNEL_NETS[ch];
+          if (!nets) return;
+          if (scopeChannelValue(sample, ch) === 1) nets.forEach(n => hot.add(n));
+        });
+      }
+      svgEl.querySelectorAll('.net-item').forEach(el => {
+        const net = el.getAttribute('data-net');
+        const isHot = !!net && hot.has(net);
+        if (el.classList.contains('scope-hot') !== isHot) el.classList.toggle('scope-hot', isHot);
+      });
+    }
+
+    function drawDigitalTrack(ctx, ch, top, bottom, hist, xOf, slotW, col, color) {
+      const yHi = top + 3, yLo = bottom - 3, midY = (top + bottom) / 2;
+      ctx.lineWidth = 1.4;
+      let prev = null;
+      for (let i = 0; i < hist.length; i++) {
+        const v = scopeChannelValue(hist[i], ch);
+        const x0 = xOf(i), x1 = x0 + slotW;
+        if (v === null) {
+          ctx.save(); ctx.setLineDash([2, 2]); ctx.strokeStyle = col.muted;
+          ctx.beginPath(); ctx.moveTo(x0, midY); ctx.lineTo(x1, midY); ctx.stroke(); ctx.restore();
+          prev = null; continue;
+        }
+        const val = v ? 1 : 0;
+        const yy = val ? yHi : yLo;
+        if (val) { ctx.fillStyle = col.high; ctx.fillRect(x0, yHi, slotW + 0.4, yLo - yHi); }
+        ctx.strokeStyle = color;
+        ctx.beginPath(); ctx.moveTo(x0, yy); ctx.lineTo(x1 + 0.4, yy); ctx.stroke();
+        if (prev !== null && prev !== val) { ctx.beginPath(); ctx.moveTo(x0, yHi); ctx.lineTo(x0, yLo); ctx.stroke(); }
+        prev = val;
+      }
+    }
+
+    function drawBusTrack(ctx, ch, top, bottom, hist, xOf, slotW, col, color) {
+      const yTop = top + 3, yBot = bottom - 3, mid = (top + bottom) / 2;
+      const valOf = s => ch === 'ADDR' ? s.addr : (s.dataValid ? s.data : null);
+      const fmt = v => ch === 'ADDR'
+        ? '$' + v.toString(16).toUpperCase().padStart(4, '0')
+        : '$' + v.toString(16).toUpperCase().padStart(2, '0');
+      let i = 0;
+      while (i < hist.length) {
+        const val = valOf(hist[i]);
+        let j = i + 1;
+        while (j < hist.length && valOf(hist[j]) === val) j++;
+        const x0 = xOf(i), x1 = xOf(j - 1) + slotW;
+        if (val === null) {
+          ctx.save(); ctx.setLineDash([3, 3]); ctx.lineWidth = 1.1; ctx.strokeStyle = col.muted;
+          ctx.beginPath(); ctx.moveTo(x0, mid); ctx.lineTo(x1, mid); ctx.stroke(); ctx.restore();
+          if (x1 - x0 > 34) {
+            ctx.fillStyle = col.muted; ctx.font = '10px JetBrains Mono, monospace'; ctx.textAlign = 'center';
+            ctx.fillText('High-Z', (x0 + x1) / 2, mid - 4); ctx.textAlign = 'left';
+          }
+        } else {
+          const dx = Math.min(4, (x1 - x0) / 3);
+          ctx.lineWidth = 1.1; ctx.strokeStyle = color;
+          ctx.beginPath();
+          ctx.moveTo(x0, mid); ctx.lineTo(x0 + dx, yTop); ctx.lineTo(x1 - dx, yTop);
+          ctx.lineTo(x1, mid); ctx.lineTo(x1 - dx, yBot); ctx.lineTo(x0 + dx, yBot); ctx.closePath();
+          ctx.stroke();
+          const need = ch === 'ADDR' ? 44 : 34;
+          if (x1 - x0 > need) {
+            ctx.fillStyle = col.text; ctx.font = '10px JetBrains Mono, monospace'; ctx.textAlign = 'center';
+            ctx.fillText(fmt(val), (x0 + x1) / 2, mid + 3.5); ctx.textAlign = 'left';
+          }
+        }
+        i = j;
+      }
+    }
+
+    function drawAnalogTrack(ctx, ch, top, bottom, hist, xOf, slotW, col, color) {
+      const yFor = v => bottom - 3 - (Math.max(0, Math.min(5, v)) / 5) * Math.max(4, bottom - top - 6);
+      // Tröskellinje V_IH = 2.4 V
+      const yThr = yFor(SCOPE_RC_VIH);
+      ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = col.muted; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(xOf(0), yThr); ctx.lineTo(xOf(hist.length - 1) + slotW, yThr); ctx.stroke(); ctx.restore();
+      ctx.fillStyle = col.muted; ctx.font = '9px JetBrains Mono, monospace';
+      ctx.fillText('2,4 V', xOf(0) + 4, yThr - 2);
+      ctx.strokeStyle = color; ctx.lineWidth = 1.8; ctx.beginPath();
+      for (let i = 0; i < hist.length; i++) {
+        const s = hist[i];
+        const x = xOf(i) + slotW / 2;
+        const y = yFor(s.vResb);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.fillStyle = col.text; ctx.font = '10px JetBrains Mono, monospace';
+      const last = hist[hist.length - 1];
+      ctx.fillText(last.vResb.toFixed(1).replace('.', ',') + ' V', xOf(hist.length - 1) + slotW - 28, top + 10);
+    }
+
+    function drawOscilloscope() {
+      const canvas = document.getElementById('scope-canvas');
+      if (!canvas || typeof canvas.getContext !== 'function') return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      const host = canvas.parentElement;
+      const rect = host && typeof host.getBoundingClientRect === 'function' ? host.getBoundingClientRect() : { width: 0, height: 0 };
+      const W = Math.floor(rect.width), H = Math.floor(rect.height);
+      if (W < 30 || H < 30) return;
+      const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
+      if (canvas.width !== Math.floor(W * dpr) || canvas.height !== Math.floor(H * dpr)) {
+        canvas.width = Math.floor(W * dpr);
+        canvas.height = Math.floor(H * dpr);
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const light = document.documentElement.dataset.theme === 'light';
+      const col = {
+        bg: light ? '#ffffff' : '#070b14',
+        text: light ? '#334155' : '#e2e8f0',
+        muted: light ? '#64748b' : '#64748b',
+        grid: light ? 'rgba(15,23,42,.08)' : 'rgba(148,163,184,.10)',
+        high: light ? 'rgba(16,185,129,.16)' : 'rgba(52,211,153,.16)',
+        capsule: light ? 'rgba(16,185,129,.16)' : 'rgba(16,185,129,.18)'
+      };
+      ctx.fillStyle = col.bg;
+      ctx.fillRect(0, 0, W, H);
+      const hist = Array.isArray(sim.traceHistory) ? sim.traceHistory : [];
+      const labelW = 86, padR = 8, padTop = 5, padBottom = 6;
+      if (!hist.length) {
+        ctx.fillStyle = col.muted; ctx.font = '12px Inter, sans-serif';
+        ctx.fillText('Ingen signal än – stega med +½ Φ2 eller +1 Steg.', 14, 26);
+        return;
+      }
+      const plotW = W - labelW - padR;
+      const slotW = plotW / SCOPE_MAX_SAMPLES;
+      const firstSlot = SCOPE_MAX_SAMPLES - hist.length;
+      const xOf = i => labelW + (firstSlot + i) * slotW;
+      scopeState.labelW = labelW; scopeState.stepW = slotW; scopeState.sampleCount = hist.length;
+      scopeState.firstSlot = firstSlot; scopeState.width = W;
+
+      // Rutnät
+      ctx.strokeStyle = col.grid; ctx.lineWidth = 1;
+      for (let k = 0; k <= SCOPE_MAX_SAMPLES; k += 10) {
+        const x = labelW + k * slotW;
+        ctx.beginPath(); ctx.moveTo(x, padTop); ctx.lineTo(x, H - padBottom); ctx.stroke();
+      }
+
+      const syncTrackH = hist.some(s => s.sync) ? 17 : 0;
+      const trackTop = padTop + syncTrackH + (syncTrackH ? 3 : 0);
+      const weights = scopeChannels.map(ch => SCOPE_BUS.includes(ch) ? 1.65 : SCOPE_ANALOG.includes(ch) ? 1.3 : 1);
+      const totalW = weights.reduce((a, b) => a + b, 0) || 1;
+      const availH = Math.max(20, H - trackTop - padBottom);
+      const unitH = availH / totalW;
+
+      // Instruktionsmarkörer
+      if (syncTrackH) {
+        let i = 0;
+        while (i < hist.length) {
+          if (!hist[i].sync) { i++; continue; }
+          let j = i + 1;
+          while (j < hist.length && hist[j].sync === 1 && hist[j].mnemonic === hist[i].mnemonic) j++;
+          const x0 = xOf(i), x1 = xOf(j - 1) + slotW;
+          ctx.fillStyle = col.capsule;
+          ctx.fillRect(x0 + 1, padTop + 1, Math.max(3, x1 - x0 - 2), syncTrackH - 3);
+          if (x1 - x0 > 26) {
+            ctx.save();
+            ctx.beginPath(); ctx.rect(x0 + 2, padTop, x1 - x0 - 4, syncTrackH); ctx.clip();
+            ctx.fillStyle = col.text; ctx.font = '10px JetBrains Mono, monospace';
+            ctx.fillText(hist[i].mnemonic || '', x0 + 5, padTop + syncTrackH - 5);
+            ctx.restore();
+          }
+          i = j;
+        }
+      }
+
+      // Kanaler
+      let y = trackTop + 2;
+      for (let ci = 0; ci < scopeChannels.length; ci++) {
+        const ch = scopeChannels[ci];
+        const h = weights[ci] * unitH;
+        const top = y, bottom = y + h - 2;
+        const color = scopeColor(ch);
+        ctx.fillStyle = color; ctx.font = '11px JetBrains Mono, monospace';
+        ctx.fillText(ch, 8, (top + bottom) / 2 + 4);
+        ctx.strokeStyle = col.grid; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(labelW - 4, bottom + 1); ctx.lineTo(W - padR, bottom + 1); ctx.stroke();
+        if (SCOPE_BUS.includes(ch)) drawBusTrack(ctx, ch, top, bottom, hist, xOf, slotW, col, color);
+        else if (SCOPE_ANALOG.includes(ch)) drawAnalogTrack(ctx, ch, top, bottom, hist, xOf, slotW, col, color);
+        else drawDigitalTrack(ctx, ch, top, bottom, hist, xOf, slotW, col, color);
+        y += h;
+      }
+
+      // Tidsmarkör (scrubber)
+      const hover = uiState.scopeHoverIdx;
+      if (typeof hover === 'number' && hover >= 0 && hover < hist.length) {
+        const hx = xOf(hover) + slotW / 2;
+        ctx.strokeStyle = light ? 'rgba(15,23,42,.45)' : 'rgba(226,232,240,.55)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(hx, padTop); ctx.lineTo(hx, H - padBottom); ctx.stroke();
+        ctx.fillStyle = col.text; ctx.font = '10px JetBrains Mono, monospace';
+        ctx.fillText(`Φ2=${hist[hover].phi2}  ADDR=$${hist[hover].addr.toString(16).toUpperCase().padStart(4, '0')}`, labelW + 4, padTop + 10);
+        updateScopeBoardHighlight(hist[hover]);
+      } else {
+        updateScopeBoardHighlight(null);
+      }
+    }
+
+    function bindScopeCanvas() {
+      const canvas = document.getElementById('scope-canvas');
+      if (!canvas || typeof canvas.addEventListener !== 'function') return;
+      canvas.addEventListener('mousemove', (e) => {
+        if (!scopeState.sampleCount) return;
+        const rect = canvas.getBoundingClientRect();
+        const rel = e.clientX - rect.left;
+        const slot = Math.floor((rel - scopeState.labelW) / Math.max(0.001, scopeState.stepW)) - scopeState.firstSlot;
+        if (slot < 0 || slot >= scopeState.sampleCount) {
+          if (uiState.scopeHoverIdx !== -1) { uiState.scopeHoverIdx = -1; drawOscilloscope(); }
+          return;
+        }
+        if (uiState.scopeHoverIdx !== slot) { uiState.scopeHoverIdx = slot; drawOscilloscope(); }
+      });
+      canvas.addEventListener('mouseleave', () => {
+        if (uiState.scopeHoverIdx !== -1) { uiState.scopeHoverIdx = -1; drawOscilloscope(); }
+      });
+    }
+
+    // =========================================================================
     // WP1: LABBÄNKS-UI (split-screen, guide, docka, menyer, URL-synk)
     // =========================================================================
     function closeMenus() {
@@ -2904,6 +3471,26 @@
         const end = () => { drag = null; };
         resizer.addEventListener('pointerup', end);
         resizer.addEventListener('pointercancel', end);
+      }
+      // Oscilloskopets canvas och sond
+      bindScopeCanvas();
+      if (typeof window.addEventListener === 'function') {
+        window.addEventListener('resize', () => { if (termState.tab === 'scope') drawOscilloscope(); });
+      }
+      const mount = document.getElementById('board-mount');
+      if (mount && typeof mount.addEventListener === 'function') {
+        mount.addEventListener('click', (e) => {
+          if (!uiState.probeMode && !e.shiftKey) return;
+          let el = e.target;
+          while (el && el !== mount && !(el.classList && el.classList.contains('net-item'))) el = el.parentElement || null;
+          if (!el || el === mount || typeof el.getAttribute !== 'function') return;
+          const net = el.getAttribute('data-net');
+          if (!net || net.startsWith('IC_')) return;
+          if (addChannelFromNet(net)) {
+            e.stopPropagation();
+            e.preventDefault();
+          }
+        }, true);
       }
       // Flytande inspektör följer pekaren
       const vp = document.getElementById('board-viewport');
@@ -3041,6 +3628,7 @@
         });
       }
       renderGuideNewItems();
+      drawOscilloscope();
     }
 
     function showToast(msg) {
@@ -3128,7 +3716,9 @@
       if (e.key === 'Escape') closeMenus();
     });
     selectStep(initialStep);
-    switchTerminalTab(['serial', 'code', 'table'].includes(initialTab) ? initialTab : 'serial');
+    const defaultTab = initialStep === '10a' ? 'serial' : 'scope';
+    const allowedTabs = ['scope', 'serial', 'code', 'table'];
+    switchTerminalTab(allowedTabs.includes(initialTab) ? initialTab : defaultTab);
 
     if (window.matchMedia) {
       const themeQuery = window.matchMedia('(prefers-color-scheme: light)');
